@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\openid_connect\Functional\Plugin\OpenIDConnectClient;
 
 use Drupal\Tests\BrowserTestBase;
+use Drupal\user\UserInterface;
 
 /**
  * Tests for the Generic OpenID Connect client.
@@ -40,7 +41,7 @@ class GenericClientTest extends BrowserTestBase {
    *
    * @var \Drupal\user\UserInterface
    */
-  protected $adminAccount;
+  protected UserInterface $adminAccount;
 
   /**
    * {@inheritdoc}
@@ -56,7 +57,7 @@ class GenericClientTest extends BrowserTestBase {
   /**
    * Tests the generic client.
    */
-  public function testGenericClient() {
+  public function testGenericClient(): void {
     $this->drupalLogin($this->adminAccount);
     $this->drupalGet('/admin/config/people/openid-connect');
     $this->assertSession()->statusCodeEquals(200);
@@ -64,6 +65,21 @@ class GenericClientTest extends BrowserTestBase {
     $this->clickLink(self::PLUGIN_TITLE);
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->addressEquals('/admin/config/people/openid-connect/add/generic');
+
+    // The verification fields render inside the "ID token validation" group,
+    // the group comes after every other client setting, and all fields but
+    // the policy hide when the policy is "disabled".
+    $details = $this->assertSession()->elementExists('css', 'details[data-drupal-selector="edit-settings-id-token-validation"]');
+    $this->assertEmpty($details->findAll('xpath', 'following::*[starts-with(@name, "settings[")]'));
+    $this->assertSession()->elementExists('css', '[name="settings[verify_id_token]"]', $details);
+    foreach (['settings[issuer]', 'settings[jwks_uri]', 'settings[id_token_signing_algorithms][RS256]'] as $name) {
+      $this->assertSession()->elementExists('css', '[name="' . $name . '"]', $details);
+    }
+    foreach (['edit-settings-issuer', 'edit-settings-jwks-uri', 'edit-settings-id-token-signing-algorithms'] as $selector) {
+      $wrapper = $this->assertSession()->elementExists('css', '[data-drupal-selector="' . $selector . '"]', $details)->find('xpath', 'ancestor-or-self::*[@data-drupal-states][1]');
+      $this->assertNotNull($wrapper, "$selector has a #states wrapper.");
+      $this->assertStringContainsString('settings[verify_id_token]', $wrapper->getAttribute('data-drupal-states'));
+    }
 
     $edit = [
       'label' => self::LABEL,
@@ -80,6 +96,14 @@ class GenericClientTest extends BrowserTestBase {
       'settings[scopes]' => 'openid email',
     ];
 
+    // New clients default to strict id_token verification, which requires an
+    // issuer and a JWKS URI (here without auto discovery to fill them).
+    $this->submitForm($edit, 'Create OpenID Connect client');
+    $this->assertSession()->pageTextContains('Strict id_token verification requires an issuer.');
+    $this->assertSession()->pageTextContains('Strict id_token verification requires a JWKS URI.');
+
+    $edit['settings[issuer]'] = 'https://idp.example.com';
+    $edit['settings[jwks_uri]'] = 'https://idp.example.com/oauth2/certs';
     $this->submitForm($edit, 'Create OpenID Connect client');
     $this->assertSession()->pageTextContains(sprintf('OpenID Connect client %s has been added.', self::LABEL));
     $this->assertSession()->addressEquals('/admin/config/people/openid-connect');
@@ -103,6 +127,9 @@ class GenericClientTest extends BrowserTestBase {
     $this->assertSession()->fieldValueEquals('settings[userinfo_endpoint]', $edit['settings[userinfo_endpoint]']);
     $this->assertSession()->fieldValueEquals('settings[end_session_endpoint]', $edit['settings[end_session_endpoint]']);
     $this->assertSession()->fieldValueEquals('settings[scopes]', $edit['settings[scopes]']);
+    $this->assertSession()->fieldValueEquals('settings[verify_id_token]', 'strict');
+    $this->assertSession()->fieldValueEquals('settings[issuer]', $edit['settings[issuer]']);
+    $this->assertSession()->fieldValueEquals('settings[jwks_uri]', $edit['settings[jwks_uri]']);
 
     // Test specific for #3266452.
     // @see https://www.drupal.org/project/openid_connect/issues/3266452

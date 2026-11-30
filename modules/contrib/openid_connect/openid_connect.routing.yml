@@ -77,29 +77,10 @@ openid_connect.accounts_controller_index:
   requirements:
     _custom_access: '\Drupal\openid_connect\Form\OpenIDConnectAccountsForm::access'
 
-openid_connect.logout:
-  path: '/user/logout'
-  defaults:
-    _controller: '\Drupal\openid_connect\Controller\OpenIDConnectRedirectController::redirectLogout'
-    _title: 'End session'
-  requirements:
-    _user_is_logged_in: 'TRUE'
-    _csrf_token: 'TRUE'
-  options:
-    no_cache: TRUE
-    _csrf_confirm_form_route: 'openid_connect.logout.confirm'
-
-openid_connect.logout.confirm:
-  path: '/user/logout/confirm'
-  defaults:
-    _form: '\Drupal\openid_connect\Form\UserLogoutConfirmation'
-  requirements:
-    _user_is_logged_in: 'TRUE'
-
 openid_connect.login:
   path: '/user/login/openid_connect'
   defaults:
-    _controller: '\Drupal\openid_connect\Controller\OpenIDConnectLoginController::loginForm'
+    _form: '\Drupal\openid_connect\Form\OpenIDConnectLoginForm'
     _title: 'Log in via OpenID Connect'
   requirements:
     _user_is_logged_in: 'FALSE'

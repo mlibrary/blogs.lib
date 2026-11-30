@@ -3,6 +3,7 @@
 namespace Drupal\glightbox;
 
 use Drupal\Core\Asset\LibrariesDirectoryFileFinder;
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Installer\InstallerKernel;
@@ -86,6 +87,7 @@ class GLightboxAttachment implements ElementAttachmentInterface {
         'preload' => (bool) $this->settings->get('custom.preload'),
         'autoplayVideos' => (bool) $this->settings->get('custom.autoplay_videos'),
         'autofocusVideos' => (bool) $this->settings->get('custom.autofocus_videos'),
+        'skin' => $this->settings->get('custom.skin') ?: 'clean',
       ];
     }
     else {
@@ -126,7 +128,7 @@ class GLightboxAttachment implements ElementAttachmentInterface {
     $js_settings['plyr']['displayDuration'] = $this->settings->get('plyr.display_duration') ?? TRUE;
     $js_settings['plyr']['invertTime'] = $this->settings->get('plyr.invert_time') ?? TRUE;
     $js_settings['plyr']['toggleInvert'] = $this->settings->get('plyr.toggle_invert') ?? TRUE;
-    $js_settings['plyr']['ratio'] = $this->settings->get('plyr.ratio') ?? NULL;
+    $js_settings['plyr']['config']['ratio'] = $this->settings->get('plyr.ratio') ?? NULL;
 
     // Give other modules the possibility to override GLightbox settings.
     $this->moduleHandler->alter('glightbox_settings', $js_settings);
@@ -134,7 +136,10 @@ class GLightboxAttachment implements ElementAttachmentInterface {
     // Add glightbox js settings.
     $page['#attached']['drupalSettings']['glightbox'] = $js_settings;
 
-    // Add and initialise the GLightbox plugin.
+    // Render-cached elements must be invalidated when the settings change.
+    $page['#cache']['tags'] = Cache::mergeTags($page['#cache']['tags'] ?? [], $this->settings->getCacheTags());
+
+    // Add and initialize the GLightbox plugin.
     if ($this->settings->get('advanced.compression_type') == 'minified') {
       $page['#attached']['library'][] = 'glightbox/glightbox';
     }

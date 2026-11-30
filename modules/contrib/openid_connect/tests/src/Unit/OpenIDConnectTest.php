@@ -24,11 +24,15 @@ use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\externalauth\AuthmapInterface;
+use Drupal\externalauth\Exception\ExternalAuthRegisterException;
 use Drupal\externalauth\ExternalAuthInterface;
 use Drupal\file\Entity\File;
 use Drupal\file\FileRepositoryInterface;
+use Drupal\openid_connect\Exception\IdTokenValidationException;
+use Drupal\openid_connect\IdTokenVerificationPolicy;
 use Drupal\openid_connect\OpenIDConnect;
 use Drupal\openid_connect\OpenIDConnectClientEntityInterface;
+use Drupal\openid_connect\OpenIDConnectIdTokenValidatorInterface;
 use Drupal\openid_connect\OpenIDConnectSessionInterface;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientInterface;
 use Drupal\Tests\UnitTestCase;
@@ -37,6 +41,7 @@ use Drupal\user\Entity\User;
 use Drupal\user\UserDataInterface;
 use Drupal\user\UserInterface;
 use GuzzleHttp\ClientInterface;
+use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Log\InvalidArgumentException;
@@ -51,136 +56,100 @@ class OpenIDConnectTest extends UnitTestCase {
 
   /**
    * Mock of the config factory.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $configFactory;
+  protected ConfigFactoryInterface&MockObject $configFactory;
 
   /**
    * Mock of the external authmap service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $authmap;
+  protected AuthmapInterface&MockObject $authmap;
 
   /**
    * Mock of the externalAuth service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $externalAuth;
+  protected ExternalAuthInterface&MockObject $externalAuth;
 
   /**
    * Mock of the entity_type.manager service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface&MockObject $entityTypeManager;
 
   /**
    * Mock of the entity field manager service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $entityFieldManager;
+  protected EntityFieldManagerInterface&MockObject $entityFieldManager;
 
   /**
    * Mock of the account_proxy service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $currentUser;
+  protected AccountProxyInterface&MockObject $currentUser;
 
   /**
    * Mock of the user data interface.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $userData;
+  protected UserDataInterface&MockObject $userData;
 
   /**
    * Mock of the email validator.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $emailValidator;
+  protected EmailValidator&MockObject $emailValidator;
 
   /**
    * Mock of the messenger service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $messenger;
+  protected MessengerInterface&MockObject $messenger;
 
   /**
    * Mock of the module handler service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $moduleHandler;
+  protected ModuleHandler&MockObject $moduleHandler;
 
   /**
    * Mock of the logger interface.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $logger;
+  protected LoggerChannelFactoryInterface&MockObject $logger;
 
   /**
    * The OpenIDConnect class being tested.
    *
    * @var \Drupal\openid_connect\OpenIDConnect
    */
-  protected $openIdConnect;
+  protected OpenIDConnect $openIdConnect;
 
   /**
    * Mock of the userStorageInterface.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $userStorage;
+  protected EntityStorageInterface&MockObject $userStorage;
 
   /**
    * Mock of the open id connect logger.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $oidcLogger;
+  protected LoggerChannelInterface&MockObject $oidcLogger;
 
   /**
    * Mock of the FileSystemInterface.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $fileSystem;
+  protected FileSystemInterface&MockObject $fileSystem;
 
   /**
    * Mock of the OpenIDConnectSessionInterface.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $session;
+  protected OpenIDConnectSessionInterface&MockObject $session;
 
   /**
    * Mock of the file.repository service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $fileRepository;
+  protected FileRepositoryInterface&MockObject $fileRepository;
 
   /**
    * Mock of the http_client service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $httpClient;
+  protected ClientInterface&MockObject $httpClient;
 
   /**
    * Mock of the image.factory service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $imageFactory;
+  protected ImageFactory&MockObject $imageFactory;
 
   /**
    * {@inheritdoc}
@@ -207,7 +176,7 @@ class OpenIDConnectTest extends UnitTestCase {
     $this->externalAuth = $this
       ->createMock(ExternalAuthInterface::class);
 
-    // @phpstan-ignore drupal.entityStoragePropertyAssignment
+    /** @phpstan-ignore drupal.entityStoragePropertyAssignment */
     $this->userStorage = $this
       ->createMock(EntityStorageInterface::class);
 
@@ -215,7 +184,7 @@ class OpenIDConnectTest extends UnitTestCase {
     $this->entityTypeManager = $this
       ->createMock(EntityTypeManagerInterface::class);
 
-    $this->entityTypeManager->expects($this->atLeastOnce())
+    $this->entityTypeManager->expects($this->any())
       ->method('getStorage')
       ->with('user')
       ->willReturn($this->userStorage);
@@ -504,6 +473,10 @@ class OpenIDConnectTest extends UnitTestCase {
    *   Whether to pre-authorize or not.
    * @param bool $accountExists
    *   Does the account already exist.
+   * @param bool|null $expectedResult
+   *   The expected return value, or NULL when an exception is expected.
+   * @param bool $expectedBlocked
+   *   Whether the authorization is expected to fail on a blocked account.
    *
    * @dataProvider dataProviderForCompleteAuthorization
    * @runInSeparateProcess
@@ -516,6 +489,8 @@ class OpenIDConnectTest extends UnitTestCase {
     array $userInfo,
     bool $preAuthorize,
     bool $accountExists,
+    ?bool $expectedResult,
+    bool $expectedBlocked,
   ): void {
     $clientId = $this->randomMachineName();
 
@@ -562,12 +537,17 @@ class OpenIDConnectTest extends UnitTestCase {
 
             $this->messenger->expects($this->once())
               ->method('addError');
+            $this->messenger->expects($this->never())
+              ->method('addMessage');
           }
 
           $moduleHandlerResults = [$returnedAccount];
         }
 
-        $this->moduleHandler->expects($this->once())
+        // A userinfo "sub" that differs from the id_token "sub" denies the
+        // login before the alter hook runs.
+        $subjectMismatch = isset($userInfo['sub']) && $userInfo['sub'] == 'TESTING';
+        $this->moduleHandler->expects($subjectMismatch ? $this->never() : $this->once())
           ->method('alter')
           ->with(
             'openid_connect_userinfo',
@@ -576,6 +556,8 @@ class OpenIDConnectTest extends UnitTestCase {
               'tokens' => $tokens,
               'plugin_id' => $clientId,
               'user_data' => $userData,
+              'id_token_verified' => FALSE,
+              'id_token_policy' => NULL,
             ]
           );
 
@@ -597,11 +579,11 @@ class OpenIDConnectTest extends UnitTestCase {
             );
         }
 
-        if (isset($userInfo['sub']) && $userInfo['sub'] == 'TESTING') {
+        if ($subjectMismatch) {
           $this->oidcLogger->expects($this->once())
             ->method('error')
             ->with(
-              'No "sub" found from @provider',
+              'Login denied for @provider: the userinfo "sub" does not match the id_token "sub".',
               ['@provider' => $clientId]
             );
         }
@@ -616,12 +598,10 @@ class OpenIDConnectTest extends UnitTestCase {
 
           $this->moduleHandler->expects($this->any())
             ->method('invokeAll')
-            ->willReturnCallback(function ($parameter) use ($moduleHandlerResults) {
-              return match ($parameter) {
-                'openid_connect_pre_authorize' => $moduleHandlerResults,
-                'openid_connect_userinfo_save' => TRUE,
-                'openid_connect_post_authorize' => TRUE,
-              };
+            ->willReturnCallback(fn($parameter) => match ($parameter) {
+              'openid_connect_pre_authorize' => $moduleHandlerResults,
+              'openid_connect_userinfo_save' => TRUE,
+              'openid_connect_post_authorize' => TRUE,
             });
 
           if ($preAuthorize) {
@@ -706,6 +686,8 @@ class OpenIDConnectTest extends UnitTestCase {
               'tokens' => $tokens,
               'plugin_id' => $clientId,
               'user_data' => $userData,
+              'id_token_verified' => FALSE,
+              'id_token_policy' => NULL,
             ];
 
             $this->moduleHandler->expects($this->once())
@@ -727,6 +709,13 @@ class OpenIDConnectTest extends UnitTestCase {
                 $account->expects($this->once())
                   ->method('isBlocked')
                   ->willReturn(TRUE);
+
+                // An existing account linked by email is not new, so the
+                // blocked account message must be shown.
+                $this->messenger->expects($this->once())
+                  ->method('addError');
+                $this->messenger->expects($this->never())
+                  ->method('addMessage');
               }
             }
 
@@ -753,8 +742,12 @@ class OpenIDConnectTest extends UnitTestCase {
                   break;
 
                 case 'visitors_admin_approval':
+                  // Only the pending approval message is shown, not the
+                  // blocked account error.
                   $this->messenger->expects($this->once())
                     ->method('addMessage');
+                  $this->messenger->expects($this->never())
+                    ->method('addError');
                   break;
 
               }
@@ -788,7 +781,7 @@ class OpenIDConnectTest extends UnitTestCase {
       }
     }
 
-    $oidcMock = $this->getMockBuilder('\Drupal\openid_connect\OpenIDConnect')
+    $oidcMock = $this->getMockBuilder(OpenIDConnect::class)
       ->setConstructorArgs([
         $this->configFactory,
         $this->authmap,
@@ -816,18 +809,18 @@ class OpenIDConnectTest extends UnitTestCase {
     $oidcMock->method('userPropertiesIgnore')
       ->willReturn(['uid' => 'uid', 'name' => 'name']);
 
+    // Accounts created under administrator approval are blocked.
+    $createdAccount = $this->createMock(UserInterface::class);
+    $createdAccount->method('isBlocked')
+      ->willReturn(($userInfo['register'] ?? NULL) === 'visitors_admin_approval');
+
     $oidcMock->method('createUser')
-      ->willReturn($this->createMock(UserInterface::class));
+      ->willReturn($createdAccount);
 
     $authorization = $oidcMock->completeAuthorization($clientEntity, $tokens);
 
-    if (empty($userData) && empty($userInfo)) {
-      $this->assertEquals(FALSE, $authorization);
-    }
-
-    if (!empty($userInfo) && empty($userInfo['email'])) {
-      $this->assertEquals(FALSE, $authorization);
-    }
+    $this->assertSame($expectedResult, $authorization);
+    $this->assertSame($expectedBlocked, $oidcMock->wasAuthorizationAccountBlocked());
   }
 
   /**
@@ -850,58 +843,58 @@ class OpenIDConnectTest extends UnitTestCase {
     ];
 
     return [
-      [TRUE, '', [], [], [], FALSE, TRUE],
-      [FALSE, '', $tokens, $user_data, [], FALSE, TRUE],
-      [FALSE, '', $tokens, $user_data, ['email' => ''], FALSE, TRUE],
+      [TRUE, '', [], [], [], FALSE, TRUE, NULL, FALSE],
+      [FALSE, '', $tokens, $user_data, [], FALSE, TRUE, FALSE, FALSE],
+      [FALSE, '', $tokens, $user_data, ['email' => ''], FALSE, TRUE, FALSE, FALSE],
       [FALSE, '', $tokens, $user_data,
         [
           'email' => 'test@test.com',
           'sub' => $sub,
-        ], FALSE, TRUE,
+        ], FALSE, TRUE, FALSE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
           'email' => 'test@test.com',
           'sub' => $sub,
-        ], TRUE, TRUE,
+        ], TRUE, TRUE, TRUE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
           'email' => 'invalid',
           'sub' => $sub,
-        ], TRUE, FALSE,
+        ], TRUE, FALSE, FALSE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
           'email' => 'duplicate@valid.com',
           'sub' => $sub,
-        ], TRUE, FALSE,
+        ], TRUE, FALSE, FALSE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
           'email' => 'connect@valid.com',
           'sub' => $sub,
-        ], TRUE, FALSE,
-      ],
-      [FALSE, '', $tokens, $user_data,
-        [
-          'email' => 'connect@valid.com',
-          'blocked' => TRUE,
-          'sub' => $sub,
-        ], TRUE, FALSE,
+        ], TRUE, FALSE, TRUE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
           'email' => 'connect@valid.com',
           'blocked' => TRUE,
           'sub' => $sub,
-        ], TRUE, TRUE,
+        ], TRUE, FALSE, FALSE, TRUE,
+      ],
+      [FALSE, '', $tokens, $user_data,
+        [
+          'email' => 'connect@valid.com',
+          'blocked' => TRUE,
+          'sub' => $sub,
+        ], TRUE, TRUE, FALSE, TRUE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
           'email' => 'connect@valid.com',
           'sub' => 'TESTING',
-        ], TRUE, TRUE,
+        ], TRUE, TRUE, FALSE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
@@ -909,7 +902,7 @@ class OpenIDConnectTest extends UnitTestCase {
           'newAccount' => TRUE,
           'register' => 'admin_only',
           'sub' => $sub,
-        ], TRUE, FALSE,
+        ], TRUE, FALSE, FALSE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
@@ -917,7 +910,7 @@ class OpenIDConnectTest extends UnitTestCase {
           'newAccount' => TRUE,
           'register' => 'visitors',
           'sub' => $sub,
-        ], TRUE, FALSE,
+        ], TRUE, FALSE, TRUE, FALSE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
@@ -925,7 +918,7 @@ class OpenIDConnectTest extends UnitTestCase {
           'newAccount' => TRUE,
           'register' => 'visitors_admin_approval',
           'sub' => $sub,
-        ], TRUE, FALSE,
+        ], TRUE, FALSE, FALSE, TRUE,
       ],
       [FALSE, '', $tokens, $user_data,
         [
@@ -934,8 +927,239 @@ class OpenIDConnectTest extends UnitTestCase {
           'register' => 'admin_only',
           'registerOverride' => TRUE,
           'sub' => $sub,
-        ], TRUE, FALSE,
+        ], TRUE, FALSE, TRUE, FALSE,
       ],
+    ];
+  }
+
+  /**
+   * Tests the blocked account state is reset on every authorization.
+   *
+   * @covers ::completeAuthorization
+   * @covers ::wasAuthorizationAccountBlocked
+   */
+  public function testWasAuthorizationAccountBlockedResets(): void {
+    $clientId = $this->randomMachineName();
+    $tokens = ['access_token' => $this->randomMachineName()];
+    $blockedUserInfo = [
+      'email' => 'blocked@valid.com',
+      'sub' => $this->randomMachineName(),
+    ];
+    $noEmailUserInfo = [
+      'sub' => $this->randomMachineName(),
+    ];
+
+    $this->currentUser->expects($this->exactly(4))
+      ->method('isAuthenticated')
+      ->willReturnOnConsecutiveCalls(FALSE, FALSE, FALSE, TRUE);
+
+    $client = $this->createMock(OpenIDConnectClientInterface::class);
+    $client->method('usesUserInfo')
+      ->willReturn(TRUE);
+    $client->expects($this->exactly(3))
+      ->method('retrieveUserInfo')
+      ->willReturnOnConsecutiveCalls($blockedUserInfo, $noEmailUserInfo, $blockedUserInfo);
+
+    $clientEntity = $this->createMock(OpenIDConnectClientEntityInterface::class);
+    $clientEntity->method('getPlugin')
+      ->willReturn($client);
+    $clientEntity->method('id')
+      ->willReturn($clientId);
+
+    $blockedAccount = $this->createMock(UserInterface::class);
+    $blockedAccount->method('isBlocked')
+      ->willReturn(TRUE);
+
+    $this->externalAuth->expects($this->exactly(2))
+      ->method('load')
+      ->willReturn($blockedAccount);
+
+    $this->moduleHandler->method('invokeAll')
+      ->willReturn([]);
+
+    $immutableConfig = $this->createMock(ImmutableConfig::class);
+    $immutableConfig->method('get')
+      ->willReturnMap([
+        ['always_save_userinfo', FALSE],
+      ]);
+    $this->configFactory->method('get')
+      ->with('openid_connect.settings')
+      ->willReturn($immutableConfig);
+
+    // Fails on a blocked account.
+    $this->assertFalse($this->openIdConnect->completeAuthorization($clientEntity, $tokens));
+    $this->assertTrue($this->openIdConnect->wasAuthorizationAccountBlocked());
+
+    // Fails for another reason: no email address is provided.
+    $this->assertFalse($this->openIdConnect->completeAuthorization($clientEntity, $tokens));
+    $this->assertFalse($this->openIdConnect->wasAuthorizationAccountBlocked());
+
+    // Fails on a blocked account again.
+    $this->assertFalse($this->openIdConnect->completeAuthorization($clientEntity, $tokens));
+    $this->assertTrue($this->openIdConnect->wasAuthorizationAccountBlocked());
+
+    // Throws because a user is already logged in.
+    try {
+      $this->openIdConnect->completeAuthorization($clientEntity, $tokens);
+      $this->fail('completeAuthorization() must throw when a user is logged in.');
+    }
+    catch (\RuntimeException $e) {
+      $this->assertSame('User already logged in', $e->getMessage());
+    }
+    $this->assertFalse($this->openIdConnect->wasAuthorizationAccountBlocked());
+  }
+
+  /**
+   * Tests that a rejected authmap write fails the authorization cleanly.
+   *
+   * Externalauth throws ExternalAuthRegisterException, for example for an
+   * authname over 128 characters or a username that is already taken. It
+   * extends \Exception, not \RuntimeException.
+   *
+   * @param string $scenario
+   *   One of "register", "register_approval", "link_by_email" or "connect".
+   * @param string $logMessage
+   *   The start of the expected log message.
+   *
+   * @see https://www.drupal.org/project/openid_connect/issues/3627093
+   *
+   * @covers ::completeAuthorization
+   * @covers ::connectCurrentUser
+   * @dataProvider dataProviderForExternalAuthRegisterException
+   */
+  public function testExternalAuthRegisterException(string $scenario, string $logMessage): void {
+    $clientId = 'test_client';
+    $email = 'long-sub@example.com';
+    $userInfo = [
+      'sub' => str_repeat('a', 129),
+      'email' => $email,
+    ];
+    $connect = $scenario === 'connect';
+    $exception = new ExternalAuthRegisterException('The external authentication name exceeds the maximum length of 128 characters.');
+
+    $this->currentUser->method('isAuthenticated')
+      ->willReturn($connect);
+    $this->currentUser->method('id')
+      ->willReturn(5);
+
+    $client = $this->createMock(OpenIDConnectClientInterface::class);
+    $client->method('usesUserInfo')
+      ->willReturn(TRUE);
+    $client->method('retrieveUserInfo')
+      ->willReturn($userInfo);
+
+    $clientEntity = $this->createMock(OpenIDConnectClientEntityInterface::class);
+    $clientEntity->method('getPlugin')
+      ->willReturn($client);
+    $clientEntity->method('id')
+      ->willReturn($clientId);
+
+    $this->externalAuth->method('load')
+      ->willReturn(FALSE);
+    $this->emailValidator->method('isValid')
+      ->willReturn(TRUE);
+
+    // The account linked to the sub. It must never be saved.
+    $existing = $this->createMock(UserInterface::class);
+    $existing->method('id')
+      ->willReturn(5);
+    $existing->expects($this->never())
+      ->method('save');
+
+    $this->userStorage->method('load')
+      ->willReturn($existing);
+    // Return the existing account only for the email lookup.
+    $this->userStorage->method('loadByProperties')
+      ->willReturnCallback(fn (array $values): array => $scenario === 'link_by_email' && isset($values['mail']) ? [$existing] : []);
+    $this->userStorage->method('create')
+      ->willReturn($this->createMock(UserInterface::class));
+
+    if (in_array($scenario, ['register', 'register_approval'], TRUE)) {
+      $this->externalAuth->expects($this->once())
+        ->method('register')
+        ->with($userInfo['sub'], 'openid_connect.' . $clientId)
+        ->willThrowException($exception);
+      $this->externalAuth->expects($this->never())
+        ->method('linkExistingAccount');
+    }
+    else {
+      $this->externalAuth->expects($this->once())
+        ->method('linkExistingAccount')
+        ->with($userInfo['sub'], 'openid_connect.' . $clientId, $existing)
+        ->willThrowException($exception);
+      $this->externalAuth->expects($this->never())
+        ->method('register');
+    }
+    $this->externalAuth->expects($this->never())
+      ->method('userLoginFinalize');
+    $this->session->expects($this->never())
+      ->method('saveAccessToken');
+    // No "pending approval" message for an account that was not created.
+    $this->messenger->expects($this->never())
+      ->method('addMessage');
+
+    $this->oidcLogger->expects($this->once())
+      ->method('error')
+      ->with(
+        $this->stringStartsWith($logMessage),
+        $this->callback(fn (array $variables): bool => $variables['@message'] === $exception->getMessage()),
+      );
+
+    // Record the hooks: only those that run before the authmap write may run.
+    $hooks = [];
+    $this->moduleHandler->method('invokeAll')
+      ->willReturnCallback(function (string $hook) use (&$hooks): array {
+        $hooks[] = $hook;
+        return [];
+      });
+    $this->moduleHandler->method('alter')
+      ->willReturnCallback(function (string $hook) use (&$hooks): void {
+        $hooks[] = $hook;
+      });
+
+    $settings = $this->createMock(ImmutableConfig::class);
+    $settings->method('get')
+      ->willReturnMap([
+        ['always_save_userinfo', TRUE],
+        ['connect_existing_users', TRUE],
+        ['override_registration_settings', FALSE],
+      ]);
+    $register = $scenario === 'register_approval'
+      ? UserInterface::REGISTER_VISITORS_ADMINISTRATIVE_APPROVAL
+      : UserInterface::REGISTER_VISITORS;
+    $userSettings = $this->createMock(ImmutableConfig::class);
+    $userSettings->method('get')
+      ->willReturnMap([
+        ['register', $register],
+      ]);
+    $this->configFactory->method('get')
+      ->willReturnMap([
+        ['openid_connect.settings', $settings],
+        ['user.settings', $userSettings],
+      ]);
+
+    $tokens = ['access_token' => 'opaque-access-token'];
+    $result = $connect
+      ? $this->openIdConnect->connectCurrentUser($clientEntity, $tokens)
+      : $this->openIdConnect->completeAuthorization($clientEntity, $tokens);
+
+    $this->assertFalse($result);
+    $this->assertSame(['openid_connect_userinfo', 'openid_connect_pre_authorize'], $hooks);
+    $this->assertFalse($this->openIdConnect->wasAuthorizationAccountBlocked());
+  }
+
+  /**
+   * Data provider for testExternalAuthRegisterException().
+   *
+   * @return array
+   *   Test cases: scenario, start of the expected log message.
+   */
+  public static function dataProviderForExternalAuthRegisterException(): array {
+    return [
+      'register' => ['register', 'Could not register an account'],
+      'register with administrator approval' => ['register_approval', 'Could not register an account'],
+      'link by email' => ['link_by_email', 'Could not connect user'],
+      'connect current user' => ['connect', 'Could not connect user'],
     ];
   }
 
@@ -1351,6 +1575,301 @@ class OpenIDConnectTest extends UnitTestCase {
         ], TRUE,
       ],
     ];
+  }
+
+  /**
+   * Builds a compact JWS whose payload decodes to the given claims.
+   *
+   * The header and signature are garbage: these tests exercise the policy
+   * handling around the validator, not the validator itself.
+   *
+   * @param array $claims
+   *   The payload claims.
+   *
+   * @return string
+   *   A three-segment token parseToken() can decode.
+   */
+  protected static function buildUnsignedToken(array $claims): string {
+    return 'e30.' . rtrim(strtr(base64_encode(Json::encode($claims)), '+/', '-_'), '=') . '.c2ln';
+  }
+
+  /**
+   * Builds the OpenIDConnect service under test with an injected validator.
+   *
+   * @param \Drupal\openid_connect\OpenIDConnectIdTokenValidatorInterface|null $validator
+   *   The validator to inject, or NULL to omit the constructor argument.
+   *
+   * @return \Drupal\openid_connect\OpenIDConnect
+   *   The service under test.
+   */
+  protected function buildOpenIdConnect(?OpenIDConnectIdTokenValidatorInterface $validator): OpenIDConnect {
+    return new OpenIDConnect(
+      $this->configFactory,
+      $this->authmap,
+      $this->externalAuth,
+      $this->entityTypeManager,
+      $this->entityFieldManager,
+      $this->currentUser,
+      $this->userData,
+      $this->emailValidator,
+      $this->messenger,
+      $this->moduleHandler,
+      $this->logger,
+      $this->fileSystem,
+      $this->session,
+      $this->fileRepository,
+      $this->httpClient,
+      $this->imageFactory,
+      $validator,
+    );
+  }
+
+  /**
+   * Tests the id_token verification policies applied by buildContext().
+   *
+   * All cases funnel through completeAuthorization() with claims that carry
+   * no email address, so allowed flows stop deterministically right after the
+   * openid_connect_userinfo alter hook: reaching that hook is the "login was
+   * not denied by verification" signal, and its context carries the user_data
+   * the rest of the flow would trust.
+   *
+   * @param string $policy
+   *   The per-client verification policy.
+   * @param bool $configured
+   *   Whether issuer and jwks_uri are configured on the client.
+   * @param bool $withIdToken
+   *   Whether the token response carries a raw id_token.
+   * @param string $validatorOutcome
+   *   One of "never" (validate() must not be called), "valid" (returns
+   *   verified claims) or "throw" (validation failure).
+   * @param bool $expectProceed
+   *   Whether the flow must reach the userinfo alter hook.
+   * @param array|null $expectedLog
+   *   Expected logger call as [method, message substring], or NULL.
+   * @param bool $libraryAvailable
+   *   Whether the validator reports its JWT library as installed.
+   *
+   * @dataProvider dataProviderForValidateIdToken
+   */
+  public function testValidateIdToken(
+    string $policy,
+    bool $configured,
+    bool $withIdToken,
+    string $validatorOutcome,
+    bool $expectProceed,
+    ?array $expectedLog,
+    bool $libraryAvailable = TRUE,
+  ): void {
+    $this->currentUser->method('isAuthenticated')->willReturn(FALSE);
+
+    $unverifiedClaims = ['sub' => 'unverified-sub'];
+    $idToken = static::buildUnsignedToken($unverifiedClaims);
+    $tokens = ['access_token' => 'opaque-access-token'];
+    if ($withIdToken) {
+      $tokens['id_token'] = $idToken;
+    }
+    $validatedClaims = ['sub' => 'verified-sub', 'iss' => 'https://idp.example.com'];
+
+    $plugin = $this->createMock(IdTokenCapableClientInterface::class);
+    $plugin->method('supportsIdTokenValidation')->willReturn(TRUE);
+    $plugin->method('getIdTokenVerificationPolicy')->willReturn(IdTokenVerificationPolicy::from($policy));
+    $plugin->method('getIssuer')->willReturn($configured ? 'https://idp.example.com' : NULL);
+    $plugin->method('getJwksUri')->willReturn($configured ? 'https://idp.example.com/jwks' : NULL);
+    $plugin->method('getAllowedSigningAlgorithms')->willReturn(['RS256']);
+    $plugin->method('getConfiguration')->willReturn(['client_id' => 'client-abc']);
+    $plugin->method('usesUserInfo')->willReturn(FALSE);
+
+    $clientEntity = $this->createMock(OpenIDConnectClientEntityInterface::class);
+    $clientEntity->method('getPlugin')->willReturn($plugin);
+    $clientEntity->method('id')->willReturn('test_client');
+
+    $validator = $this->createMock(OpenIDConnectIdTokenValidatorInterface::class);
+    $validator->method('isAvailable')->willReturn($libraryAvailable);
+    switch ($validatorOutcome) {
+      case 'never':
+        $validator->expects($this->never())->method('validate');
+        break;
+
+      case 'valid':
+        $validator->expects($this->once())
+          ->method('validate')
+          ->with($idToken, 'https://idp.example.com/jwks', 'https://idp.example.com', 'client-abc', ['RS256'])
+          ->willReturn($validatedClaims);
+        break;
+
+      case 'throw':
+        $validator->expects($this->once())
+          ->method('validate')
+          ->willThrowException(new IdTokenValidationException('Signature verification failed.'));
+        break;
+    }
+
+    // Collect the messages of the expected level: an allowed flow may log
+    // further errors of the same level after the verification gate.
+    $logged = [];
+    if ($expectedLog !== NULL) {
+      $this->oidcLogger->method($expectedLog[0])
+        ->willReturnCallback(function (string|\Stringable $message) use (&$logged): void {
+          $logged[] = (string) $message;
+        });
+    }
+
+    $capturedUserData = FALSE;
+    if ($expectProceed) {
+      $this->moduleHandler->expects($this->once())
+        ->method('alter')
+        ->willReturnCallback(function (string $type, &$userinfo, $context) use (&$capturedUserData): void {
+          $capturedUserData = $context['user_data'];
+        });
+    }
+    else {
+      $this->moduleHandler->expects($this->never())->method('alter');
+    }
+
+    $result = $this->buildOpenIdConnect($validator)->completeAuthorization($clientEntity, $tokens);
+
+    // Every case ends in FALSE: either verification denied the login, or the
+    // flow stopped on the missing email address after the alter hook.
+    $this->assertFalse($result);
+
+    if ($expectedLog !== NULL) {
+      $matches = array_filter($logged, fn (string $message): bool => str_contains($message, $expectedLog[1]));
+      $this->assertCount(1, $matches, sprintf('Exactly one "%s" %s message was logged.', $expectedLog[1], $expectedLog[0]));
+    }
+
+    if ($validatorOutcome === 'valid') {
+      // The claims the validator verified replace the unverified decode.
+      $this->assertSame($validatedClaims, $capturedUserData);
+    }
+    elseif ($expectProceed && $withIdToken) {
+      $this->assertSame($unverifiedClaims, $capturedUserData);
+    }
+  }
+
+  /**
+   * Data provider for testValidateIdToken().
+   *
+   * @return array
+   *   Test cases: policy, configured, withIdToken, validatorOutcome,
+   *   expectProceed, expectedLog and, optionally, libraryAvailable.
+   */
+  public static function dataProviderForValidateIdToken(): array {
+    return [
+      'disabled skips verification' => [
+        'disabled', TRUE, TRUE, 'never', TRUE, NULL,
+      ],
+      'strict success reuses the verified claims' => [
+        'strict', TRUE, TRUE, 'valid', TRUE, NULL,
+      ],
+      'strict failure denies the login' => [
+        'strict', TRUE, TRUE, 'throw', FALSE,
+        ['error', 'id_token validation failed'],
+      ],
+      'warn failure logs and proceeds' => [
+        'warn', TRUE, TRUE, 'throw', TRUE,
+        ['warning', 'id_token validation failed'],
+      ],
+      'strict without raw id_token denies the login' => [
+        'strict', TRUE, FALSE, 'never', FALSE,
+        ['error', 'no raw id_token'],
+      ],
+      'warn without raw id_token proceeds' => [
+        'warn', TRUE, FALSE, 'never', TRUE, NULL,
+      ],
+      'strict not configured fails closed' => [
+        'strict', FALSE, TRUE, 'never', FALSE,
+        ['error', 'is not configured'],
+      ],
+      'warn not configured fails open' => [
+        'warn', FALSE, TRUE, 'never', TRUE, NULL,
+      ],
+      'strict without the JWT library fails closed' => [
+        'strict', TRUE, TRUE, 'never', FALSE,
+        ['error', 'firebase/php-jwt library is required'], FALSE,
+      ],
+      'warn without the JWT library fails open' => [
+        'warn', TRUE, TRUE, 'never', TRUE,
+        ['error', 'firebase/php-jwt library is required'], FALSE,
+      ],
+    ];
+  }
+
+  /**
+   * Tests that clients without the capability interface are never verified.
+   */
+  public function testValidateIdTokenSkippedForNonCapableClients(): void {
+    $this->currentUser->method('isAuthenticated')->willReturn(FALSE);
+
+    $tokens = [
+      'id_token' => static::buildUnsignedToken(['sub' => 'some-sub']),
+      'access_token' => 'opaque-access-token',
+    ];
+
+    $plugin = $this->createMock(OpenIDConnectClientInterface::class);
+    $plugin->method('usesUserInfo')->willReturn(FALSE);
+
+    $clientEntity = $this->createMock(OpenIDConnectClientEntityInterface::class);
+    $clientEntity->method('getPlugin')->willReturn($plugin);
+    $clientEntity->method('id')->willReturn('test_client');
+
+    $validator = $this->createMock(OpenIDConnectIdTokenValidatorInterface::class);
+    $validator->expects($this->never())->method('validate');
+
+    $this->moduleHandler->expects($this->once())->method('alter');
+
+    $this->assertFalse($this->buildOpenIdConnect($validator)->completeAuthorization($clientEntity, $tokens));
+  }
+
+  /**
+   * Tests the deprecated lazy container fallback for the validator.
+   *
+   * When the service is constructed without the $idTokenValidator argument, a
+   * flow that needs the validator must trigger a deprecation and resolve it
+   * from the container.
+   */
+  public function testIdTokenValidatorLazyResolutionDeprecation(): void {
+    $this->currentUser->method('isAuthenticated')->willReturn(FALSE);
+
+    $idToken = static::buildUnsignedToken(['sub' => 'unverified-sub']);
+    $tokens = ['id_token' => $idToken, 'access_token' => 'opaque-access-token'];
+
+    $plugin = $this->createMock(IdTokenCapableClientInterface::class);
+    $plugin->method('supportsIdTokenValidation')->willReturn(TRUE);
+    $plugin->method('getIdTokenVerificationPolicy')->willReturn(IdTokenVerificationPolicy::Strict);
+    $plugin->method('getIssuer')->willReturn('https://idp.example.com');
+    $plugin->method('getJwksUri')->willReturn('https://idp.example.com/jwks');
+    $plugin->method('getAllowedSigningAlgorithms')->willReturn(['RS256']);
+    $plugin->method('getConfiguration')->willReturn(['client_id' => 'client-abc']);
+    $plugin->method('usesUserInfo')->willReturn(FALSE);
+
+    $clientEntity = $this->createMock(OpenIDConnectClientEntityInterface::class);
+    $clientEntity->method('getPlugin')->willReturn($plugin);
+    $clientEntity->method('id')->willReturn('test_client');
+
+    $validator = $this->createMock(OpenIDConnectIdTokenValidatorInterface::class);
+    $validator->method('isAvailable')->willReturn(TRUE);
+    $validator->expects($this->once())
+      ->method('validate')
+      ->willThrowException(new IdTokenValidationException('Signature verification failed.'));
+    \Drupal::getContainer()->set('openid_connect.id_token_validator', $validator);
+
+    $deprecations = [];
+    set_error_handler(function (int $errno, string $errstr) use (&$deprecations): bool {
+      $deprecations[] = $errstr;
+      return TRUE;
+    }, E_USER_DEPRECATED);
+
+    try {
+      // Constructed WITHOUT the validator argument.
+      $result = $this->buildOpenIdConnect(NULL)->completeAuthorization($clientEntity, $tokens);
+    }
+    finally {
+      restore_error_handler();
+    }
+
+    $this->assertFalse($result);
+    $this->assertCount(1, $deprecations);
+    $this->assertStringContainsString('without the $idTokenValidator argument is deprecated in openid_connect:3.1.0', $deprecations[0]);
   }
 
 }

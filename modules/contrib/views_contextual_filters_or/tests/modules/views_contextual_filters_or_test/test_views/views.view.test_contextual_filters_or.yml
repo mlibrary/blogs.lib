@@ -1,0 +1,77 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - views_contextual_filters_or_test
+id: test_contextual_filters_or
+label: 'Test contextual filters OR'
+module: views
+description: ''
+tag: ''
+base_table: views_test_data
+base_field: id
+display:
+  default:
+    display_options:
+      defaults:
+        fields: false
+        pager: false
+        sorts: false
+        arguments: false
+      row:
+        type: fields
+      fields:
+        id:
+          field: id
+          id: id
+          relationship: none
+          table: views_test_data
+          plugin_id: numeric
+        name:
+          field: name
+          id: name
+          relationship: none
+          table: views_test_data
+          plugin_id: standard
+        age:
+          field: age
+          id: age
+          relationship: none
+          table: views_test_data
+          plugin_id: numeric
+      arguments:
+        age:
+          field: age
+          id: age
+          relationship: none
+          table: views_test_data
+          plugin_id: numeric
+          default_action: ignore
+        id:
+          field: id
+          id: id
+          relationship: none
+          table: views_test_data
+          plugin_id: numeric
+          default_action: ignore
+      pager:
+        options:
+          offset: 0
+        type: none
+      sorts:
+        id:
+          field: id
+          id: id
+          order: ASC
+          relationship: none
+          table: views_test_data
+          plugin_id: numeric
+      query:
+        type: views_query
+        options:
+          contextual_filters_or: true
+    display_plugin: default
+    display_title: Default
+    id: default
+    position: 0

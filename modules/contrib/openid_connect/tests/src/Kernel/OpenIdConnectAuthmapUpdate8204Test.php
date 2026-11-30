@@ -7,6 +7,8 @@ namespace Drupal\Tests\openid_connect\Kernel;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\openid_connect\Hook\OpenIDConnectRequirements;
+use Drupal\Tests\openid_connect\Traits\RequirementSeverityAssertionTrait;
 
 /**
  * Tests moving 'openid_connect_authmap' records into the 'authmap' table.
@@ -16,6 +18,8 @@ use Drupal\KernelTests\KernelTestBase;
  * @group openid_connect
  */
 class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
+
+  use RequirementSeverityAssertionTrait;
 
   /**
    * The batch size used by openid_connect_update_8204().
@@ -52,8 +56,6 @@ class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
 
     \Drupal::moduleHandler()->loadInclude('openid_connect', 'install');
 
-    // openid_connect_requirements() uses the REQUIREMENT_* constants.
-    require_once DRUPAL_ROOT . '/core/includes/install.inc';
   }
 
   /**
@@ -288,7 +290,7 @@ class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
    * signal that 8205 did not drop it, so that is what gets reported as a
    * runtime requirement, until the table is gone.
    *
-   * @covers ::openid_connect_requirements
+   * @covers \Drupal\openid_connect\Hook\OpenIDConnectRequirements::runtimeRequirements
    */
   public function testStatusReportReportsIncompleteMigration(): void {
     // Pretend the site has run every update, so that the old table surviving
@@ -305,7 +307,7 @@ class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
     // The unmovable record is reported as a warning, with its count.
     $requirement = $this->getMigrationRequirement();
     $this->assertNotNull($requirement);
-    $this->assertSame(REQUIREMENT_WARNING, $requirement['severity']);
+    $this->assertRequirementSeverity('Warning', $requirement);
     $this->assertSame('Not completed', (string) $requirement['value']);
     $this->assertStringContainsString('1 record(s) could not be moved', (string) $requirement['description']);
 
@@ -314,7 +316,7 @@ class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
     $this->database->truncate('openid_connect_authmap')->execute();
     $requirement = $this->getMigrationRequirement();
     $this->assertNotNull($requirement);
-    $this->assertSame(REQUIREMENT_INFO, $requirement['severity']);
+    $this->assertRequirementSeverity('Info', $requirement);
     $this->assertSame('Clean-up pending', (string) $requirement['value']);
 
     // Nothing is reported once the table itself is gone.
@@ -328,7 +330,7 @@ class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
    * Such a site legitimately still has the old table, and core already reports
    * that it has database updates to run.
    *
-   * @covers ::openid_connect_requirements
+   * @covers \Drupal\openid_connect\Hook\OpenIDConnectRequirements::runtimeRequirements
    */
   public function testStatusReportIgnoresPendingUpdates(): void {
     $this->setInstalledSchemaVersion(8204);
@@ -442,7 +444,7 @@ class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
    *   The requirement, or NULL when it is not reported.
    */
   protected function getMigrationRequirement(): ?array {
-    return openid_connect_requirements('runtime')['openid_connect_authmap_migration'] ?? NULL;
+    return $this->container->get(OpenIDConnectRequirements::class)->runtimeRequirements()['openid_connect_authmap_migration'] ?? NULL;
   }
 
   /**
@@ -566,7 +568,7 @@ class OpenIdConnectAuthmapUpdate8204Test extends KernelTestBase {
       ->execute()
       ->fetchCol();
 
-    return array_map('unserialize', $rows);
+    return array_map(unserialize(...), $rows);
   }
 
 }

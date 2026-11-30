@@ -1,0 +1,13 @@
+name: 'Views Contextual Filters OR test'
+type: module
+description: 'Provides a test view and a query alter hook for Views Contextual Filters OR kernel tests.'
+package: Testing
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:views
+  - drupal:views_contextual_filters_or
+
+# Information added by Drupal.org packaging script on 2026-11-13
+version: '8.x-1.8'
+project: 'views_contextual_filters_or'
+datestamp: 1794539257

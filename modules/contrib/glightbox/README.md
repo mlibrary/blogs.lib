@@ -21,6 +21,7 @@ Submit bug reports and feature suggestions, or track changes in the
 - Requirements
 - Installation
 - Configuration
+- Companion modules
 - Maintainers
 
 
@@ -81,6 +82,26 @@ Just GLightbox plugin in `"libraries"` folder.
 ## Configuration
 
 Go to "Configuration" -> "Media" -> "GLightbox" to find all the configuration options.
+
+To use your own skin, choose "Custom" options and enter a name in "Skin", for
+example `dark`. GLightbox adds the class `glightbox-dark` to the lightbox, and
+your theme styles it. Only the default `clean` skin is styled by the library.
+
+## Companion modules
+
+These modules add GLightbox formatters for more media types:
+
+- [GLightbox Media Video](https://www.drupal.org/project/glightbox_media_video)
+  opens core Remote video (YouTube, Vimeo) and local Video media in
+  GLightbox.
+- [GLightbox Media Remote Image](https://www.drupal.org/project/glightbox_media_remote_image)
+  opens images from
+  [Media Remote Image](https://www.drupal.org/project/media_entity_remote_image)
+  in GLightbox. Media Remote Image provides a Remote image media type for
+  images hosted at external URLs, without storing the image files in Drupal.
+  The formatter supports gallery grouping, token captions and HTML
+  descriptions, and remote images can share a gallery with local images and
+  videos.
 
 ## Recommended modules
 

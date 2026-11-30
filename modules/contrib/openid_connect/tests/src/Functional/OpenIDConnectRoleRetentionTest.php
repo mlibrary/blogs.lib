@@ -1,8 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\openid_connect\Functional;
 
+use Drupal\openid_connect\OpenIDConnect;
+use Drupal\openid_connect\OpenIDConnectClientEntityInterface;
 use Drupal\Tests\BrowserTestBase;
+use Drupal\user\UserInterface;
+use GuzzleHttp\ClientInterface;
 
 /**
  * Tests that users retain their Drupal roles after OpenID Connect login.
@@ -35,28 +41,28 @@ class OpenIDConnectRoleRetentionTest extends BrowserTestBase {
    *
    * @var \Drupal\user\UserInterface
    */
-  protected $testUser;
+  protected UserInterface $testUser;
 
   /**
    * The HTTP client.
    *
    * @var \GuzzleHttp\ClientInterface
    */
-  protected $httpClient;
+  protected ClientInterface $httpClient;
 
   /**
    * The OpenID Connect client.
    *
    * @var \Drupal\openid_connect\OpenIDConnectClientEntityInterface
    */
-  protected $client;
+  protected OpenIDConnectClientEntityInterface $client;
 
   /**
    * The openid_connect.openid_connect service.
    *
    * @var \Drupal\openid_connect\OpenIDConnect
    */
-  protected $openIdConnect;
+  protected OpenIDConnect $openIdConnect;
 
   /**
    * {@inheritdoc}

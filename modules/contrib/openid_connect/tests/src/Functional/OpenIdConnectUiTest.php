@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\openid_connect\Functional;
 
 /**
@@ -30,7 +32,7 @@ class OpenIdConnectUiTest extends OpenIdConnectTestBase {
   /**
    * Tests the client list.
    */
-  public function testClientList() {
+  public function testClientList(): void {
     $this->drupalGet('/admin/config/people/openid-connect');
     $this->assertSession()->statusCodeEquals(403);
 

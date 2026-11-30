@@ -6,10 +6,12 @@ namespace JsonSchema\Constraints\Drafts\Draft07;
 
 use DateTimeZone;
 use JsonSchema\ConstraintError;
+use JsonSchema\Constraints\Constraint;
 use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Constraints\Factory;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
+use JsonSchema\Exception\RuntimeException;
 use JsonSchema\Rfc3339;
 use JsonSchema\Tool\Validator\RelativeReferenceValidator;
 use JsonSchema\Tool\Validator\UriValidator;
@@ -18,14 +20,18 @@ class FormatConstraint implements ConstraintInterface
 {
     use ErrorBagProxy;
 
+    /** @var Factory */
+    private $factory;
+
     public function __construct(?Factory $factory = null)
     {
-        $this->initialiseErrorBag($factory ?: new Factory());
+        $this->factory = $factory ?: new Factory();
+        $this->initialiseErrorBag($this->factory);
     }
 
     public function check(&$value, $schema = null, ?JsonPointer $path = null, $i = null): void
     {
-        if (!property_exists($schema, 'format')) {
+        if (!property_exists($schema, 'format') || $this->factory->getConfig(Constraint::CHECK_MODE_DISABLE_FORMAT)) {
             return;
         }
 
@@ -143,6 +149,11 @@ class FormatConstraint implements ConstraintInterface
                     $this->addError(ConstraintError::FORMAT_JSON_POINTER(), $path, ['format' => $schema->format]);
                 }
                 break;
+            case 'relative-json-pointer':
+                if (!$this->validateRelativeJsonPointer($value)) {
+                    $this->addError(ConstraintError::FORMAT_RELATIVE_JSON_POINTER(), $path, ['format' => $schema->format]);
+                }
+                break;
             default:
                 break;
         }
@@ -209,7 +220,7 @@ class FormatConstraint implements ConstraintInterface
 
     private function validateRegex(string $regex): bool
     {
-        return preg_match(self::jsonPatternToPhpRegex($regex), '') !== false;
+        return @preg_match(self::jsonPatternToPhpRegex($regex), '') !== false;
     }
 
     /**
@@ -342,6 +353,10 @@ class FormatConstraint implements ConstraintInterface
                 return false;
             }
 
+            if (!function_exists('idn_to_ascii')) {
+                throw new RuntimeException('Validating the "idn-hostname" format requires the intl extension (ext-intl)');
+            }
+
             $ascii = idn_to_ascii($label, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
             if ($ascii === false) {
                 return false;
@@ -351,7 +366,7 @@ class FormatConstraint implements ConstraintInterface
                 return false;
             }
             // LDH rule (after IDNA)
-            if (!preg_match('/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i', $ascii)) {
+            if (!preg_match('/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z/i', $ascii)) {
                 return false;
             }
             $asciiLabels[] = $ascii;
@@ -382,6 +397,16 @@ class FormatConstraint implements ConstraintInterface
         }
 
         return true;
+    }
+
+    private function validateRelativeJsonPointer(string $value): bool
+    {
+        // A non-negative integer without leading zeros, followed by "#" or a JSON pointer
+        if (!preg_match('/^(?:0|[1-9][0-9]*)(.*)$/sD', $value, $matches)) {
+            return false;
+        }
+
+        return $matches[1] === '#' || $this->validateJsonPointer($matches[1]);
     }
 
     private function validateRfc3339DateTime(string $value): bool

@@ -1,11 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Core\Http\ClientFactory;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
-use GuzzleHttp\Exception\RequestException;
+use Drupal\Core\Logger\LoggerChannelInterface;
+use GuzzleHttp\Exception\GuzzleException;
 
 /**
  * OpenID Connect well-known URI discovery service.
@@ -13,29 +16,21 @@ use GuzzleHttp\Exception\RequestException;
 class OpenIDConnectAutoDiscover {
 
   /**
-   * The Guzzle client object.
-   *
-   * @var \Drupal\Core\Http\ClientFactory
-   */
-  protected $client;
-
-  /**
    * The logger factory.
    *
-   * @var \Drupal\Core\Logger\LoggerChannelFactoryInterface
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
    */
-  protected $logger;
+  protected LoggerChannelInterface $logger;
 
   /**
    * Constructs an OpenIDConnectAutoDiscover object.
    *
-   * @param \Drupal\Core\Http\ClientFactory $http_client_factory
+   * @param \Drupal\Core\Http\ClientFactory $client
    *   A Guzzle client object.
    * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger_factory
    *   The logger factory service.
    */
-  public function __construct(ClientFactory $http_client_factory, LoggerChannelFactoryInterface $logger_factory) {
-    $this->client = $http_client_factory;
+  public function __construct(protected ClientFactory $client, LoggerChannelFactoryInterface $logger_factory) {
     $this->logger = $logger_factory->get('openid_connect');
   }
 
@@ -47,15 +42,17 @@ class OpenIDConnectAutoDiscover {
    * @param string $path
    *   The relative path of the well-known configuration.
    *
-   * @return array|bool
-   *   A result array or FALSE.
+   * @return array|false
+   *   The decoded metadata document, or FALSE when the request fails or the
+   *   response body is not a JSON object.
    */
-  public function fetch(string $base_url, string $path = '.well-known/openid-configuration') {
+  public function fetch(string $base_url, string $path = '.well-known/openid-configuration'): array|false {
     try {
       $response = $this->client->fromOptions(['base_uri' => $base_url])->get($path);
-      return Json::decode($response->getBody());
+      $document = Json::decode((string) $response->getBody());
+      return is_array($document) ? $document : FALSE;
     }
-    catch (RequestException $e) {
+    catch (GuzzleException $e) {
       $this->logger->warning('The auto discover URL %url seems to be broken because of error "%error".',
         ['%url' => $base_url, '%error' => $e->getMessage()]);
       return FALSE;

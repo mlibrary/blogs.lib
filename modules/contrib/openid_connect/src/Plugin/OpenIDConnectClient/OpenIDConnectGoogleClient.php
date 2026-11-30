@@ -1,20 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Plugin\OpenIDConnectClient;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\openid_connect\Attribute\OpenIDConnectClient;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientBase;
 
 /**
  * Google OpenID Connect client.
  *
  * Implements OpenID Connect Client plugin for Google.
- *
- * @OpenIDConnectClient(
- *   id = "google",
- *   label = @Translation("Google")
- * )
  */
+#[OpenIDConnectClient(
+  id: 'google',
+  label: new TranslatableMarkup('Google'),
+)]
 class OpenIDConnectGoogleClient extends OpenIDConnectClientBase {
 
   /**

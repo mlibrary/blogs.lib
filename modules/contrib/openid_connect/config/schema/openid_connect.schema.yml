@@ -80,6 +80,21 @@ openid_connect.client.plugin.*:
       sequence:
         type: string
         label: 'Prompt option'
+    verify_id_token:
+      type: string
+      label: 'ID token verification policy'
+    issuer:
+      type: string
+      label: 'Expected issuer (iss claim)'
+    jwks_uri:
+      type: string
+      label: 'JWKS endpoint URL'
+    id_token_signing_algorithms:
+      type: sequence
+      label: 'Allowed id_token signing algorithms'
+      sequence:
+        type: string
+        label: 'Signing algorithm'
 
 openid_connect.client.plugin.facebook:
   type: mapping

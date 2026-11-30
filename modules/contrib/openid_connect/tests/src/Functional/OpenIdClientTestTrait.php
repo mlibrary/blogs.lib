@@ -36,7 +36,7 @@ trait OpenIdClientTestTrait {
           'authorization_endpoint' => 'http://localhost/authorize',
           'token_endpoint' => 'http://localhost/token',
           'userinfo_endpoint' => 'http://localhost/userinfo',
-          'end_session_endpoint' => 'http://localhost/endsession',
+          'end_session_endpoint' => 'http://localhost/endsession/' . $clientId,
           'scopes' => ['openid email'],
           'client_secret' => 'test',
         ],
@@ -50,7 +50,7 @@ trait OpenIdClientTestTrait {
   /**
    * Retrieve a test client.
    *
-   * @return \Drupal\openid_connect\OpenIDConnectClientEntityInterface|null
+   * @return \Drupal\openid_connect\OpenIDConnectClientEntityInterface
    *   The test client.
    *
    * @throws \Drupal\Core\Entity\EntityStorageException

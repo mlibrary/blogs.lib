@@ -1,0 +1,9 @@
+
+services:
+  Drupal\views_contextual_filters_or\Hook\ViewsContextualFiltersOrHooks:
+    class: Drupal\views_contextual_filters_or\Hook\ViewsContextualFiltersOrHooks
+    autowire: true
+
+  Drupal\views_contextual_filters_or\Hook\ViewsContextualFiltersOrViewsHooks:
+    class: Drupal\views_contextual_filters_or\Hook\ViewsContextualFiltersOrViewsHooks
+    autowire: true

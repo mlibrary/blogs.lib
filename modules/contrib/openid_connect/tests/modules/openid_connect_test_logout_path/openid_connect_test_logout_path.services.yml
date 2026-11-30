@@ -1,0 +1,5 @@
+services:
+  openid_connect_test_logout_path.route_subscriber:
+    class: Drupal\openid_connect_test_logout_path\Routing\RouteSubscriber
+    tags:
+      - { name: event_subscriber }

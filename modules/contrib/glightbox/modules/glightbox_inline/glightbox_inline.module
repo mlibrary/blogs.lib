@@ -4,6 +4,7 @@
  * @file
  * Enable the "glightbox inline" functionality.
  */
+
 use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\glightbox_inline\Hook\GlightboxInlineHooks;
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -12,9 +13,8 @@ use Drupal\Core\Routing\RouteMatchInterface;
  * Implements hook_page_attachments().
  */
 #[LegacyHook]
-function glightbox_inline_page_attachments(array &$page)
-{
-    \Drupal::service(GlightboxInlineHooks::class)->pageAttachments($page);
+function glightbox_inline_page_attachments(array &$page) {
+  \Drupal::service(GlightboxInlineHooks::class)->pageAttachments($page);
 }
 
 /**

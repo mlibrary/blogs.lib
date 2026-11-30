@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
@@ -14,38 +16,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides the OpenID Connect settings form.
- *
- * @package Drupal\openid_connect\Form
  */
 class OpenIDConnectSettingsForm extends ConfigFormBase {
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The entity field manager.
-   *
-   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
-   */
-  protected $entityFieldManager;
-
-  /**
-   * The OpenID Connect service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnect
-   */
-  protected $openIDConnect;
-
-  /**
-   * The OpenID Connect claims service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectClaims
-   */
-  protected $claims;
 
   /**
    * The constructor.
@@ -54,21 +26,24 @@ class OpenIDConnectSettingsForm extends ConfigFormBase {
    *   The config factory.
    * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_config_manager
    *   The typed config manager.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
-   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
+   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entityFieldManager
    *   The entity field manager.
-   * @param \Drupal\openid_connect\OpenIDConnect $openid_connect
+   * @param \Drupal\openid_connect\OpenIDConnect $openIDConnect
    *   The OpenID Connect service.
    * @param \Drupal\openid_connect\OpenIDConnectClaims $claims
    *   The claims.
    */
-  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typed_config_manager, EntityTypeManagerInterface $entity_type_manager, EntityFieldManagerInterface $entity_field_manager, OpenIDConnect $openid_connect, OpenIDConnectClaims $claims) {
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typed_config_manager,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected EntityFieldManagerInterface $entityFieldManager,
+    protected OpenIDConnect $openIDConnect,
+    protected OpenIDConnectClaims $claims,
+  ) {
     parent::__construct($config_factory, $typed_config_manager);
-    $this->entityTypeManager = $entity_type_manager;
-    $this->entityFieldManager = $entity_field_manager;
-    $this->openIDConnect = $openid_connect;
-    $this->claims = $claims;
   }
 
   /**
@@ -214,7 +189,7 @@ class OpenIDConnectSettingsForm extends ConfigFormBase {
       if (isset($role_mappings[$role_id]) && is_array($role_mappings[$role_id])) {
         // Surround any mappings with spaces with double quotes.
         foreach ($role_mappings[$role_id] as $key => $mapping) {
-          if (strpos($mapping, ' ') !== FALSE) {
+          if (str_contains((string) $mapping, ' ')) {
             $role_mappings[$role_id][$key] = '"' . $mapping . '"';
           }
         }
@@ -253,11 +228,11 @@ class OpenIDConnectSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     parent::submitForm($form, $form_state);
     $role_mappings = [];
-    foreach ($form_state->getValue('role_mappings') as $role => $mapping) {
-      $values = array_values(array_filter(str_getcsv($mapping, ' ', '"', "\\")));
+    foreach ($form_state->getValue('role_mappings') ?? [] as $role => $mapping) {
+      $values = array_values(array_filter(str_getcsv((string) $mapping, ' ', '"', "\\")));
       if (!empty($values)) {
         $role_mappings[$role] = $values;
       }

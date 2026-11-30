@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Plugin\OpenIDConnectClient;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\openid_connect\Attribute\OpenIDConnectClient;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientBase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -11,13 +15,20 @@ use Symfony\Component\HttpFoundation\Response;
  * LinkedIn OpenID Connect client.
  *
  * Implements OpenID Connect Client plugin for LinkedIn.
- *
- * @OpenIDConnectClient(
- *   id = "linkedin",
- *   label = @Translation("LinkedIn")
- * )
  */
+#[OpenIDConnectClient(
+  id: 'linkedin',
+  label: new TranslatableMarkup('LinkedIn'),
+)]
 class OpenIDConnectLinkedinClient extends OpenIDConnectClientBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  public function supportsIdTokenValidation(): bool {
+    // OAuth 2.0 client: no signed id_token to verify.
+    return FALSE;
+  }
 
   /**
    * {@inheritdoc}
@@ -114,7 +125,7 @@ class OpenIDConnectLinkedinClient extends OpenIDConnectClientBase {
 
       if (isset($object['elements'])) {
         foreach ($object['elements'] as $element) {
-          if (isset($element['handle~']['emailAddress'])) {
+          if (isset($element['handle~']['emailAddress']) && is_string($element['handle~']['emailAddress'])) {
             // The email address was found.
             return $element['handle~']['emailAddress'];
           }

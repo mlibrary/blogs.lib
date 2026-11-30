@@ -1,15 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\EventSubscriber;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
-use Drupal\Core\Routing\RouteMatch;
+use Drupal\Core\Routing\RouteObjectInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\openid_connect\OpenIDConnectClaims;
 use Drupal\openid_connect\OpenIDConnectSessionInterface;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientInterface;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientManager;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -31,84 +34,44 @@ use Symfony\Component\HttpKernel\KernelEvents;
 class OpenIDConnectAutoLogin implements EventSubscriberInterface {
 
   /**
-   * Current user.
-   *
-   * @var \Drupal\Core\Session\AccountInterface
-   */
-  protected $currentUser;
-
-  /**
-   * OpenID Connect Client Plugin Manager.
-   *
-   * @var \Drupal\openid_connect\Plugin\OpenIDConnectClientManager
-   */
-  protected $pluginManager;
-
-  /**
-   * Config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
    * OpenID Client to use in login process.
    *
-   * @var \Drupal\openid_connect\Plugin\OpenIDConnectClientInterface
+   * @var \Drupal\openid_connect\Plugin\OpenIDConnectClientInterface|null
    */
-  protected $client;
+  protected ?OpenIDConnectClientInterface $client = NULL;
 
   /**
    * The logger factory.
    *
    * @var \Psr\Log\LoggerInterface
    */
-  protected $logger;
-
-  /**
-   * The OpenID Connect claims.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectClaims
-   */
-  protected $claims;
-
-  /**
-   * The OpenID Connect session.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectSessionInterface
-   */
-  protected $oidcSession;
+  protected LoggerInterface $logger;
 
   /**
    * The constructor.
    *
-   * @param \Drupal\Core\Session\AccountInterface $user
+   * @param \Drupal\Core\Session\AccountInterface $currentUser
    *   Current user.
-   * @param \Drupal\openid_connect\Plugin\OpenIDConnectClientManager $plugin_manager
-   *   The plugin manager.
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   * @param \Drupal\openid_connect\Plugin\OpenIDConnectClientManager $pluginManager
+   *   The OpenID Connect Client Plugin Manager.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   Config factory.
    * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger_factory
    *   The logger factory service.
    * @param \Drupal\openid_connect\OpenIDConnectClaims $claims
    *   The OpenID Connect claims.
    * @param \Drupal\openid_connect\OpenIDConnectSessionInterface $oidcSession
-   *   The openid_connect.session service.
+   *   The OpenID Connect session service.
    */
   public function __construct(
-    AccountInterface $user,
-    OpenIDConnectClientManager $plugin_manager,
-    ConfigFactoryInterface $config_factory,
+    protected AccountInterface $currentUser,
+    protected OpenIDConnectClientManager $pluginManager,
+    protected ConfigFactoryInterface $configFactory,
     LoggerChannelFactoryInterface $logger_factory,
-    OpenIDConnectClaims $claims,
-    OpenIDConnectSessionInterface $oidcSession,
+    protected OpenIDConnectClaims $claims,
+    protected OpenIDConnectSessionInterface $oidcSession,
   ) {
-    $this->currentUser = $user;
-    $this->pluginManager = $plugin_manager;
-    $this->configFactory = $config_factory;
     $this->logger = $logger_factory->get('openid_connect');
-    $this->claims = $claims;
-    $this->oidcSession = $oidcSession;
   }
 
   /**
@@ -208,7 +171,7 @@ class OpenIDConnectAutoLogin implements EventSubscriberInterface {
    */
   protected function isLoginRequested(Request $request): bool {
     // Get route name of current page.
-    $route_name = RouteMatch::createFromRequest($request)->getRouteName();
+    $route_name = $request->attributes->get(RouteObjectInterface::ROUTE_NAME);
     // If the route name is empty, return true to prevent further actions, as
     // it's not yet known what page is being viewed.
     return !empty($route_name) && in_array($route_name, [
@@ -228,11 +191,9 @@ class OpenIDConnectAutoLogin implements EventSubscriberInterface {
    *   The client or NULL.
    */
   protected function getClient(): ?OpenIDConnectClientInterface {
-    if (!$this->client) {
+    if (!isset($this->client)) {
       // Find enabled OpenID Connect clients.
-      $clientConfigs = array_filter($this->configFactory->listAll(), function ($var) {
-        return str_starts_with($var, 'openid_connect.client.');
-      });
+      $clientConfigs = array_filter($this->configFactory->listAll(), fn($var) => str_starts_with((string) $var, 'openid_connect.client.'));
 
       // Filter out disabled clients.
       $enabledClients = array_filter($clientConfigs, function ($configName) {

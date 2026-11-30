@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\openid_connect_test\Plugin\OpenIDConnectClient;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\openid_connect\Attribute\OpenIDConnectClient;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientBase;
 
 /**
@@ -13,12 +15,11 @@ use Drupal\openid_connect\Plugin\OpenIDConnectClientBase;
  * its redirect URI with a dash (e.g. the Belgian government's "acm-idm"). The
  * upgrade path must preserve the dash in provider_slug while sanitizing the
  * config entity machine name.
- *
- * @OpenIDConnectClient(
- *   id = "acm-idm",
- *   label = @Translation("Test dash client")
- * )
  */
+#[OpenIDConnectClient(
+  id: 'acm-idm',
+  label: new TranslatableMarkup('Test dash client'),
+)]
 class OpenIDConnectTestDashClient extends OpenIDConnectClientBase {
 
   /**

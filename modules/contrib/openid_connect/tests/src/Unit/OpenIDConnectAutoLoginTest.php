@@ -16,6 +16,7 @@ use Drupal\openid_connect\OpenIDConnectSessionInterface;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientInterface;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientManager;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -50,10 +51,8 @@ class OpenIDConnectAutoLoginTest extends UnitTestCase {
 
   /**
    * The mocked OpenID Connect client.
-   *
-   * @var \Drupal\openid_connect\Plugin\OpenIDConnectClientInterface|\PHPUnit\Framework\MockObject\MockObject
    */
-  protected $client;
+  protected OpenIDConnectClientInterface&MockObject $client;
 
   /**
    * {@inheritdoc}
@@ -94,9 +93,7 @@ class OpenIDConnectAutoLoginTest extends UnitTestCase {
     $configFactory->method('listAll')
       ->willReturn([self::CLIENT_CONFIG_NAME, 'system.site']);
     $configFactory->method('get')
-      ->willReturnCallback(function (string $name) use ($settings, $clientConfig) {
-        return $name === 'openid_connect.settings' ? $settings : $clientConfig;
-      });
+      ->willReturnCallback(fn(string $name) => $name === 'openid_connect.settings' ? $settings : $clientConfig);
 
     $pluginManager = $this->createMock(OpenIDConnectClientManager::class);
     $pluginManager->method('createInstance')->willReturn($this->client);

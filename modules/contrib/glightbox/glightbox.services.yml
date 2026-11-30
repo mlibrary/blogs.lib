@@ -10,8 +10,9 @@ services:
     arguments: ['@config.factory', '@token']
   glightbox.formatter:
     class: Drupal\glightbox\Service\GLightboxFormatterService
-    arguments: ['@token', '@module_handler', '@config.factory']
+    arguments: ['@token', '@module_handler', '@config.factory', '@entity_type.manager']
 
   Drupal\glightbox\Hook\GlightboxHooks:
     class: Drupal\glightbox\Hook\GlightboxHooks
     autowire: true
+    arguments: ['@library.libraries_directory_file_finder', '@renderer']

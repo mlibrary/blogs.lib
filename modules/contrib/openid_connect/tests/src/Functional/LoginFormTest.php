@@ -55,6 +55,11 @@ class LoginFormTest extends BrowserTestBase {
     foreach ($settingsConfig->getCacheTags() as $cacheTag) {
       $this->assertContains($cacheTag, $requestCacheTags);
     }
+    // Core invalidates the client list tag on every client save. With the tag
+    // on the page, new or re-enabled clients appear without a cache clear.
+    if ($position !== 'hidden') {
+      $this->assertContains('config:openid_connect_client_list', $requestCacheTags);
+    }
     // Need to assert the url.query_args as the specific
     // '?showcore' is getting optimized away.
     $this->assertCacheContext('url.query_args');

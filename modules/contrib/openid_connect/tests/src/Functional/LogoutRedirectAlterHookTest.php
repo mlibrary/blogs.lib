@@ -33,6 +33,10 @@ class LogoutRedirectAlterHookTest extends BrowserTestBase {
     'externalauth',
     'user',
     'block',
+    // Its hook_openid_connect_redirect_logout_alter() loads the client from
+    // $context['client'] without a NULL check.
+    'key',
+    'openid_connect_windows_aad',
   ];
 
   /**
@@ -75,6 +79,8 @@ class LogoutRedirectAlterHookTest extends BrowserTestBase {
       $this->randomMachineName()
     );
 
+    // Simulate a login through the provider.
+    \Drupal::state()->set('openid_connect_test_hooks.seed_client_name', self::CLIENT_ID);
     $this->drupalLogin($account);
     $this->drupalGet('user');
     $this->getSession()->getPage()->clickLink('Log out');
@@ -105,6 +111,39 @@ class LogoutRedirectAlterHookTest extends BrowserTestBase {
         . 'correct entity. A NULL result means the context contains a plugin ID '
         . 'instead of the entity ID.'
     );
+  }
+
+  /**
+   * Verify logout works when the login client is unknown.
+   *
+   * A user with two connected accounts logs in with a password.
+   * openid_connect_windows_aad loads the client from $context['client']
+   * without a NULL check. The hook must not run, and core's logout response
+   * applies.
+   *
+   * @see https://www.drupal.org/project/openid_connect/issues/3518675
+   */
+  public function testRedirectLogoutAlterSkippedForUnknownClient(): void {
+    $state = \Drupal::state();
+    $state->set('openid_connect_test_hooks.redirect_logout_alter', TRUE);
+    $this->createTestClient('second_provider', 'Second Provider');
+    $this->setRedirectLogoutUrl('/path/to/redirect');
+
+    $account = $this->createUser();
+    /** @var \Drupal\externalauth\AuthmapInterface $authmap */
+    $authmap = \Drupal::service('externalauth.authmap');
+    $authmap->save($account, 'openid_connect.' . self::CLIENT_ID, $this->randomMachineName());
+    $authmap->save($account, 'openid_connect.second_provider', $this->randomMachineName());
+
+    $this->drupalLogin($account);
+    $this->drupalGet('user');
+    $this->getSession()->getPage()->clickLink('Log out');
+
+    // Core redirects to the front page, not to the logout redirect.
+    $this->assertSession()->statusCodeEquals(200);
+    $this->assertSession()->addressEquals('/');
+    $this->assertFalse($this->drupalUserIsLoggedIn($account));
+    $this->assertNull($state->get('openid_connect_test_hooks.redirect_logout_alter.data'));
   }
 
 }

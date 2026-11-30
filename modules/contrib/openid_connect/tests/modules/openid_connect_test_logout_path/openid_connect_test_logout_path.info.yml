@@ -1,0 +1,11 @@
+name: OpenID Connect Test Logout Path
+type: module
+description: 'Moves the core logout routes to /logout to test that provider logout still works.'
+package: Testing
+core_version_requirement: ^10 || ^11
+hidden: true
+
+# Information added by Drupal.org packaging script on 2026-11-24
+version: '3.0.0-alpha10'
+project: 'openid_connect'
+datestamp: 1795551504

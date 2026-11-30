@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\openid_connect\Functional;
 
+use Drupal\openid_connect\OpenIDConnect;
+use Drupal\openid_connect\OpenIDConnectClientEntityInterface;
 use Drupal\Tests\BrowserTestBase;
 
 /**
@@ -39,14 +41,14 @@ class OpenIDConnectRoleAssignmentTest extends BrowserTestBase {
    *
    * @var \Drupal\openid_connect\OpenIDConnectClientEntityInterface
    */
-  protected $client;
+  protected OpenIDConnectClientEntityInterface $client;
 
   /**
    * The openid_connect.openid_connect service.
    *
    * @var \Drupal\openid_connect\OpenIDConnect
    */
-  protected $openIdConnect;
+  protected OpenIDConnect $openIdConnect;
 
   /**
    * {@inheritdoc}

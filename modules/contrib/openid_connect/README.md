@@ -23,6 +23,7 @@ Submit bug reports and feature suggestions, or track changes in the
 - Features
 - Installation
 - Configuration
+- ID token verification
 - Troubleshooting
 
 
@@ -38,6 +39,14 @@ their services.
 ## Requirements
 
 This module requires no modules outside of Drupal core.
+
+The [firebase/php-jwt](https://github.com/firebase/php-jwt) library and the
+PHP OpenSSL extension are required to verify id_token signatures. Both are
+installed automatically when the module is installed with Composer. On sites
+installed from a tarball without the library, tokens cannot be verified:
+logins are denied for clients with the "strict" verification policy and
+proceed unverified otherwise, and the problem is reported on the status
+report.
 
 
 ## Features
@@ -78,6 +87,49 @@ Configuration options are available at
 You can enable clients for login providers and configure their client ID and
 client secret which are necessary credentials for authenticating with an OAuth2
 server.
+
+
+## ID token verification
+
+The signature and the standard claims (iss, aud, exp, iat, nbf, nonce) of
+the id_token returned by the provider can be verified before any of its
+claims, notably the "sub" that maps the Drupal account, are trusted.
+
+Each authorization request carries a random nonce. The id_token must return
+the same value in its "nonce" claim. If the provider does not return the
+nonce, logins are denied under the "strict" policy. Under the "warn" policy,
+each login logs a warning.
+
+Each client offers an "ID token validation" section with the following
+settings:
+
+- Verification policy:
+  - Strict: deny the login if the id_token cannot be verified (recommended).
+  - Warn: log a warning but allow the login. Useful for a staged rollout.
+  - Disabled: do not verify (insecure).
+- Issuer: the exact "iss" value the id_token must declare.
+- JWKS URI: the https URL where the provider publishes its signing keys.
+- Allowed signing algorithms: RS256 by default. "none" and HMAC algorithms
+  are never accepted.
+
+Newly created clients default to the "strict" policy. Existing clients are
+migrated to "warn" when updating the module, so that enabling verification
+never locks anyone out; switching them to "strict" is a deliberate
+administrator decision, after the issuer and JWKS URI have been configured
+and the logs stay clean.
+
+For the generic client, enabling "Auto discover endpoints" fills the empty
+issuer and JWKS URI automatically from the provider metadata. For an existing
+generic client with auto discovery, saving the client form again is enough
+to configure verification.
+
+If your site configuration is managed in version control, remember to export
+configuration after updating the module. A client whose imported
+configuration does not carry the verification settings behaves as "warn" and
+is listed on the status report.
+
+Plain OAuth 2.0 providers that never return a signed id_token (Facebook,
+GitHub, LinkedIn) are not affected by these settings.
 
 
 ## Troubleshooting

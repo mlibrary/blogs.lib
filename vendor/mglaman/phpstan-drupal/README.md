@@ -60,6 +60,48 @@ parameters:
 This project depends on `phpstan/phpstan-deprecation-rules` which adds deprecation rules. We provide Drupal-specific 
 deprecated scope resolvers.
 
+`phpstan-deprecation-rules` reports code marked with `@deprecated`. Drupal also deprecates code that has no such tag, so phpstan-drupal adds its own rules for it:
+
+| Deprecation | Identifier |
+| --- | --- |
+| Getting a service that is deprecated in a `*.services.yml` file with `\Drupal::service()` | `staticServiceDeprecatedService.deprecated` |
+| Getting a deprecated service from the container with `get()` | `getDeprecatedService.deprecated` |
+| The `context` key in a plugin annotation | `pluginAnnotationContextDefinitions.useContextDefinitionsKey` |
+| A plugin manager that only supports annotation discovery | `pluginManager.attributeDiscoveryMissing`, `pluginManager.attributeDiscoveryMissingDefault` |
+
+These rules run whenever `phpstan-deprecation-rules` is loaded, and they turn off with it. They don't have `drupal.rules.*` parameters. To ignore one, use its identifier in `ignoreErrors`.
+
+### Plugin managers without attribute discovery
+
+Drupal 12 throws an exception for plugin managers that only support annotation discovery. Drupal 11.2 deprecated them at runtime with `@trigger_error()`. phpstan-drupal reports a `DefaultPluginManager` subclass that passes an annotation class, instead of an attribute class, as the fifth argument to `parent::__construct()`. It uses two identifiers:
+
+- `pluginManager.attributeDiscoveryMissing`: the argument is a `::class` constant, a string, or a local variable holding one.
+- `pluginManager.attributeDiscoveryMissingDefault`: the argument comes from a static property or a constructor parameter default. A subclass or caller may override the default.
+
+To fix a reported manager, pass the attribute class as the fifth argument and keep the annotation class as the sixth. This works on Drupal 10.2 and later. The rules do nothing on Drupal versions older than 10.2, which don't have attribute discovery.
+
+The rules only check the argument's value. They also report managers that pick the class at runtime, which work on Drupal 12:
+
+```php
+parent::__construct(
+  'Plugin/Example',
+  $namespaces,
+  $module_handler,
+  ExampleInterface::class,
+  class_exists(Example::class) ? Example::class : ExampleAnnotation::class,
+);
+```
+
+The same applies to a `version_compare()` branch that passes the annotation class only on older Drupal versions. Ignore these by identifier:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: pluginManager.attributeDiscoveryMissing
+            path: src/ExamplePluginManager.php
+```
+
 To only handle deprecation testing, use a `phpstan.neon` like this:
 
 ```
@@ -145,6 +187,34 @@ parameters:
 > [!NOTE]
 > `hookRules` was renamed to `hookFormAlterRule` in 2.1.0 — update your configuration if you referenced it explicitly.
 
+#### Legacy rules made configurable in 2.2.0
+
+The following rules were previously always on. They remain enabled by default, but can now be disabled individually:
+
+```neon
+parameters:
+    drupal:
+        rules:
+            # Flags calls to discouraged functions such as Devel's debugging
+            # functions (dpm, dsm, kint, ...) and fnmatch.
+            discouragedFunctionsRule: false
+
+            # Flags \Drupal static calls inside classes that should use
+            # dependency injection instead.
+            globalDrupalDependencyInjectionRule: false
+
+            # Flags plugin managers that do not set a cache backend.
+            pluginManagerSetsCacheBackendRule: false
+
+            # Validates module_load_include() calls and loads the include for
+            # the rest of the analysis.
+            moduleLoadInclude: false
+
+            # Validates ModuleHandlerInterface::loadInclude() calls and loads
+            # the include for the rest of the analysis.
+            loadIncludes: false
+```
+
 #### Disabling checks for extending `@internal` classes
 
 You can disable the `ClassExtendsInternalClassRule` rule by adding the following to your `phpstan.neon`:
@@ -171,7 +241,10 @@ parameters:
             stubFiles: true
 ```
 
-Both options are enabled by default.
+All options are enabled by default.
+
+> [!NOTE]
+> Content entities are registered as PHPStan universal object crates, because `ContentEntityBase::__get()` accepts any property name. With `entityFieldsViaMagicReflection` disabled, a field access such as `$node->field_foo` is typed `mixed` instead of being reported as an undefined property.
 
 #### Class resolver return types
 
@@ -187,7 +260,7 @@ Enabled by default. When disabled, calls fall back to the declared `object` retu
 
 #### Bleeding-edge checks
 
-`bleedingEdge.neon` enables hook deprecation checks against `.api.php` files and stricter service-container checking. New rules land here first before graduating to the default ruleset in a minor release.
+`bleedingEdge.neon` enables hook deprecation checks against `.api.php` files and stricter service-container checking. New rules land here first before graduating to the default ruleset in a minor release. Deprecation rules don't: they run whenever `phpstan-deprecation-rules` is loaded.
 
 ```neon
 includes:
@@ -198,6 +271,7 @@ What it currently enables:
 
 - `checkCoreDeprecatedHooksInApiFiles` — reports hook implementations deprecated in Drupal core `.api.php` files
 - `checkContribDeprecatedHooksInApiFiles` — reports hook implementations deprecated in contrib module `.api.php` files
+- `configGetUnknownKeyRule` — reports `Config::get()` calls with a key that isn't in the config schema. See "Config schema-based checks".
 
 > [!NOTE]
 > `checkDeprecatedHooksInApiFiles` is deprecated. Use `checkCoreDeprecatedHooksInApiFiles` and `checkContribDeprecatedHooksInApiFiles` instead.

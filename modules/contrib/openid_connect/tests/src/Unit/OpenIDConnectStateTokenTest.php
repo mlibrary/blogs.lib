@@ -7,6 +7,7 @@ namespace Drupal\Tests\openid_connect\Unit;
 use Drupal\openid_connect\OpenIDConnectSessionInterface;
 use Drupal\openid_connect\OpenIDConnectStateToken;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\MockObject\MockObject;
 
 /**
  * Test the OpenIDConnectStateToken class.
@@ -21,21 +22,19 @@ class OpenIDConnectStateTokenTest extends UnitTestCase {
    *
    * @var \Drupal\openid_connect\OpenIDConnectStateToken
    */
-  protected $stateTokenService;
+  protected OpenIDConnectStateToken $stateTokenService;
 
   /**
    * A mock of the openid_connect.session service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $session;
+  protected OpenIDConnectSessionInterface&MockObject $session;
 
   /**
    * The state token created for these tests.
    *
    * @var string
    */
-  protected $stateToken;
+  protected string $stateToken;
 
   /**
    * {@inheritDoc}
@@ -79,6 +78,44 @@ class OpenIDConnectStateTokenTest extends UnitTestCase {
 
     // Assert the session global does not contain the state token.
     $this->assertEquals(FALSE, $confirmResultEmpty);
+  }
+
+  /**
+   * A new state token discards the nonce of an earlier flow.
+   *
+   * @covers ::generateToken
+   */
+  public function testGenerateTokenClearsNonce(): void {
+    $session = $this->createMock(OpenIDConnectSessionInterface::class);
+    $session->expects($this->once())->method('saveStateToken');
+    $session->expects($this->once())
+      ->method('retrieveNonce')
+      ->with(TRUE);
+
+    (new OpenIDConnectStateToken($session))->generateToken();
+  }
+
+  /**
+   * Each nonce is random and saved in the session.
+   *
+   * @covers ::generateNonce
+   */
+  public function testGenerateNonce(): void {
+    $saved = [];
+    $session = $this->createMock(OpenIDConnectSessionInterface::class);
+    $session->expects($this->exactly(2))
+      ->method('saveNonce')
+      ->willReturnCallback(function (string $nonce) use (&$saved): void {
+        $saved[] = $nonce;
+      });
+    $service = new OpenIDConnectStateToken($session);
+
+    $first = $service->generateNonce();
+    $second = $service->generateNonce();
+
+    $this->assertSame([$first, $second], $saved);
+    $this->assertNotSame($first, $second);
+    $this->assertGreaterThanOrEqual(32, strlen($first));
   }
 
 }

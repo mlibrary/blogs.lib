@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Form;
 
 use Drupal\Core\Entity\EntityConfirmFormBase;
@@ -37,7 +39,7 @@ class OpenIDConnectClientDeleteForm extends EntityConfirmFormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     $label = $this->entity->label();
 
     try {
@@ -47,7 +49,7 @@ class OpenIDConnectClientDeleteForm extends EntityConfirmFormBase {
       $this->messenger()->addMessage($this->t('OpenID Connect client %label was deleted.', ['%label' => $label]));
       $form_state->setRedirectUrl($this->getCancelUrl());
     }
-    catch (EntityStorageException $e) {
+    catch (EntityStorageException) {
       $this->messenger()->addMessage($this->t('Error when trying to delete OpenID Connect client %label.', ['%label' => $label]));
     }
   }

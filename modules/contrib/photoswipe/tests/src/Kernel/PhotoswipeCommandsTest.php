@@ -30,6 +30,27 @@ class PhotoswipeCommandsTest extends KernelTestBase {
   protected static $modules = ['photoswipe'];
 
   /**
+   * Tests that Drush can instantiate the command class on its own.
+   *
+   * Drush auto-discovers command classes in the Drush\Commands namespace and
+   * only passes dependencies via a static create() factory. Without one it
+   * falls back to "new $class()", which fails for a constructor with required
+   * arguments.
+   *
+   * @see https://www.drupal.org/project/photoswipe/issues/3639469
+   * @see \Drush\Runtime\ServiceManager::instantiateServices()
+   */
+  public function testCommandCanBeInstantiatedByDrush(): void {
+    $this->assertTrue(
+      method_exists(PhotoswipeCommands::class, 'create') && (new \ReflectionMethod(PhotoswipeCommands::class, 'create'))->isStatic(),
+      'PhotoswipeCommands must provide a static create() factory for Drush.',
+    );
+
+    $command = PhotoswipeCommands::create($this->container);
+    $this->assertInstanceOf(PhotoswipeCommands::class, $command);
+  }
+
+  /**
    * Tests the plugin download command without the dynamic caption library.
    */
   #[Group('legacy')]

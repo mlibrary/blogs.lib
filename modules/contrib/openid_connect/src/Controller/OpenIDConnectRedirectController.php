@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Controller;
 
 use Drupal\Core\Access\AccessResult;
@@ -12,9 +14,9 @@ use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Logger\LoggerChannelTrait;
 use Drupal\Core\Messenger\MessengerTrait;
 use Drupal\Core\Routing\Access\AccessInterface;
+use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
-use Drupal\Core\Url;
 use Drupal\externalauth\AuthmapInterface;
 use Drupal\openid_connect\OpenIDConnect;
 use Drupal\openid_connect\OpenIDConnectClaims;
@@ -22,9 +24,9 @@ use Drupal\openid_connect\OpenIDConnectClientEntityInterface;
 use Drupal\openid_connect\OpenIDConnectSessionInterface;
 use Drupal\openid_connect\OpenIDConnectStateTokenInterface;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientInterface;
-use Drupal\openid_connect\Service\LogoutService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -32,8 +34,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Redirect controller.
- *
- * @package Drupal\openid_connect\Controller
  */
 class OpenIDConnectRedirectController implements ContainerInjectionInterface, AccessInterface {
 
@@ -42,143 +42,21 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
   use StringTranslationTrait;
 
   /**
-   * The OpenID state token service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectStateTokenInterface
-   */
-  protected $stateToken;
-
-  /**
-   * The request stack used to access request globals.
-   *
-   * @var \Symfony\Component\HttpFoundation\RequestStack
-   */
-  protected $requestStack;
-
-  /**
-   * The OpenID Connect service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnect
-   */
-  protected $openIDConnect;
-
-  /**
-   * The OpenID Connect session service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectSessionInterface
-   */
-  protected $session;
-
-  /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * The external authmap service.
-   *
-   * @var \Drupal\externalauth\AuthmapInterface
-   */
-  protected $authmap;
-
-  /**
-   * The current user.
-   *
-   * @var \Drupal\Core\Session\AccountProxyInterface
-   */
-  protected $currentUser;
-
-  /**
-   * The module handler.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected $moduleHandler;
-
-  /**
-   * The language manager.
-   *
-   * @var \Drupal\Core\Language\LanguageManagerInterface
-   */
-  protected $languageManager;
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The OpenID Connect claims.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectClaims
-   */
-  protected $claims;
-
-  /**
-   * The logout service.
-   *
-   * @var \Drupal\openid_connect\Service\LogoutService
-   */
-  protected $openIdLogoutService;
-
-  /**
    * The constructor.
-   *
-   * @param \Drupal\openid_connect\OpenIDConnect $openid_connect
-   *   The OpenID Connect service.
-   * @param \Drupal\openid_connect\OpenIDConnectStateTokenInterface $state_token
-   *   The OpenID state token service.
-   * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
-   *   The request stack.
-   * @param \Drupal\openid_connect\OpenIDConnectSessionInterface $session
-   *   The OpenID Connect session service.
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The config factory.
-   * @param \Drupal\externalauth\AuthmapInterface $authmap
-   *   The external authmap service.
-   * @param \Drupal\Core\Session\AccountProxyInterface $current_user
-   *   Account proxy for the currently logged-in user.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
-   *   The module handler.
-   * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
-   *   The language manager service.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\openid_connect\OpenIDConnectClaims $claims
-   *   The OpenID claims service.
-   * @param \Drupal\openid_connect\Service\LogoutService $openid_logout_service
-   *   The logout service for openid connect.
    */
   public function __construct(
-    OpenIDConnect $openid_connect,
-    OpenIDConnectStateTokenInterface $state_token,
-    RequestStack $request_stack,
-    OpenIDConnectSessionInterface $session,
-    ConfigFactoryInterface $config_factory,
-    AuthmapInterface $authmap,
-    AccountProxyInterface $current_user,
-    ModuleHandlerInterface $module_handler,
-    LanguageManagerInterface $language_manager,
-    EntityTypeManagerInterface $entity_type_manager,
-    OpenIDConnectClaims $claims,
-    LogoutService $openid_logout_service,
+    protected OpenIDConnect $openIDConnect,
+    protected OpenIDConnectStateTokenInterface $stateToken,
+    protected RequestStack $requestStack,
+    protected OpenIDConnectSessionInterface $session,
+    protected ConfigFactoryInterface $configFactory,
+    protected AuthmapInterface $authmap,
+    protected AccountProxyInterface $currentUser,
+    protected ModuleHandlerInterface $moduleHandler,
+    protected LanguageManagerInterface $languageManager,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected OpenIDConnectClaims $claims,
   ) {
-    $this->openIDConnect = $openid_connect;
-    $this->stateToken = $state_token;
-    $this->requestStack = $request_stack;
-    $this->session = $session;
-    $this->configFactory = $config_factory;
-    $this->authmap = $authmap;
-    $this->currentUser = $current_user;
-    $this->moduleHandler = $module_handler;
-    $this->languageManager = $language_manager;
-    $this->entityTypeManager = $entity_type_manager;
-    $this->claims = $claims;
-    $this->openIdLogoutService = $openid_logout_service;
   }
 
   /**
@@ -197,7 +75,6 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
       $container->get('language_manager'),
       $container->get('entity_type.manager'),
       $container->get('openid_connect.claims'),
-      $container->get('Drupal\openid_connect\Service\LogoutService')
     );
   }
 
@@ -213,10 +90,6 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
   public function accessInitiate(OpenIDConnectClientEntityInterface $openid_connect_client): AccessResultInterface {
     // Only the anonymous user should be able to access redirects.
     if ($this->currentUser->isAuthenticated()) {
-      return AccessResult::forbidden();
-    }
-
-    if (empty($openid_connect_client)) {
       return AccessResult::forbidden();
     }
 
@@ -250,7 +123,7 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
     // ensure that the user, not a malicious script, is making the request.
     $request = $this->requestStack->getCurrentRequest();
     $client = $request->attributes->get('openid_connect_client');
-    $state_token = $request->get('state');
+    $state_token = $this->getCallbackParameter($request, 'state');
     if ($state_token && $this->stateToken->confirm($state_token)) {
       return AccessResult::allowed()->addCacheableDependency($client);
     }
@@ -281,8 +154,11 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
     $op = $params['op'] ?? 'login';
     $uid = $params['uid'] ?? NULL;
 
+    $error = $this->getCallbackParameter($request, 'error');
+    $code = $this->getCallbackParameter($request, 'code');
+
     $plugin = $openid_connect_client->getPlugin();
-    if (!$request->get('error') && (!($plugin instanceof OpenIDConnectClientInterface) || !$request->get('code'))) {
+    if (!$error && (!($plugin instanceof OpenIDConnectClientInterface) || !$code)) {
       // In case we don't have an error, but the client could not be loaded or
       // there is no state token specified, the URI is probably being visited
       // outside of the login flow.
@@ -293,8 +169,8 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
     $slug = $plugin->getProviderSlug();
     $provider_param = ['@provider' => $slug ?: $plugin->getParentEntityId()];
 
-    if ($request->get('error')) {
-      if (in_array($request->get('error'), [
+    if ($error) {
+      if (in_array($error, [
         'interaction_required',
         'login_required',
         'account_selection_required',
@@ -307,8 +183,8 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
       else {
         // Any other error should be logged. E.g. invalid scope.
         $variables = [
-          '@error' => $request->get('error'),
-          '@details' => $request->get('error_description') ? $request->get('error_description') : $this->t('Unknown error.'),
+          '@error' => $error,
+          '@details' => $this->getCallbackParameter($request, 'error_description') ?: $this->t('Unknown error.'),
         ];
         $message = 'Authorization failed: @error. Details: @details';
         $this->getLogger('openid_connect_' . $openid_connect_client->getPluginId())->error($message, $variables);
@@ -317,12 +193,14 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
     }
     else {
       // Process the login or connect operations.
-      $tokens = $plugin->retrieveTokens($request->get('code'));
+      $tokens = $plugin->retrieveTokens($code);
       if ($tokens) {
         if ($op === 'login') {
           $success = $this->openIDConnect->completeAuthorization($openid_connect_client, $tokens);
 
-          if (!$success) {
+          // A blocked or pending approval account has already been given a
+          // specific message by completeAuthorization().
+          if (!$success && !$this->openIDConnect->wasAuthorizationAccountBlocked()) {
             $this->messenger()->addError($this->t('Logging in with @provider could not be completed due to an error.', $provider_param));
           }
         }
@@ -341,17 +219,15 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
       }
     }
 
-    // The destination parameter should be a prepared uri and include any query
-    // parameters or fragments already.
-    //
-    // @see \Drupal\openid_connect\OpenIDConnectSessionInterface::saveDestination()
-    $session = $this->session->retrieveDestination();
-    $destination = $session['destination'] ?: $this->configFactory->get('openid_connect.settings')->get('redirect_login');
-    $langcode = $session['langcode'] ?: $this->languageManager->getCurrentLanguage()->getId();
-    $language = $this->languageManager->getLanguage($langcode);
-
-    $redirect = Url::fromUri('internal:/' . ltrim($destination ?: '', '/'), ['language' => $language])->toString();
-    return new RedirectResponse($redirect);
+    // The location can be on a language domain, which core's default
+    // LocalRedirectResponse rejects with HTTP 400. getRedirectLocation() only
+    // returns locations it has validated.
+    $location = $this->session->getRedirectLocation()->toString(TRUE);
+    $response = new TrustedRedirectResponse($location->getGeneratedUrl());
+    $response->addCacheableDependency($location);
+    // The location comes from the session, so the response is not cacheable.
+    $response->getCacheableMetadata()->setCacheMaxAge(0);
+    return $response;
   }
 
   /**
@@ -364,10 +240,6 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
    *   A redirect response back to the IDP.
    */
   public function initiate(OpenIDConnectClientEntityInterface $openid_connect_client): Response {
-    if (empty($openid_connect_client)) {
-      throw new AccessDeniedHttpException();
-    }
-
     // Handle the ISS query parameter.
     $query = $this->requestStack->getCurrentRequest()->query;
     $iss = $query->get('iss');
@@ -433,14 +305,22 @@ class OpenIDConnectRedirectController implements ContainerInjectionInterface, Ac
   }
 
   /**
-   * Redirect after logout.
+   * Returns a parameter of the provider's authorization response.
+   *
+   * Replaces Request::get(), which is deprecated in Symfony 7.4. Providers
+   * send the parameters in the query string, or in the POST body when the
+   * client uses response_mode=form_post.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The callback request.
+   * @param string $key
+   *   The parameter name.
+   *
+   * @return string|int|float|bool|null
+   *   The parameter value, or NULL when the request does not carry it.
    */
-  public function redirectLogout(): RedirectResponse {
-    // Get the expected redirect response.
-    $response = $this->openIdLogoutService->getLogoutRedirectResponse();
-    // Logout from Drupal.
-    user_logout();
-    return $response;
+  protected function getCallbackParameter(Request $request, string $key): string|int|float|bool|null {
+    return $request->query->get($key) ?? $request->request->get($key);
   }
 
 }

@@ -1,31 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect;
 
-use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Url;
 
 /**
- * Creates and validates state tokens.
- *
- * @package Drupal\openid_connect
+ * Session service of the OpenID Connect module.
  */
-interface OpenIDConnectSessionInterface extends ContainerInjectionInterface {
+interface OpenIDConnectSessionInterface {
 
   /**
-   * Get the destination redirect path and langcode from the session.
+   * Get the redirect location that is safe to use for the OIDC redirect.
    *
-   * @param bool $clear
-   *   The value is cleared from the session, unless this is set to FALSE.
+   * This function will retrieve the destination that was saved during the
+   * OIDC flow and return an internal path OR an external one that has been
+   * validated to be trusted from the local domain.
    *
-   * @return array
-   *   The destination path and langcode.
+   * @return \Drupal\Core\Url
+   *   The redirect location that is safe to use for the OIDC redirect.
    */
-  public function retrieveDestination(bool $clear = TRUE): array;
+  public function getRedirectLocation(): Url;
 
   /**
    * Save the current path and langcode, for redirecting after authorization.
-   *
-   * @see \Drupal\openid_connect\Controller\OpenIDConnectRedirectController::authenticate()
    */
   public function saveDestination();
 
@@ -157,5 +156,43 @@ interface OpenIDConnectSessionInterface extends ContainerInjectionInterface {
    *   The state token.
    */
   public function saveStateToken(string $token);
+
+  /**
+   * Get the ID of the client used for the login from the session.
+   *
+   * @param bool $clear
+   *   The value is cleared from the session, if this is set to TRUE.
+   *
+   * @return string|null
+   *   The client entity ID.
+   */
+  public function retrieveClientName(bool $clear = FALSE): ?string;
+
+  /**
+   * Save the ID of the client used for the login in the session.
+   *
+   * @param string $client_name
+   *   The client entity ID.
+   */
+  public function saveClientName(string $client_name): void;
+
+  /**
+   * Get the nonce of the current authorization request from the session.
+   *
+   * @param bool $clear
+   *   The value is cleared from the session, unless this is set to FALSE.
+   *
+   * @return string|null
+   *   The nonce, or NULL when the authorization request carried none.
+   */
+  public function retrieveNonce(bool $clear = TRUE): ?string;
+
+  /**
+   * Save the nonce of the current authorization request in the session.
+   *
+   * @param string $nonce
+   *   The nonce.
+   */
+  public function saveNonce(string $nonce): void;
 
 }

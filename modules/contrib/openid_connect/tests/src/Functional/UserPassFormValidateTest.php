@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\openid_connect\Functional;
 
 use Drupal\Core\Test\AssertMailTrait;
+use Drupal\externalauth\AuthmapInterface;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\user\UserInterface;
 
@@ -30,10 +31,8 @@ class UserPassFormValidateTest extends BrowserTestBase {
 
   /**
    * The externalauth authmap service.
-   *
-   * @var \Drupal\externalauth\AuthmapInterface
    */
-  protected $authmap;
+  protected AuthmapInterface $authmap;
 
   /**
    * {@inheritdoc}

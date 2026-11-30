@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Form;
 
 use Drupal\Core\Access\AccessResult;
@@ -17,69 +19,34 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides the user-specific OpenID Connect settings form.
- *
- * @package Drupal\openid_connect\Form
  */
 class OpenIDConnectAccountsForm extends FormBase {
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * Drupal\Core\Session\AccountProxyInterface definition.
-   *
-   * @var \Drupal\Core\Session\AccountProxyInterface
-   */
-  protected $currentUser;
-
-  /**
-   * The OpenID Connect session service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectSessionInterface
-   */
-  protected $session;
-
-  /**
-   * The OpenID Connect authmap service.
-   *
-   * @var \Drupal\externalauth\AuthmapInterface
-   */
-  protected $authmap;
-
-  /**
-   * The OpenID Connect claims service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectClaims
-   */
-  protected $claims;
 
   /**
    * The constructor.
    *
    * @param \Drupal\Core\Config\ConfigFactory $config_factory
    *   The config factory.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
-   * @param \Drupal\Core\Session\AccountProxyInterface $current_user
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user account.
    * @param \Drupal\externalauth\AuthmapInterface $authmap
    *   The authmap storage.
    * @param \Drupal\openid_connect\OpenIDConnectClaims $claims
-   *   The OpenID Connect claims.
+   *   The OpenID Connect claims service.
    * @param \Drupal\openid_connect\OpenIDConnectSessionInterface $session
    *   The OpenID Connect session service.
    */
-  public function __construct(ConfigFactory $config_factory, EntityTypeManagerInterface $entity_type_manager, AccountProxyInterface $current_user, AuthmapInterface $authmap, OpenIDConnectClaims $claims, OpenIDConnectSessionInterface $session) {
+  public function __construct(
+    ConfigFactory $config_factory,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected AccountProxyInterface $currentUser,
+    protected AuthmapInterface $authmap,
+    protected OpenIDConnectClaims $claims,
+    protected OpenIDConnectSessionInterface $session,
+  ) {
     $this->setConfigFactory($config_factory);
-    $this->entityTypeManager = $entity_type_manager;
-    $this->currentUser = $current_user;
-    $this->authmap = $authmap;
-    $this->claims = $claims;
-    $this->session = $session;
   }
 
   /**
@@ -125,7 +92,7 @@ class OpenIDConnectAccountsForm extends FormBase {
       $form['help']['#markup'] = $this->t('You can connect your account with these external providers.');
     }
 
-    $connected_accounts = $this->authmap->getAll($user->id());
+    $connected_accounts = $this->authmap->getAll((int) $user->id());
 
     foreach ($clients as $client) {
       $id = $client->id();
@@ -167,7 +134,7 @@ class OpenIDConnectAccountsForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     [$op, $client_name] = explode('__', $form_state->getTriggeringElement()['#name'], 2);
     if ($op === 'connect' && !$this->access($this->currentUser)->isAllowed()) {
       $this->messenger()->addError($this->t("You cannot connect another user's account."));
@@ -179,7 +146,7 @@ class OpenIDConnectAccountsForm extends FormBase {
 
     switch ($op) {
       case 'disconnect':
-        $this->authmap->delete($form_state->get('account')->id(), 'openid_connect.' . $client_name);
+        $this->authmap->delete((int) $form_state->get('account')->id(), 'openid_connect.' . $client_name);
         $this->messenger()->addMessage($this->t('Account successfully disconnected from @client.', ['@client' => $client->label()]));
         break;
 
@@ -188,7 +155,7 @@ class OpenIDConnectAccountsForm extends FormBase {
 
         $plugin = $client->getPlugin();
         $scopes = $this->claims->getScopes($plugin);
-        $this->session->saveOp('connect', $this->currentUser->id());
+        $this->session->saveOp('connect', (int) $this->currentUser->id());
         $response = $plugin->authorize($scopes);
         $form_state->setResponse($response);
         break;

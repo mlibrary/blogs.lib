@@ -9,215 +9,75 @@
 /* @noinspection PhpUnused */
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\Core\Routing\RouteMatchInterface;
-use Drupal\Core\Url;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\openid_connect\Hook\LogoutHooks;
+use Drupal\openid_connect\Hook\OpenIDConnectFormAlterHooks;
+use Drupal\openid_connect\Hook\OpenIDConnectHooks;
+use Drupal\openid_connect\Hook\OpenIDConnectUserHooks;
+use Drupal\user\UserInterface;
 
 /**
  * Implements hook_help().
  */
+#[LegacyHook]
 function openid_connect_help($route_name, RouteMatchInterface $route_match) : string {
-  $output = '';
-  switch ($route_name) {
-    // Main module help for the keycloak module.
-    case 'help.page.openid_connect':
-      $output .= '<h3>' . t('About') . '</h3>';
-      $output .= '<p>' . t('A pluggable client implementation for the OpenID Connect protocol. You can enable available OpenID Connect clients within the <a href=":settings">OpenID Connect settings</a> page. For more information, see the <a href=":documentation">online documentation for the OpenID Connect module</a>.', [
-        ':settings' => Url::fromRoute('openid_connect.admin_settings')->toString(),
-        ':documentation' => 'https://www.drupal.org/docs/8/modules/openid-connect',
-      ]) . '</p>';
-      $output .= '<h3>' . t('Uses') . '</h3>';
-      $output .= '<dl>';
-      $output .= '<dt>' . t('Login to Drupal using OpenID Connect/OAuth2 providers') . '</dt>';
-      $output .= '<dd>' . t('Drupal users can use external OpenID Connect authentication providers to register and login to the Drupal site.') . '</dd>';
-      $output .= '<dt>' . t('Default providers') . '</dt>';
-      $output .= '<dd>' . t('The default clients provided by the module for Google, Facebook, Github, LinkedIn and Okta can be used out-of-the box.') . '</dd>';
-      $output .= '<dt>' . t('Custom OpenID Connect/OAuth2 providers') . '</dt>';
-      $output .= '<dd>' . t('Easily add an own provider by using the provided Generic client, or use a custom provider client plugin.') . '</dd>';
-      $output .= '<dt>' . t('Synchronize user properties/fields with OpenID Connect claims') . '</dt>';
-      $output .= '<dd>' . t("During login and user registration user attributes can optionally be synchronized with the OpenID Connect claims mapping.") . '</dd>';
-      $output .= '</dl>';
-  }
-  return $output;
+  return \Drupal::service(OpenIDConnectHooks::class)->help($route_name, $route_match);
 }
 
 /**
- * Implements hook_entity_property_info_alter().
+ * Implements hook_config_schema_info_alter().
  */
-function openid_connect_entity_property_info_alter(&$info) {
-  $properties = &$info['user']['properties'];
-  if (!isset($properties['timezone'])) {
-    // Adds the missing timezone property.
-    $properties['timezone'] = [
-      'label' => t('Time zone'),
-      'description' => t("The user's time zone."),
-      'options list' => 'system_time_zones',
-      'getter callback' => 'entity_property_verbatim_get',
-      'setter callback' => 'entity_property_verbatim_set',
-      'schema field' => 'timezone',
-    ];
-  }
+#[LegacyHook]
+function openid_connect_config_schema_info_alter(array &$definitions): void {
+  \Drupal::service(OpenIDConnectHooks::class)->configSchemaInfoAlter($definitions);
 }
 
 /**
  * Implements hook_user_cancel().
  */
-function openid_connect_user_cancel($edit, $account, $method) {
-  /** @var \Drupal\externalauth\AuthmapInterface $authmap */
-  $authmap = \Drupal::service('externalauth.authmap');
-  $authmap->delete($account->id());
+#[LegacyHook]
+function openid_connect_user_cancel(array $edit, UserInterface $account, string $method): void {
+  \Drupal::service(OpenIDConnectUserHooks::class)->userCancel($edit, $account, $method);
 }
 
 /**
  * Implements hook_user_format_name_alter().
  */
-function openid_connect_user_format_name_alter(&$name, $account) {
-  // Don't alter anonymous users or objects that do not have any user ID. This
-  // prevents the user data check below from getting all user data.
-  $accountId = $account->id();
-  if (empty($account->id())) {
-    return;
-  }
-
-  // Ensure that usernames are not displayed if they are email addresses, or if
-  // they are generated names starting with 'oidc_'.
-  $oidc_name = \Drupal::service('user.data')->get('openid_connect', $accountId, 'oidc_name');
-  if (!empty($oidc_name) && (!str_starts_with($name, 'oidc_')) && (str_contains($name, '@'))) {
-    $name = $oidc_name;
-  }
+#[LegacyHook]
+function openid_connect_user_format_name_alter(string &$name, AccountInterface $account): void {
+  \Drupal::service(OpenIDConnectUserHooks::class)->userFormatNameAlter($name, $account);
 }
 
 /**
  * Implements hook_form_FORM_ID_alter() for user_form.
  */
-function openid_connect_form_user_form_alter(&$form, &$form_state) {
-  $currentUser = \Drupal::currentUser();
-  $account = $form_state->getFormObject()->getEntity();
-
-  // Do not act when creating account for another user
-  // or when editing another user account.
-  if ($account->isNew() ||
-    $account->id() !== $currentUser->id()
-  ) {
-    return;
-  }
-  // Whether the current user is allowed to change its password.
-  if (\Drupal::service('openid_connect.openid_connect')->hasSetPasswordAccess($currentUser)) {
-    return;
-  }
-
-  if (isset($form['account'])) {
-    // phpcs:ignore DrupalPractice.CodeAnalysis.VariableAnalysis.UnusedVariable
-    $account_form = &$form['account'];
-  }
-  else {
-    $account_form = &$form;
-  }
-
-  $account_form['current_pass']['#access'] = FALSE;
-  $account_form['current_pass_required_values']['#value'] = [];
-  $account_form['pass']['#access'] = FALSE;
-  $account_form['pass']['#required'] = FALSE;
-}
-
-/**
- * Implements hook_form_FORM_ID_alter() for user_profile_form.
- */
-function openid_connect_form_user_profile_form_alter(&$form, &$form_state) {
-  if (isset($form['account'])) {
-    // phpcs:ignore DrupalPractice.CodeAnalysis.VariableAnalysis.UnusedVariable
-    $account_form = &$form['account'];
-  }
-  else {
-    $account_form = &$form;
-  }
-
-  $account = \Drupal::currentUser();
-  if (!empty($account_form['pass']['#access']) && !\Drupal::service('openid_connect.openid_connect')->hasSetPasswordAccess($account)) {
-    $account_form['current_pass']['#access'] = FALSE;
-    $account_form['current_pass_required_values']['#value'] = [];
-    $account_form['pass']['#access'] = FALSE;
-  }
+#[LegacyHook]
+function openid_connect_form_user_form_alter(array &$form, FormStateInterface $form_state): void {
+  \Drupal::service(OpenIDConnectFormAlterHooks::class)->formUserFormAlter($form, $form_state);
 }
 
 /**
  * Implements hook_form_FORM_ID_alter().
  */
-function openid_connect_form_user_pass_alter(array &$form, FormStateInterface &$form_state) {
-  $form['#validate'][] = '_openid_connect_user_pass_form_validate';
-}
-
-/**
- * Validate user password reset form on existing connections with openid.
- *
- * @param array $form
- *   An associative array containing the structure of the form.
- * @param \Drupal\Core\Form\FormStateInterface $form_state
- *   The current state of the form.
- */
-function _openid_connect_user_pass_form_validate(array &$form, FormStateInterface $form_state) {
-  $name = $form_state->getValue('name');
-
-  if (empty($name)) {
-    return;
-  }
-
-  // Try to load by email.
-  $user_storage = \Drupal::entityTypeManager()->getStorage('user');
-  $users = $user_storage->loadByProperties(['mail' => $name]);
-  $user = reset($users);
-  if (empty($user)) {
-    // No success, try to load by name.
-    $users = $user_storage->loadByProperties(['name' => $name]);
-    $user = reset($users);
-  }
-
-  if (!empty($user) && !\Drupal::service('openid_connect.openid_connect')->hasSetPasswordAccess($user)) {
-    $form_state->setErrorByName('name', t('%name is connected to an external authentication system.', ['%name' => $name]));
-  }
+#[LegacyHook]
+function openid_connect_form_user_pass_alter(array &$form, FormStateInterface $form_state): void {
+  \Drupal::service(OpenIDConnectFormAlterHooks::class)->formUserPassAlter($form, $form_state);
 }
 
 /**
  * Implements hook_form_FORM_ID_alter() for user_login_form.
  */
-function openid_connect_form_user_login_form_alter(&$form, FormStateInterface $form_state, $form_id) {
-  /** @var \Drupal\Core\Render\RendererInterface $renderer */
-  $renderer = \Drupal::service('renderer');
-  $openIdConfig = \Drupal::config('openid_connect.settings');
+#[LegacyHook]
+function openid_connect_form_user_login_form_alter(array &$form, FormStateInterface $form_state): void {
+  \Drupal::service(OpenIDConnectFormAlterHooks::class)->formUserLoginFormAlter($form, $form_state);
+}
 
-  // Add cacheable dependency on the form.
-  $renderer->addCacheableDependency($form, $openIdConfig);
-  $user_login_display = $openIdConfig->get('user_login_display');
-
-  if ($user_login_display != 'hidden') {
-    $openid_form = \Drupal::formBuilder()->getForm('Drupal\openid_connect\Form\OpenIDConnectLoginForm');
-    switch ($user_login_display) {
-      case 'above':
-        $form['#prefix'] = \Drupal::service('renderer')->renderRoot($openid_form);
-        break;
-
-      case 'below':
-        $form['#suffix'] = \Drupal::service('renderer')->renderRoot($openid_form);
-        break;
-
-      case 'replace':
-        // Do nothing in case the query contains the 'showcore' parameter.
-        $query = \Drupal::request()->query;
-        if (!$query->has('showcore')) {
-          // Replace the user login form with the IDP login button.
-          $form = $openid_form;
-        }
-
-        $form = $renderer->mergeBubbleableMetadata($form, [
-          '#cache' => [
-            'contexts' => ['url.query_args:showcore'],
-          ],
-        ]);
-        break;
-
-      case 'force_replace':
-        // Replace the user login form with the IDP login button.
-        $form = $openid_form;
-        break;
-    }
-  }
+/**
+ * Implements hook_user_logout().
+ */
+#[LegacyHook]
+function openid_connect_user_logout(AccountInterface $account): void {
+  \Drupal::service(LogoutHooks::class)->userLogout($account);
 }

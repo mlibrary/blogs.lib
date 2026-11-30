@@ -121,6 +121,9 @@ glightbox.settings:
         autofocus_videos:
           type: boolean
           label: 'Autofocus videos'
+        skin:
+          type: string
+          label: 'Skin'
         videosWidth:
           type: string
           label: 'Video width'
@@ -172,10 +175,10 @@ glightbox.settings:
           type: boolean
           label: 'Allow inline playback on iOS'
         seek_time:
-          type: string
+          type: integer
           label: 'The time, in seconds, to seek when a user hits fast forward or rewind'
         volume:
-          type: string
+          type: integer
           label: 'Representing the initial volume of the player'
         muted:
           type: boolean

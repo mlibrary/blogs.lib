@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\openid_connect\Functional;
 
+use Drupal\externalauth\AuthmapInterface;
 use Drupal\Tests\BrowserTestBase;
 
 /**
@@ -21,10 +22,8 @@ class UserPermissionTest extends BrowserTestBase {
 
   /**
    * The authmap service taken from the container.
-   *
-   * @var \Drupal\externalauth\AuthmapInterface
    */
-  protected $authmap;
+  protected AuthmapInterface $authmap;
 
   /**
    * {@inheritdoc}

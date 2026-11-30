@@ -13,6 +13,11 @@
   "require": {
     "php": ">=8.1.0",
     "ext-json": "*",
-    "drupal/externalauth": "^2.0"
+    "ext-openssl": "*",
+    "drupal/externalauth": "^2.0.13",
+    "firebase/php-jwt": "^7.0.2"
+  },
+  "require-dev": {
+    "drupal/openid_connect_windows_aad": "^2.0@beta"
   }
 }

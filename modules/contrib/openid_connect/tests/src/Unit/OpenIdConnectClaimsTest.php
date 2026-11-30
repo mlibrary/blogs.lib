@@ -10,6 +10,7 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Extension\ModuleHandler;
 use Drupal\openid_connect\OpenIDConnectClaims;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\MockObject\MockObject;
 
 /**
  * Test the OpenIdConnectClaims class.
@@ -34,31 +35,27 @@ class OpenIdConnectClaimsTest extends UnitTestCase {
 
   /**
    * A mock of the config.factory service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $configFactory;
+  protected ConfigFactory&MockObject $configFactory;
 
   /**
    * A mock of the module_handler service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $moduleHandler;
+  protected ModuleHandler&MockObject $moduleHandler;
 
   /**
    * The OpenIdConnectClaims class being tested.
    *
    * @var \Drupal\openid_connect\OpenIDConnectClaims
    */
-  protected $openIdConnectClaims;
+  protected OpenIDConnectClaims $openIdConnectClaims;
 
   /**
    * Mock of the container for service calls.
    *
    * @var \Drupal\Core\DependencyInjection\ContainerBuilder
    */
-  protected $container;
+  protected ContainerBuilder $container;
 
   /**
    * {@inheritDoc}
@@ -196,18 +193,10 @@ class OpenIdConnectClaimsTest extends UnitTestCase {
 
     $actualScopes = $this->openIdConnectClaims->getScopes();
 
-    switch ($scope) {
-      case 'email':
-      case 'address':
-      case 'phone':
-        $this->assertEquals("openid email profile", $actualScopes);
-        break;
-
-      default:
-        $this->assertEquals("openid email {$scope}", $actualScopes);
-        break;
-
-    }
+    match ($scope) {
+      'email', 'address', 'phone' => $this->assertEquals("openid email profile", $actualScopes),
+      default => $this->assertEquals("openid email {$scope}", $actualScopes),
+    };
 
   }
 

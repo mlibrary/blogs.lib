@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * @file
+ * Hook implementations for the Views Contextual Filters OR test module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\views\ViewExecutable;
+use Drupal\views_contextual_filters_or_test\Hook\ViewsContextualFiltersOrTestHooks;
+
+/**
+ * Implements hook_views_query_alter().
+ *
+ * Simulates a third-party module (such as Trash, which adds a
+ * "deleted IS NULL" condition) injecting an extra condition into the default
+ * WHERE group during the query alter phase. The condition is on a column that
+ * is not one of the contextual filter fields, so it must remain AND-combined
+ * with the (OR'd) contextual filters rather than being swept into the OR.
+ *
+ * The excluded value is read from state so individual tests can toggle the
+ * behavior on and off.
+ */
+#[LegacyHook]
+function views_contextual_filters_or_test_views_query_alter(ViewExecutable $view, $query): void {
+  \Drupal::service(ViewsContextualFiltersOrTestHooks::class)->viewsQueryAlter($view, $query);
+}

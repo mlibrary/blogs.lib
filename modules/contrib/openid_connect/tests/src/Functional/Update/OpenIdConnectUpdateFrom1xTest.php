@@ -133,6 +133,16 @@ class OpenIdConnectUpdateFrom1xTest extends UpdatePathTestBase {
     $this->assertSame('', $settings['issuer_url']);
     $this->assertSame('', $settings['end_session_endpoint']);
 
+    // openid_connect_update_8207() backfilled the end session endpoint that
+    // openid_connect_update_8200() did not carry over, so the upgraded client
+    // reports it without an "Undefined array key" warning.
+    // @see https://www.drupal.org/project/openid_connect/issues/3585057
+    $plugin = \Drupal::entityTypeManager()
+      ->getStorage('openid_connect_client')
+      ->load('generic')
+      ->getPlugin();
+    $this->assertSame('', $plugin->getEndpoints()['end_session']);
+
     // openid_connect_update_8200() preserves the original plugin id as the
     // provider_slug. The config entity machine name is unchanged for the
     // dash-free generic plugin.

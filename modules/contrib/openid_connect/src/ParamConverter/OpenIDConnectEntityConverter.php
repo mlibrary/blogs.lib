@@ -16,7 +16,7 @@ class OpenIDConnectEntityConverter extends EntityConverter {
   /**
    * {@inheritdoc}
    */
-  public function convert($value, $definition, $name, array $defaults) {
+  public function convert($value, $definition, $name, array $defaults): ?OpenIDConnectClientEntityInterface {
     $storage = $this->entityTypeManager->getStorage('openid_connect_client');
 
     // Does the client exist with the value provided as the id?
@@ -37,7 +37,7 @@ class OpenIDConnectEntityConverter extends EntityConverter {
   /**
    * {@inheritdoc}
    */
-  public function applies($definition, $name, Route $route) {
+  public function applies($definition, $name, Route $route): bool {
     return ($definition['type'] ?? NULL) === 'openid_connect_entity';
   }
 

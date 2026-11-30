@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Plugin;
 
 use Drupal\Component\Plugin\ConfigurableInterface;
@@ -48,6 +50,7 @@ interface OpenIDConnectClientInterface extends ConfigurableInterface, DependentP
    * @param array $additional_params
    *   Allow additional query parameters to be passed to the authorization url.
    *   See: https://openid.net/specs/openid-connect-core-1_0.html#ThirdPartyInitiatedLogin.
+   *   A "nonce" parameter is ignored when the client generates its own nonce.
    *
    * @return \Symfony\Component\HttpFoundation\Response
    *   A response object.

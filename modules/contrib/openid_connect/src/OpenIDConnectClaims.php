@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
@@ -11,51 +13,24 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * The OpenID Connect claims service.
- *
- * @package Drupal\openid_connect
  */
 class OpenIDConnectClaims implements ContainerInjectionInterface {
   use StringTranslationTrait;
 
   /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * The module handler.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected $moduleHandler;
-
-  /**
    * The OpenID Connect claims.
-   *
-   * @var array
    */
-  protected static $claims;
+  protected static ?array $claims = NULL;
 
   /**
    * The default OpenID Connect scopes.
-   *
-   * @var array
    */
-  protected $defaultScopes = ['openid', 'email'];
+  protected array $defaultScopes = ['openid', 'email'];
 
   /**
    * Constructs an OpenID Connect claims service instance.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The config factory.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
-   *   The module handler.
    */
-  public function __construct(ConfigFactoryInterface $config_factory, ModuleHandlerInterface $module_handler) {
-    $this->configFactory = $config_factory;
-    $this->moduleHandler = $module_handler;
+  public function __construct(protected ConfigFactoryInterface $configFactory, protected ModuleHandlerInterface $moduleHandler) {
   }
 
   /**

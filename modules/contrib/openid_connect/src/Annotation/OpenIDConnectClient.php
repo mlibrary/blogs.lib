@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Annotation;
 
 use Drupal\Component\Annotation\Plugin;
+use Drupal\Core\Annotation\Translation;
 
 /**
  * Defines a OpenID Connect client item annotation object.
@@ -19,7 +22,7 @@ class OpenIDConnectClient extends Plugin {
    *
    * @var string
    */
-  public $id;
+  public string $id;
 
   /**
    * The human-readable name of the OpenID Connect Client plugin.
@@ -28,6 +31,6 @@ class OpenIDConnectClient extends Plugin {
    *
    * @ingroup plugin_translatable
    */
-  public $label;
+  public Translation $label;
 
 }

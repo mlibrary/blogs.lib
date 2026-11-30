@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Controller;
 
 use Drupal\Core\Config\Entity\ConfigEntityListBuilder;

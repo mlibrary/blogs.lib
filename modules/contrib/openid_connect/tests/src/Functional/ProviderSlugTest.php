@@ -45,6 +45,9 @@ class ProviderSlugTest extends OpenIdConnectTestBase {
       'id' => 'test_provider',
       'settings[client_id]' => 'test_client_id',
       'settings[client_secret]' => 'test_client_secret',
+      // Required by the strict id_token verification default.
+      'settings[issuer]' => 'https://idp.example.com',
+      'settings[jwks_uri]' => 'https://idp.example.com/oauth2/certs',
       'settings[provider_slug]' => 'custom_slug',
     ];
     $this->submitForm($edit, 'Create OpenID Connect client');
@@ -142,6 +145,9 @@ class ProviderSlugTest extends OpenIdConnectTestBase {
       'id' => 'unique_one',
       'settings[client_id]' => 'test_client_id',
       'settings[client_secret]' => 'test_client_secret',
+      // Required by the strict id_token verification default.
+      'settings[issuer]' => 'https://idp.example.com',
+      'settings[jwks_uri]' => 'https://idp.example.com/oauth2/certs',
       'settings[provider_slug]' => 'unique-one-custom',
     ];
     $this->submitForm($edit, 'Create OpenID Connect client');
@@ -162,6 +168,9 @@ class ProviderSlugTest extends OpenIdConnectTestBase {
       'id' => 'unique_two',
       'settings[client_id]' => 'test_client_id',
       'settings[client_secret]' => 'test_client_secret',
+      // Required by the strict id_token verification default.
+      'settings[issuer]' => 'https://idp.example.com',
+      'settings[jwks_uri]' => 'https://idp.example.com/oauth2/certs',
       'settings[provider_slug]' => 'unique-one-custom',
     ];
     $this->submitForm($edit, 'Create OpenID Connect client');
@@ -222,6 +231,9 @@ class ProviderSlugTest extends OpenIdConnectTestBase {
         'id' => 'invalid_slug',
         'settings[client_id]' => 'test_client_id',
         'settings[client_secret]' => 'test_client_secret',
+        // Required by the strict id_token verification default.
+        'settings[issuer]' => 'https://idp.example.com',
+        'settings[jwks_uri]' => 'https://idp.example.com/oauth2/certs',
         'settings[provider_slug]' => $invalid_slug,
       ], 'Create OpenID Connect client');
 
@@ -242,6 +254,9 @@ class ProviderSlugTest extends OpenIdConnectTestBase {
       'id' => 'padded_slug',
       'settings[client_id]' => 'test_client_id',
       'settings[client_secret]' => 'test_client_secret',
+      // Required by the strict id_token verification default.
+      'settings[issuer]' => 'https://idp.example.com',
+      'settings[jwks_uri]' => 'https://idp.example.com/oauth2/certs',
       'settings[provider_slug]' => '  padded-slug  ',
     ], 'Create OpenID Connect client');
     $this->assertSession()->pageTextContains('OpenID Connect client Padded Slug has been added.');
@@ -317,6 +332,9 @@ class ProviderSlugTest extends OpenIdConnectTestBase {
       'id' => 'slug_flow_client',
       'settings[client_id]' => 'test_client_id',
       'settings[client_secret]' => 'test_client_secret',
+      // Required by the strict id_token verification default.
+      'settings[issuer]' => 'https://idp.example.com',
+      'settings[jwks_uri]' => 'https://idp.example.com/oauth2/certs',
       'settings[provider_slug]' => 'my-custom-slug',
     ], 'Create OpenID Connect client');
     $this->assertSession()->pageTextContains('OpenID Connect client Slug Flow Test has been added.');

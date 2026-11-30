@@ -1,3 +1,4 @@
+langcode: en
 custom:
   activate: 0
   open_effect: 'zoom'
@@ -16,6 +17,7 @@ custom:
   preload: true
   autoplay_videos: true
   autofocus_videos: false
+  skin: 'clean'
 advanced:
   unique_token: 0
   compression_type: 'minified'

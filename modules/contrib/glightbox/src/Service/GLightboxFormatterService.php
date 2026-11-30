@@ -3,13 +3,11 @@
 namespace Drupal\glightbox\Service;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Utility\Token;
-use Drupal\Core\File\FileSystemInterface;
 use Drupal\Component\Utility\Xss;
-use Drupal\file\Entity\File;
 
 /**
  * Service for GLightbox formatter functionality.
@@ -38,6 +36,13 @@ class GLightboxFormatterService {
   protected $configFactory;
 
   /**
+   * The entity type manager service.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
+  protected $entityTypeManager;
+
+  /**
    * Constructs a GLightboxFormatterService object.
    *
    * @param \Drupal\Core\Utility\Token $token_service
@@ -46,15 +51,19 @@ class GLightboxFormatterService {
    *   The module handler service.
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The config factory service.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   *   The entity type manager service.
    */
   public function __construct(
     Token $token_service,
     ModuleHandlerInterface $module_handler,
-    ConfigFactoryInterface $config_factory
+    ConfigFactoryInterface $config_factory,
+    EntityTypeManagerInterface $entity_type_manager,
   ) {
     $this->tokenService = $token_service;
     $this->moduleHandler = $module_handler;
     $this->configFactory = $config_factory;
+    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**
@@ -169,7 +178,7 @@ class GLightboxFormatterService {
       // File id of the save file.
       $fid = $item->target_id;
       // Load file object.
-      $file_obj = File::load($fid);
+      $file_obj = $this->entityTypeManager->getStorage('file')->load($fid);
       $file_array = $file_obj->toArray();
       // Populate the image title.
       if (!empty($file_array['field_image_title_text'][0]['value']) && empty($item->title) && $settings[$caption_field] == 'title') {

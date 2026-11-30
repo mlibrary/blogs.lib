@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\Extension\ModuleExtensionList;
 
 /**
- * General configuration form for controlling the glightbox behaviour..
+ * General configuration form for controlling GLightbox behavior.
  */
 class GLightboxSettingsForm extends ConfigFormBase {
 
@@ -56,11 +56,13 @@ class GLightboxSettingsForm extends ConfigFormBase {
    * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_configmanager
    *   The typed config manager.
    */
-  public function __construct(ConfigFactoryInterface $config_factory,
-                              ModuleHandlerInterface $moduleHandler,
-                              ModuleExtensionList $extension_list_module,
-                              LibraryDiscoveryInterface $libraryDiscovery,
-                              TypedConfigManagerInterface $typed_configmanager) {
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    ModuleHandlerInterface $moduleHandler,
+    ModuleExtensionList $extension_list_module,
+    LibraryDiscoveryInterface $libraryDiscovery,
+    TypedConfigManagerInterface $typed_configmanager,
+  ) {
     parent::__construct($config_factory, $typed_configmanager);
     $this->moduleHandler = $moduleHandler;
     $this->extensionListModule = $extension_list_module;
@@ -250,7 +252,15 @@ class GLightboxSettingsForm extends ConfigFormBase {
       '#type' => 'checkbox',
       '#title' => $this->t('Autofocus videos') ?? 0,
       '#default_value' => $config->get('custom.autofocus_videos'),
-      '#description' => $this->t('If true video will be focused on play to allow keyboard sortcuts for the player, this will deactivate prev and next arrows to change slide so use it only if you know what you are doing.'),
+      '#description' => $this->t('If true video will be focused on play to allow keyboard shortcuts for the player, this will deactivate prev and next arrows to change slide so use it only if you know what you are doing.'),
+      '#states' => $this->getState(static::STATE_CUSTOM_SETTINGS),
+    ];
+    $form['glightbox_custom_settings']['glightbox_skin'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Skin'),
+      '#default_value' => $config->get('custom.skin') ?? 'clean',
+      '#size' => 30,
+      '#description' => $this->t('Name of the skin. GLightbox adds the class "glightbox-SKIN" to the lightbox, so "clean" uses the class "glightbox-clean". Only the "clean" skin is styled by the GLightbox library; any other skin must be styled by your theme. Leave empty to use "clean".'),
       '#states' => $this->getState(static::STATE_CUSTOM_SETTINGS),
     ];
 
@@ -263,7 +273,7 @@ class GLightboxSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Unique per-request gallery token'),
       '#options' => [1 => $this->t('On'), 0 => $this->t('Off')],
       '#default_value' => $config->get('advanced.unique_token') ?? 0,
-      '#description' => $this->t('If On, GLightbox will add a unique per-request token to the gallery id to avoid images being added manually to galleries. The token was added as a security fix but some see the old behavoiur as an feature and this settings makes it possible to remove the token.'),
+      '#description' => $this->t('If On, GLightbox will add a unique per-request token to the gallery id to avoid images being added manually to galleries. The token was added as a security fix but some see the old behavior as a feature and this setting makes it possible to remove the token.'),
     ];
     $form['glightbox_advanced_settings']['glightbox_compression_type'] = [
       '#type' => 'radios',
@@ -281,7 +291,7 @@ class GLightboxSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Plyr settings'),
     ];
     $form['glightbox_plyr_settings']['plyr_plugin_description'] = [
-      '#markup' => 'GLightbox includes "Plyr" the best player out there, you can pass any Plyr option to the player, view all available options here Plyr options. GLightbox will only inject the player library if required and only when the lightbox is opened.'
+      '#markup' => 'GLightbox includes "Plyr" the best player out there, you can pass any Plyr option to the player, view all available options here Plyr options. GLightbox will only inject the player library if required and only when the lightbox is opened.',
     ];
 
     $form['glightbox_plyr_settings']['plyr_enabled'] = [
@@ -426,7 +436,7 @@ class GLightboxSettingsForm extends ConfigFormBase {
       '#type' => 'checkbox',
       '#title' => $this->t('Display duration'),
       '#default_value' => $config->get('plyr.display_duration') ?? 1,
-      '#description' => $this->t('Displays the duration of the media on the "metadataloaded" event (on startup) in the current time display. This will only work if the preload attribute is not set to none (or is not set at all) and you choose not to display the duration (see controls option).'),
+      '#description' => $this->t('Displays the duration of the media on the "loadedmetadata" event (on startup) in the current time display. This will only work if the preload attribute is not set to none (or is not set at all) and you choose not to display the duration (see controls option).'),
     ];
 
     $form['glightbox_plyr_settings']['plyr_invert_time'] = [
@@ -448,10 +458,23 @@ class GLightboxSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Ratio'),
       '#default_value' => $config->get('plyr.ratio') ?? '',
       '#size' => 30,
-      '#description' => $this->t('Force an aspect ratio for all videos. The format is \'w:h\' - e.g. \'16:9\' or \'4:3\'. If this is not specified then the default for HTML5 and Vimeo is to use the native resolution of the video. As dimensions are not available from YouTube via SDK, 16:9 is forced as a sensible default.'),
+      '#description' => $this->t("Force an aspect ratio for all videos. The format is 'w:h' - e.g. '16:9' or '4:3'. If this is not specified then the default for HTML5 and Vimeo is to use the native resolution of the video. As dimensions are not available from YouTube via SDK, 16:9 is forced as a sensible default."),
     ];
 
     return parent::buildForm($form, $form_state);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validateForm(array &$form, FormStateInterface $form_state) {
+    parent::validateForm($form, $form_state);
+
+    // The skin becomes part of a CSS class name.
+    $skin = trim((string) $form_state->getValue('glightbox_skin'));
+    if ($skin !== '' && !preg_match('/^[A-Za-z0-9_-]+$/', $skin)) {
+      $form_state->setErrorByName('glightbox_skin', $this->t('The skin may only contain letters, numbers, hyphens and underscores.'));
+    }
   }
 
   /**
@@ -480,6 +503,7 @@ class GLightboxSettingsForm extends ConfigFormBase {
       ->set('custom.preload', $form_state->getValue('glightbox_preload'))
       ->set('custom.autoplay_videos', $form_state->getValue('glightbox_autoplay_videos'))
       ->set('custom.autofocus_videos', $form_state->getValue('glightbox_autofocus_videos'))
+      ->set('custom.skin', trim((string) $form_state->getValue('glightbox_skin')) ?: 'clean')
       ->set('advanced.unique_token', $form_state->getValue('glightbox_unique_token'))
       ->set('advanced.compression_type', $form_state->getValue('glightbox_compression_type'))
       ->set('plyr.enabled', $form_state->getValue('plyr_enabled'))

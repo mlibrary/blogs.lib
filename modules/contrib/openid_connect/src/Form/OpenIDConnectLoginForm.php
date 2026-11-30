@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Form;
 
 use Drupal\Core\Cache\Cache;
@@ -13,61 +15,28 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides the OpenID Connect login form.
- *
- * @package Drupal\openid_connect\Form
  */
 class OpenIDConnectLoginForm extends FormBase {
 
   /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The OpenID Connect claims.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectClaims
-   */
-  protected $claims;
-
-  /**
-   * The OpenID Connect session service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectSessionInterface
-   */
-  protected $session;
-
-  /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
    * The constructor.
    *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
    * @param \Drupal\openid_connect\OpenIDConnectClaims $claims
    *   The OpenID Connect claims.
    * @param \Drupal\openid_connect\OpenIDConnectSessionInterface $session
    *   The OpenID Connect session service.
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config.factory service.
    */
   public function __construct(
-    EntityTypeManagerInterface $entity_type_manager,
-    OpenIDConnectClaims $claims,
-    OpenIDConnectSessionInterface $session,
-    ConfigFactoryInterface $config_factory,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected OpenIDConnectClaims $claims,
+    protected OpenIDConnectSessionInterface $session,
+    ConfigFactoryInterface $configFactory,
   ) {
-    $this->entityTypeManager = $entity_type_manager;
-    $this->claims = $claims;
-    $this->session = $session;
-    $this->configFactory = $config_factory;
+    $this->configFactory = $configFactory;
   }
 
   /**
@@ -109,6 +78,7 @@ class OpenIDConnectLoginForm extends FormBase {
       $tags = Cache::mergeTags($tags, $client->getCacheTags());
     }
 
+    $tags = Cache::mergeTags($tags, $this->entityTypeManager->getDefinition('openid_connect_client')->getListCacheTags());
     $tags = Cache::mergeTags($tags, $this->configFactory->get('openid_connect.settings')->getCacheTags());
     $form['#cache']['tags'] = $tags;
     return $form;
@@ -117,7 +87,7 @@ class OpenIDConnectLoginForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     $this->session->saveDestination();
     $client_name = $form_state->getTriggeringElement()['#name'];
 

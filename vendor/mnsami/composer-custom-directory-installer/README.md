@@ -3,7 +3,7 @@ composer-custom-directory-installer
 
 A Composer plugin to install packages in custom directories outside the default `vendor` folder.
 
-This is not another `composer-installer` library for supporting non-composer package types such as `application`. By default it handles `library`-type packages, but you can extend it to any Composer package type via `extra.installer-types` in your root `composer.json`.
+This is not another `composer-installer` library for supporting non-composer package types such as `application`. By default it handles `library` and `composer-plugin` packages, and you can extend it to any other Composer package type via `extra.installer-types` in your root `composer.json`.
 
 Table of Contents
 -----------------
@@ -28,7 +28,8 @@ Table of Contents
   - [PascalCase or namespaced paths](#pascalcase-or-namespaced-paths)
 - [Migrating from oomphinc/composer-installers-extender](#migrating-from-oomphinccomposer-installers-extender)
 - [Security](#security)
-- [Upgrading from v1.x](#upgrading-from-v1x)
+- [Troubleshooting](#troubleshooting)
+- [Upgrading to v2.1](#upgrading-to-v21)
 - [Note](#note)
 
 https://getcomposer.org/doc/04-schema.md#type
@@ -40,9 +41,9 @@ https://getcomposer.org/doc/04-schema.md#type
 Why this plugin?
 ----------------
 
-Composer has a built-in `installer-paths` key, but it only works if the package itself declares a dependency on `composer/installers` — something most packages on Packagist don't do. If you add an `installer-paths` rule for a package that doesn't opt in, Composer silently ignores it and installs the package to `vendor/` anyway.
+Composer itself does not read `installer-paths`. The key is interpreted by [`composer/installers`](https://github.com/composer/installers), and that plugin only acts on packages whose `type` is one of the framework types in its list (`wordpress-plugin`, `drupal-module`, …). A plain `library` package — which is most of Packagist — never matches, so Composer silently installs it to `vendor/` no matter what your `installer-paths` says.
 
-This plugin removes that constraint. It intercepts installation at the root-project level, so any package can be redirected to a custom path without requiring any changes to the package itself.
+This plugin acts on any package regardless of its type. It routes `library` packages out of the box, `composer-plugin` packages through its own installer, and any other type you list in `extra.installer-types`. The rule lives in the root project, so the package itself needs no changes.
 
 In short: if you've ever added `installer-paths` and nothing happened, this plugin is the fix.
 
@@ -50,7 +51,7 @@ Requirements
 ------------
 
 - PHP >= 8.1
-- Composer 2.x
+- Composer >= 2.3
 
 Installation
 ------------
@@ -111,6 +112,8 @@ You can use the following variables in your `installer-paths` to build dynamic p
 }
 ```
 
+Every package that matches a multi-package pattern (`type:`, `vendor:`, `acme/*`) must resolve to its own directory, so include `{$name}` (or another distinguishing variable) in such templates. Composer empties a package's target directory before installing into it, and two packages sharing one directory wipe each other on every install. To stop a typo from causing exactly that, an unknown variable such as `{$nmae}` is rejected with an `InvalidArgumentException` instead of resolving to an empty string.
+
 ### Path Variable Flags
 
 You can append transformation flags after a pipe (`|`) to modify how a variable is substituted:
@@ -137,6 +140,8 @@ Flags can be combined. `FP` together produces **PascalCase** (capitalize first +
 | `{$name\|U}` | `my-package` | `MY-PACKAGE` |
 | `{$vendor\|U}` | `acme` | `ACME` |
 
+Any other flag character is rejected: `{$name|XZ}` throws an `InvalidArgumentException` naming the placeholder.
+
 **Example:**
 
 ```json
@@ -152,6 +157,8 @@ Matching Strategies
 -------------------
 
 `installer-paths` supports three matching strategies. Precedence is evaluated **globally across all entries**: all entries are first scanned for an exact name match, then for a type match, then for a wildcard match. An exact match in a later-listed entry always wins over a wildcard match in an earlier-listed entry.
+
+Matching is case-insensitive: Composer package names and types are lowercase, so `Acme/Foo` and `type:WordPress-Plugin` match `acme/foo` and `wordpress-plugin`. A trailing slash on a path template is dropped from the resolved path (`./monolog/` installs to `./monolog`).
 
 ### 1. Exact package name (highest precedence)
 
@@ -175,11 +182,19 @@ Matches all packages of a given Composer type using the `type:` prefix:
 
 ### 3. Wildcard vendor glob (lowest precedence)
 
-Matches all packages from a given vendor using `*`:
+Matches all packages from a given vendor using `*`. Patterns are shell-style globs, so `?` and `[...]` work as well; any pattern containing `*`, `?` or `[` is treated as a glob:
 
 ```json
 "installer-paths": {
     "./acme-libs/{$name}/": ["acme/*"]
+}
+```
+
+`vendor:acme` is accepted as an alias of `acme/*` at the same precedence. It is the spelling used by `composer/installers` and `oomphinc/composer-installers-extender`, so existing configurations keep working:
+
+```json
+"installer-paths": {
+    "./acme-libs/{$name}/": ["vendor:acme"]
 }
 ```
 
@@ -199,7 +214,7 @@ When set, `{$name}` in the path template will resolve to `my-custom-name` instea
 Supporting Custom Package Types
 --------------------------------
 
-By default the plugin only handles the `library` package type. To install packages of other types (e.g. `drupal-module`, `wordpress-plugin`) into custom directories, declare those types in `extra.installer-types`:
+By default the plugin handles the `library` package type, and `composer-plugin` packages through its own `PluginPlugin` installer. To install packages of other types (e.g. `drupal-module`, `wordpress-plugin`) into custom directories, declare those types in `extra.installer-types`:
 
 ```json
 "extra": {
@@ -211,7 +226,7 @@ By default the plugin only handles the `library` package type. To install packag
 }
 ```
 
-The plugin will claim any package whose type appears in `installer-types` and apply the matching `installer-paths` rule. Without this list, packages of non-`library` types are left to Composer's default installer.
+The plugin will claim any package whose type appears in `installer-types` and apply the matching `installer-paths` rule. A single type may also be given as a plain string (`"installer-types": "drupal-module"`). Without this list, packages of any other type are left to Composer's default installer.
 
 Complete example
 ----------------
@@ -245,7 +260,7 @@ Real-world use cases
 
 ### WordPress with WPackagist
 
-Most WordPress plugins available via [WPackagist](https://wpackagist.org) don't require `composer/installers`, so native `installer-paths` silently fails for them. This plugin makes it work:
+Packages from [WPackagist](https://wpackagist.org) are typed `wordpress-plugin` and `wordpress-theme`. Without a plugin that claims those types they land in `vendor/`; two `installer-types` entries route them where WordPress expects them:
 
 ```json
 {
@@ -276,7 +291,7 @@ Put one package (e.g. a CLI tool) in a path that's bind-mounted into a container
 ```json
 "extra": {
     "installer-paths": {
-        "/tools/{$name}/": ["vendor/some-cli-tool"]
+        "tools/{$name}/": ["vendor/some-cli-tool"]
     }
 }
 ```
@@ -289,7 +304,7 @@ Route internal packages to their canonical location in the repo tree:
 "extra": {
     "installer-types": ["company-module"],
     "installer-paths": {
-        "../modules/{$name}/": ["type:company-module"]
+        "modules/{$name}/": ["type:company-module"]
     }
 }
 ```
@@ -353,7 +368,12 @@ Migrating from oomphinc/composer-installers-extender
 }
 ```
 
-The `extra.installer-types` and `extra.installer-paths` keys are identical — only the `require` and `allow-plugins` entries change. If you required `composer/installers` solely for path routing (not for any package's own declared dependency), you can remove it too.
+The `extra.installer-types` key is unchanged, and `extra.installer-paths` accepts the same entries — exact names, `type:` and `vendor:` — with two differences to check:
+
+- **Precedence is global, not first-entry-wins.** oomphinc walks the entries in order and takes the first match. This plugin checks every entry for an exact package name first, then every entry for a `type:` match, then every entry for `vendor:` and `*` globs (see [Matching Strategies](#matching-strategies)). If an earlier `type:` or `vendor:` entry used to shadow a later exact name, the exact name now wins.
+- **Multi-package patterns need `{$name}` in the path.** A `type:`, `vendor:` or `acme/*` entry whose path has no `{$name}` (or another distinguishing variable) sends every matching package to the same directory, and each install overwrites the previous one. The hazard existed with oomphinc too, but a precedence change can make a different rule apply to a package than before.
+
+Otherwise only the `require` and `allow-plugins` entries change. If you required `composer/installers` solely for path routing (not for any package's own declared dependency), you can remove it too.
 
 Security
 --------
@@ -361,18 +381,35 @@ Security
 Resolved install paths are validated against two attack vectors:
 
 - **Directory traversal** — a resolved path containing `..` throws an `InvalidArgumentException`.
-- **Absolute path injection** — a resolved path that is absolute (starting with `/` or a Windows drive letter) throws an `InvalidArgumentException`. This can occur when a package's `installer-name` is set to an absolute path value.
+- **Absolute path injection** — a resolved path that is absolute (starting with `/`, `\`, a UNC prefix such as `\\server\share`, or a Windows drive letter) throws an `InvalidArgumentException`. This can occur when a package's `installer-name` is set to an absolute path value.
 
 Both checks apply after all `{$variable}` substitutions are complete.
 
-Upgrading from v1.x
---------------------
+Troubleshooting
+---------------
 
-| | v1.x | v2.x |
+**`Resolved install path '/tools/foo/' must be a relative path.`** or **`Resolved install path '../modules/foo/' contains '..', which is not allowed.`**
+
+An `installer-paths` template resolved to an absolute path (leading `/` or a Windows drive letter) or climbed out of the project with `..`. Both are rejected by the [path guards](#security). Install paths are relative to the project root: write `tools/{$name}/` rather than `/tools/{$name}/`, and keep targets inside the project rather than `../modules/{$name}/`. If the template itself looks fine, check the package's own `extra.installer-name` — it is substituted for `{$name}` and can carry the offending characters.
+
+**`Unknown variable '{$nmae}' in install path template 'lib/{$nmae}'.`** or **`Unknown flag 'X' in '{$name|XZ}'.`**
+
+A placeholder has a typo. The variables are `{$vendor}`, `{$name}` and `{$type}`; the flags are `F`, `P` and `U` (see [Path Variables](#path-variables)). The plugin refuses to guess, because an unresolved variable would send every matching package to the same directory.
+
+**Two copies of a package after changing its path, or a directory left behind after removing it.**
+
+`installer-paths` only says where a package belongs *now*. When you change a package's path, Composer works out both the old and the new location from the current configuration, finds them identical, and installs a fresh copy at the new path without moving or deleting the old directory. The same happens when a package is removed after its `installer-paths` entry was changed or deleted: Composer looks for it where the current configuration points and leaves the old directory behind. Before running `composer update` after such a change, delete the old directory yourself. If Composer still reports the package as installed at the old location, remove its entry from `vendor/composer/installed.json` as well, or delete `vendor/` and reinstall. Tracked in [#15](https://github.com/mnsami/composer-custom-directory-installer/issues/15) and [#22](https://github.com/mnsami/composer-custom-directory-installer/issues/22).
+
+Upgrading to v2.1
+-----------------
+
+v2.1 is where the platform requirements change: PHP >= 8.1 and Composer 2 only. v2.0 was a Composer 2 compatibility release that still ran on PHP 5.3 and Composer 1, so the table applies whether you come from v1.x or v2.0.
+
+| | <= v2.0 | v2.1+ |
 |---|---|---|
 | PHP | >= 5.3 | >= 8.1 |
 | Composer | 1.x / 2.x | 2.x only |
-| Require string | `"1.*"` | `"^2.1"` |
+| Require string | `"1.*"` / `"^2.0"` | `"^2.1"` |
 | `type:` matching | No | Yes |
 | Wildcard `vendor/*` | No | Yes |
 | `{$type}` variable | No | Yes |

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Form;
 
 use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
@@ -23,30 +25,12 @@ use Symfony\Component\Routing\Exception\InvalidParameterException;
 abstract class OpenIDConnectClientFormBase extends EntityForm {
 
   /**
-   * The plugin form manager.
-   *
-   * @var \Drupal\Core\Plugin\PluginFormFactoryInterface
-   */
-  protected $pluginFormFactory;
-
-  /**
-   * The language manager.
-   *
-   * @var \Drupal\Core\Language\LanguageManagerInterface
-   */
-  protected $languageManager;
-
-  /**
    * Constructs an OpenIDConnectClientFormBase object.
-   *
-   * @param \Drupal\Core\Plugin\PluginFormFactoryInterface $plugin_form_manager
-   *   The plugin form manager.
-   * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
-   *   The language manager.
    */
-  public function __construct(PluginFormFactoryInterface $plugin_form_manager, LanguageManagerInterface $language_manager) {
-    $this->pluginFormFactory = $plugin_form_manager;
-    $this->languageManager = $language_manager;
+  public function __construct(
+    protected PluginFormFactoryInterface $pluginFormFactory,
+    protected LanguageManagerInterface $languageManager,
+  ) {
   }
 
   /**
@@ -147,7 +131,7 @@ abstract class OpenIDConnectClientFormBase extends EntityForm {
   /**
    * {@inheritdoc}
    */
-  public function validateForm(array &$form, FormStateInterface $form_state) {
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
     // Get validation status from the plugins.
     try {
       /** @var \Drupal\openid_connect\OpenIDConnectClientEntityInterface $entity */
@@ -190,14 +174,14 @@ abstract class OpenIDConnectClientFormBase extends EntityForm {
         }
       }
     }
-    catch (InvalidPluginDefinitionException $e) {
+    catch (InvalidPluginDefinitionException) {
     }
   }
 
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     parent::submitForm($form, $form_state);
 
     // Set entity settings as configured.
@@ -212,7 +196,7 @@ abstract class OpenIDConnectClientFormBase extends EntityForm {
       $this->getPluginForm($entity->getPlugin())
         ->submitConfigurationForm($form, $subform_state);
     }
-    catch (InvalidPluginDefinitionException $e) {
+    catch (InvalidPluginDefinitionException) {
     }
   }
 
@@ -283,14 +267,14 @@ abstract class OpenIDConnectClientFormBase extends EntityForm {
           'language' => $this->languageManager->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE),
         ])->toString();
       }
-      catch (InvalidParameterException $e) {
+      catch (InvalidParameterException) {
         // A slug that is not a valid path segment can still reach this point
         // through the AJAX callback or through configuration that was not
         // entered on this form. Report it instead of taking the page down.
-        return $this->t('The provider slug %slug can not be used in a URL.', ['%slug' => $id]);
+        return (string) $this->t('The provider slug %slug can not be used in a URL.', ['%slug' => $id]);
       }
     }
-    return $this->t('Pending name input');
+    return (string) $this->t('Pending name input');
   }
 
   /**

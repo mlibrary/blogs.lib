@@ -5,6 +5,8 @@
  * UserPasswordFixture.php
  */
 
+declare(strict_types=1);
+
 use Drupal\Core\File\FileExists;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\MockObject\MockObject;

@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\openid_connect\OpenIDConnectClientEntityInterface;
 use Drupal\openid_connect\ParamConverter\OpenIDConnectEntityConverter;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\Routing\Route;
 
 /**
@@ -22,10 +23,8 @@ class OpenIDConnectEntityConverterTest extends UnitTestCase {
 
   /**
    * The entity storage mock.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $storage;
+  protected EntityStorageInterface&MockObject $storage;
 
   /**
    * The converter under test.

@@ -14,9 +14,10 @@ use Drupal\openid_connect\Plugin\OpenIDConnectClient\OpenIDConnectGenericClient;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientCollection;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientManager;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\MockObject\MockObject;
 
 /**
- * Add unit tests for the the OpenIDConnectClientEntity class.
+ * Add unit tests for the OpenIDConnectClientEntity class.
  *
  * @coversDefaultClass \Drupal\openid_connect\Entity\OpenIDConnectClientEntity
  * @group openid_connect
@@ -45,38 +46,30 @@ class OpenIDConnectClientEntityTest extends UnitTestCase {
 
   /**
    * Mock the plugin.manager.openid_connect_client service.
-   *
-   * @var \Drupal\openid_connect\Plugin\OpenIDConnectClientManager|\PHPUnit\Framework\MockObject\MockObject
    */
-  protected $pluginManager;
+  protected OpenIDConnectClientManager&MockObject $pluginManager;
 
   /**
    * Mock the externalauth.authmap service.
-   *
-   * @var \Drupal\externalauth\AuthmapInterface|\PHPUnit\Framework\MockObject\MockObject
    */
-  protected $authmap;
+  protected AuthmapInterface&MockObject $authmap;
 
   /**
    * Mock the config.factory service.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface|\PHPUnit\Framework\MockObject\MockObject
    */
-  protected $configFactory;
+  protected ConfigFactoryInterface&MockObject $configFactory;
 
   /**
    * Mock the entity_type.manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\PHPUnit\Framework\MockObject\MockObject
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface&MockObject $entityTypeManager;
 
   /**
    * The entity class being tested.
    *
    * @var \Drupal\openid_connect\Entity\OpenIDConnectClientEntity
    */
-  protected $entity;
+  protected OpenIDConnectClientEntity $entity;
 
   /**
    * {@inheritDoc}

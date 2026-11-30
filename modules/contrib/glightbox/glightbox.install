@@ -11,3 +11,13 @@
 function glightbox_install() {
   \Drupal::messenger()->addMessage(t('Thanks for installing GLightbox'));
 }
+
+/**
+ * Add the default GLightbox skin setting.
+ */
+function glightbox_update_10001() {
+  $config = \Drupal::configFactory()->getEditable('glightbox.settings');
+  if ($config->get('custom.skin') === NULL) {
+    $config->set('custom.skin', 'clean')->save(TRUE);
+  }
+}

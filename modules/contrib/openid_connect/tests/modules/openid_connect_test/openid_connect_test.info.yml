@@ -6,7 +6,7 @@ hidden: TRUE
 dependencies:
   - openid_connect:openid_connect
 
-# Information added by Drupal.org packaging script on 2026-08-31
-version: '3.0.0-alpha9'
+# Information added by Drupal.org packaging script on 2026-11-24
+version: '3.0.0-alpha10'
 project: 'openid_connect'
-datestamp: 1788187142
+datestamp: 1795551504

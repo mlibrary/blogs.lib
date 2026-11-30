@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.16.0] - 2026-11-27
+
+### Fixed
+- fix: Throw a clear exception when idn-hostname validation lacks ext-intl ([#1009](https://github.com/jsonrainbow/json-schema/pull/1009))
+
+### Added
+- feat: Validate the relative-json-pointer format in Draft-07 and Draft 2019-09 ([#1004](https://github.com/jsonrainbow/json-schema/pull/1004))
+- feat: Support unevaluatedItems in Draft 2019-09 ([#983](https://github.com/jsonrainbow/json-schema/pull/983))
+- feat: Support the dependencies keyword in Draft 2019-09 for compatibility ([#1006](https://github.com/jsonrainbow/json-schema/pull/1006))
+
+
+## [6.15.1] - 2026-11-24
+
+### Fixed
+- fix: Validate the schema against its meta-schema in strict mode ([#973](https://github.com/jsonrainbow/json-schema/pull/973))
+
+
+## [6.15.0] - 2026-11-24
+
+### Fixed
+- fix: Do not match numeric strings to numbers in enum ([#1001](https://github.com/jsonrainbow/json-schema/pull/1001))
+- fix: Count properties evaluated by a nested unevaluatedProperties in Draft 2019-09 ([#999](https://github.com/jsonrainbow/json-schema/pull/999))
+- ci: Run PHPStan on PHP 8.5 instead of the latest PHP ([#1000](https://github.com/jsonrainbow/json-schema/pull/1000))
+- Discard parent segments that climb past the root ([#952](https://github.com/jsonrainbow/json-schema/pull/952))
+- fix: Ignore a non-positive multipleOf in Draft-06 and Draft-07 ([#997](https://github.com/jsonrainbow/json-schema/pull/997))
+- Stop inheriting the query and fragment of the base URI ([#951](https://github.com/jsonrainbow/json-schema/pull/951))
+- fix: Merge errors in linear time ([#994](https://github.com/jsonrainbow/json-schema/pull/994))
+- ci: Run the 32-bit job on ubuntu-24.04 ([#996](https://github.com/jsonrainbow/json-schema/pull/996))
+- test: Skip new bignum and relative-json-pointer cases of the JSON Schema Test Suite ([#995](https://github.com/jsonrainbow/json-schema/pull/995))
+
+### Added
+- fix: Convert ECMA patterns in Draft 2019-09 unevaluatedProperties ([#998](https://github.com/jsonrainbow/json-schema/pull/998))
+- fix: Resolve $ref to anchors, URN base URIs and ids beside $ref in Draft 2019-09 ([#970](https://github.com/jsonrainbow/json-schema/pull/970))
+
+
+## [6.14.0] - 2026-10-24
+
+### Added
+- test: Remove JSON Schema Test Suite skips for cases that already pass ([#985](https://github.com/jsonrainbow/json-schema/pull/985))
+- chore: Enforce LF line endings via .gitattributes and .editorconfig ([#980](https://github.com/jsonrainbow/json-schema/pull/980))
+- test: Clean up JSON Schema Test Suite skip list ([#978](https://github.com/jsonrainbow/json-schema/pull/978))
+- feat: support unevaluatedProperties in Draft 2019-09 ([#931](https://github.com/jsonrainbow/json-schema/pull/931))
+- Allow bin/run-test-case to run a complete test file ([#966](https://github.com/jsonrainbow/json-schema/pull/966))
+
+### Fixed
+- Throw on an unresolvable $ref instead of passing silently ([#944](https://github.com/jsonrainbow/json-schema/pull/944))
+- test: Pass file URLs to the Curl retriever tests ([#989](https://github.com/jsonrainbow/json-schema/pull/989))
+- fix: Reject a trailing newline in idn-hostname ([#990](https://github.com/jsonrainbow/json-schema/pull/990))
+- fix: Report Draft-06/07 sub-schema errors at the property and item path ([#967](https://github.com/jsonrainbow/json-schema/pull/967))
+- fix: Report float limits in numeric error messages without casting to int ([#982](https://github.com/jsonrainbow/json-schema/pull/982))
+- fix: Respect CHECK_MODE_DISABLE_FORMAT in Draft-06, Draft-07 and Draft 2019-09 format constraints ([#972](https://github.com/jsonrainbow/json-schema/pull/972))
+- fix: Show the regex instead of the value in the pattern error message ([#974](https://github.com/jsonrainbow/json-schema/pull/974))
+- Apply the same ECMA to PCRE pattern replacements everywhere ([#943](https://github.com/jsonrainbow/json-schema/pull/943))
+- fix: Keep backslash sequences of the install path in package:// translation ([#958](https://github.com/jsonrainbow/json-schema/pull/958))
+- fix: Ignore sibling keywords of $ref in Draft-06 and Draft-07 ([#968](https://github.com/jsonrainbow/json-schema/pull/968))
+- fix: Handle invalid regex patterns from user input ([#969](https://github.com/jsonrainbow/json-schema/pull/969))
+
+### Removed
+- chore: Remove legacy Sphinx docs folder ([#981](https://github.com/jsonrainbow/json-schema/pull/981))
+
+
 ## [6.13.1] - 2026-09-30
 
 ### Fixed

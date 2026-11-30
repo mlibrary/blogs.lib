@@ -6,9 +6,7 @@
  */
 
 use Drupal\Component\Utility\Crypt;
-use Drupal\file\Entity\File;
 use Drupal\image\Entity\ImageStyle;
-use Drupal\Component\Utility\Xss;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\responsive_image\Entity\ResponsiveImageStyle;

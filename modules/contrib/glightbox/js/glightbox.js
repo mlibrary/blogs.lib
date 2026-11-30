@@ -3,8 +3,15 @@
  * GLightbox JS.
  */
 
+/* global DOMPurify, GLightbox */
+
 (function (Drupal, drupalSettings, once) {
+  // Keep strict mode because this Drupal asset is a classic script.
+  /* eslint-disable strict */
+
   'use strict';
+
+  /* eslint-enable strict */
 
   // Create glightbox namespace if it doesn't exist.
   if (!Drupal.hasOwnProperty('glightbox')) {
@@ -19,58 +26,82 @@
    * @return {string}
    *   Sanitized string with potentially dangerous markup removed.
    */
-  Drupal.glightbox.sanitizeMarkup = function(markup) {
+  Drupal.glightbox.sanitizeMarkup = function (markup) {
     if (typeof DOMPurify !== 'undefined') {
-      var purifyConfig = {
+      let purifyConfig = {
         ALLOWED_TAGS: [
-          'a', 'b', 'strong', 'i', 'em', 'u', 'cite', 'code', 'br', 'p', 'div', 'h1', 'h2', 'h3', 'h4', 'span'
+          'a',
+          'b',
+          'strong',
+          'i',
+          'em',
+          'u',
+          'cite',
+          'code',
+          'br',
+          'p',
+          'div',
+          'h1',
+          'h2',
+          'h3',
+          'h4',
+          'span',
         ],
-        ALLOWED_ATTR: [
-          'href', 'hreflang', 'title', 'target',
-        ]
+        ALLOWED_ATTR: ['href', 'hreflang', 'title', 'target'],
       };
-      if (typeof drupalSettings !== 'undefined' && drupalSettings.hasOwnProperty('dompurify_custom_config')) {
+      if (
+        typeof drupalSettings !== 'undefined' &&
+        drupalSettings.hasOwnProperty('dompurify_custom_config')
+      ) {
         purifyConfig = drupalSettings.dompurify_custom_config;
       }
       return DOMPurify.sanitize(markup, purifyConfig);
     }
-    else if (typeof Drupal.checkPlain === 'function') {
+    if (typeof Drupal.checkPlain === 'function') {
       return Drupal.checkPlain(markup);
     }
-    else {
-      // Fallback: basic escaping.
-      return String(markup).replace(/[&<>"]/g, function (c) {
-        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
-      });
-    }
+
+    // Fallback: basic escaping.
+    return String(markup).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
   };
 
   /**
-   * Sanitise a user-supplied href.
+   * Sanitize a user-supplied href.
    * - Allows absolute http/https/ftp/ftps only (per SAFE_PROTOCOL_RE).
    * - Drops *all* relative or protocol-relative URLs (“/foo”, “//cdn…”, “../bar”, …).
-   * - Returns the cleaned, canonicalised URL string, or an empty string when disallowed.
+   * - Returns the cleaned, canonicalized URL string, or an empty string when disallowed.
+   * @param rawHref
    */
-  Drupal.glightbox.sanitizeHref = function(rawHref) {
-    if (typeof rawHref !== 'string') return '';
+  Drupal.glightbox.sanitizeHref = function (rawHref) {
+    if (typeof rawHref !== 'string') {
+      return '';
+    }
 
     // Strip obvious obfuscation.
     const clean = rawHref
       // Null bytes.
+      // eslint-disable-next-line no-control-regex -- Remove null bytes before URL parsing.
       .replace(/\u0000/g, '')
       // Control chars.
       .replace(/[\t\n\r]/g, '')
       .trim();
 
-    const SAFE_PROTOCOL_RE = /^(?:(?:(?:f|ht)tps?):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i;
+    const SAFE_PROTOCOL_RE =
+      /^(?:(?:(?:f|ht)tps?):|[^a-z]|[a-z+.-]+(?:[^-a-z+.:]|$))/i;
     // Fast-fail if protocol isn’t in the allow-list.
-    if (!SAFE_PROTOCOL_RE.test(clean)) return '';
+    if (!SAFE_PROTOCOL_RE.test(clean)) {
+      return '';
+    }
 
     // Require the string to *explicitly* contain a protocol.
     // Skip relative / protocol-relative URLs.
-    if (!/^[a-z][a-z0-9+.\-]*:/.test(clean)) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/.test(clean)) {
+      return '';
+    }
 
-    // Let the URL constructor canonicalise & validate.
+    // Let the URL constructor canonicalize and validate.
     try {
       // Absolute URL required.
       const url = new URL(clean);
@@ -79,15 +110,15 @@
       // Malformed, unreachable, etc.
       return '';
     }
-  }
+  };
 
   Drupal.behaviors.initGLightbox = {
-    attach: function (context, settings) {
+    attach(context, settings) {
       // Sanitize data-title and data-description attributes on all .glightbox elements before GLightbox is initialized.
-      document.querySelectorAll('.glightbox').forEach(el => {
+      document.querySelectorAll('.glightbox').forEach((el) => {
         el.getAttributeNames()
-          .filter(name => name.startsWith('data-'))
-          .forEach(name => {
+          .filter((name) => name.startsWith('data-'))
+          .forEach((name) => {
             const rawValue = el.getAttribute(name);
             let clean = Drupal.glightbox.sanitizeMarkup(rawValue);
             if (name === 'data-href') {
@@ -98,6 +129,11 @@
       });
       const options = settings.glightbox || {};
       const lightbox = GLightbox(options);
+
+      // Let media integrations configure the instance before a slide opens.
+      document.dispatchEvent(
+        new CustomEvent('glightbox:initialized', { detail: { lightbox } }),
+      );
 
       lightbox.on('slide_changed', ({ prev, current }) => {
         const { slideIndex, slideNode, slideConfig, player } = current;

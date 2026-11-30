@@ -58,20 +58,27 @@ class GalleryIdHelper {
    *   The Item.
    * @param array $settings
    *   The Settings.
-   * @param string $parent_entity_id,
+   * @param string $parent_entity_id
    *   The Parent entity ID.
-   * @param string $parent_paragraph_id,
+   * @param string $parent_paragraph_id
    *   The Parent ID of paragraph.
    * @param \Drupal\Core\Render\BubbleableMetadata|null $bubbleable_metadata
-   *   Optional bubbleable metadata to collect cache metadata from token replacement.
+   *   Optional bubbleable metadata to collect cache metadata from token
+   *   replacement.
    *
    * @return string
    *   Return string.
    */
-  public function generateId(ContentEntityInterface $entity, FieldItemInterface $item, array $settings, $parent_entity_id = '', $parent_paragraph_id = '', ?BubbleableMetadata $bubbleable_metadata = NULL) {
+  public function generateId(
+    ContentEntityInterface $entity,
+    FieldItemInterface $item,
+    array $settings,
+    $parent_entity_id = '',
+    $parent_paragraph_id = '',
+    ?BubbleableMetadata $bubbleable_metadata = NULL,
+  ) {
     $entity_bundle = $entity->bundle();
     $entity_type = $entity->getEntityTypeId();
-    $config = $this->configFactory->get('glightbox.settings');
 
     // Build the gallery id.
     $id = $entity->id();

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect;
 
 use Drupal\Component\Serialization\Json;
@@ -8,6 +10,7 @@ use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityStorageException;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\FileExists;
@@ -15,14 +18,19 @@ use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Image\ImageFactory;
 use Drupal\Core\Image\ImageInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\externalauth\AuthmapInterface;
+use Drupal\externalauth\Exception\ExternalAuthRegisterException;
 use Drupal\externalauth\ExternalAuthInterface;
 use Drupal\file\FileInterface;
 use Drupal\file\FileRepositoryInterface;
+use Drupal\openid_connect\Exception\IdTokenValidationException;
+use Drupal\openid_connect\Oidc\Response\TokenResponse;
+use Drupal\openid_connect\Plugin\OpenIDConnectIdTokenClientInterface;
 use Drupal\user\UserDataInterface;
 use Drupal\user\UserInterface;
 use GuzzleHttp\ClientInterface;
@@ -35,139 +43,48 @@ class OpenIDConnect {
   use StringTranslationTrait;
 
   /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * The external authmap service.
-   *
-   * @var \Drupal\externalauth\AuthmapInterface
-   */
-  protected $authmap;
-
-  /**
-   * The external auth.
-   *
-   * @var \Drupal\externalauth\ExternalAuthInterface
-   */
-  protected $externalAuth;
-
-  /**
-   * The entity field manager.
-   *
-   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
-   */
-  protected $entityFieldManager;
-
-  /**
-   * The current user.
-   *
-   * @var \Drupal\Core\Session\AccountProxyInterface
-   */
-  protected $currentUser;
-
-  /**
-   * The user data service.
-   *
-   * @var \Drupal\user\UserDataInterface
-   */
-  protected $userData;
-
-  /**
    * The User entity storage.
    *
    * @var \Drupal\Core\Entity\EntityStorageInterface
    */
-  protected $userStorage;
-
-  /**
-   * The Messenger service.
-   *
-   * @var \Drupal\Core\Messenger\MessengerInterface
-   */
-  protected $messenger;
-
-  /**
-   * The module handler.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected $moduleHandler;
-
-  /**
-   * The email validator service.
-   *
-   * @var \Drupal\Component\Utility\EmailValidatorInterface
-   */
-  protected $emailValidator;
+  protected EntityStorageInterface $userStorage;
 
   /**
    * The OpenID Connect logger channel.
    *
    * @var \Drupal\Core\Logger\LoggerChannelInterface
    */
-  protected $logger;
+  protected LoggerChannelInterface $logger;
 
   /**
-   * File system.
+   * Whether the last completeAuthorization() call failed on a blocked account.
    *
-   * @var \Drupal\Core\File\FileSystemInterface
+   * @var bool
    */
-  private $fileSystem;
-
-  /**
-   * The OpenID Connect session service.
-   *
-   * @var \Drupal\openid_connect\OpenIDConnectSessionInterface
-   */
-  protected $session;
-
-  /**
-   * The file.repository service.
-   *
-   * @var \Drupal\file\FileRepositoryInterface
-   */
-  protected $fileRepository;
-
-  /**
-   * The HTTP client.
-   *
-   * @var \GuzzleHttp\ClientInterface
-   */
-  protected $httpClient;
-
-  /**
-   * The image factory service.
-   *
-   * @var \Drupal\Core\Image\ImageFactory
-   */
-  protected $imageFactory;
+  protected bool $authorizationAccountBlocked = FALSE;
 
   /**
    * Construct an instance of the OpenID Connect service.
    *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory.
    * @param \Drupal\externalauth\AuthmapInterface $authmap
    *   The external authmap service.
-   * @param \Drupal\externalauth\ExternalAuthInterface $external_auth
+   * @param \Drupal\externalauth\ExternalAuthInterface $externalAuth
    *   The external auth service.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity manager.
-   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
+   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entityFieldManager
    *   The entity field manager.
-   * @param \Drupal\Core\Session\AccountProxyInterface $current_user
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   Account proxy for the currently logged-in user.
-   * @param \Drupal\user\UserDataInterface $user_data
+   * @param \Drupal\user\UserDataInterface $userData
    *   The user data service.
-   * @param \Drupal\Component\Utility\EmailValidatorInterface $email_validator
+   * @param \Drupal\Component\Utility\EmailValidatorInterface $emailValidator
    *   The email validator service.
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
    *   The messenger service.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
    *   The module handler.
    * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger
    *   A logger channel factory instance.
@@ -180,50 +97,58 @@ class OpenIDConnect {
    * @param \GuzzleHttp\ClientInterface $httpClient
    *   The HTTP client.
    * @param \Drupal\Core\Image\ImageFactory $imageFactory
-   *   The image.factory service.
+   *   The image factory service.
+   * @param \Drupal\openid_connect\OpenIDConnectIdTokenValidatorInterface|null $idTokenValidator
+   *   The id_token validator. Omitting it is deprecated.
    *
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
   public function __construct(
-    ConfigFactoryInterface $config_factory,
-    AuthmapInterface $authmap,
-    ExternalAuthInterface $external_auth,
-    EntityTypeManagerInterface $entity_type_manager,
-    EntityFieldManagerInterface $entity_field_manager,
-    AccountProxyInterface $current_user,
-    UserDataInterface $user_data,
-    EmailValidatorInterface $email_validator,
-    MessengerInterface $messenger,
-    ModuleHandlerInterface $module_handler,
+    protected ConfigFactoryInterface $configFactory,
+    protected AuthmapInterface $authmap,
+    protected ExternalAuthInterface $externalAuth,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected EntityFieldManagerInterface $entityFieldManager,
+    protected AccountProxyInterface $currentUser,
+    protected UserDataInterface $userData,
+    protected EmailValidatorInterface $emailValidator,
+    protected MessengerInterface $messenger,
+    protected ModuleHandlerInterface $moduleHandler,
     LoggerChannelFactoryInterface $logger,
-    FileSystemInterface $fileSystem,
-    OpenIDConnectSessionInterface $session,
-    FileRepositoryInterface $fileRepository,
-    ClientInterface $httpClient,
-    ImageFactory $imageFactory,
+    private readonly FileSystemInterface $fileSystem,
+    protected OpenIDConnectSessionInterface $session,
+    protected FileRepositoryInterface $fileRepository,
+    protected ClientInterface $httpClient,
+    protected ImageFactory $imageFactory,
+    protected ?OpenIDConnectIdTokenValidatorInterface $idTokenValidator = NULL,
   ) {
-    $this->configFactory = $config_factory;
-    $this->authmap = $authmap;
-    $this->externalAuth = $external_auth;
     // Keep the storage handle as a property. Calling getStorage() at each call
     // site instead would require removing the protected $userStorage property,
     // which is a BC break for subclasses of this non-final service. Revisit in
     // a major release.
     // @phpstan-ignore drupal.entityStoragePropertyAssignment
-    $this->userStorage = $entity_type_manager->getStorage('user');
-    $this->entityFieldManager = $entity_field_manager;
-    $this->currentUser = $current_user;
-    $this->userData = $user_data;
-    $this->emailValidator = $email_validator;
-    $this->messenger = $messenger;
-    $this->moduleHandler = $module_handler;
+    $this->userStorage = $entityTypeManager->getStorage('user');
     $this->logger = $logger->get('openid_connect');
-    $this->fileSystem = $fileSystem;
-    $this->session = $session;
-    $this->fileRepository = $fileRepository;
-    $this->httpClient = $httpClient;
-    $this->imageFactory = $imageFactory;
+  }
+
+  /**
+   * Returns the id_token validator, resolving it lazily when not injected.
+   *
+   * The container fallback keeps subclasses and custom instantiations that do
+   * not pass the new constructor argument working during the deprecation
+   * period.
+   *
+   * @return \Drupal\openid_connect\OpenIDConnectIdTokenValidatorInterface
+   *   The id_token validator.
+   */
+  protected function idTokenValidator(): OpenIDConnectIdTokenValidatorInterface {
+    if (!isset($this->idTokenValidator)) {
+      @trigger_error('Calling ' . __CLASS__ . '::__construct() without the $idTokenValidator argument is deprecated in openid_connect:3.1.0 and will be required in openid_connect:4.0.0. See https://www.drupal.org/node/3616046', E_USER_DEPRECATED);
+      // @phpstan-ignore globalDrupalDependencyInjection.useDependencyInjection (BC fallback for the deprecated constructor signature only)
+      $this->idTokenValidator = \Drupal::service('openid_connect.id_token_validator'); // phpcs:ignore DrupalPractice.Objects.GlobalDrupal.GlobalDrupal
+    }
+    return $this->idTokenValidator;
   }
 
   /**
@@ -265,20 +190,43 @@ class OpenIDConnect {
   /**
    * Fill the context array.
    *
-   * @param \Drupal\openid_connect\OpenIDConnectClientEntityInterface $client
-   *   The client.
-   * @param array $tokens
-   *   The tokens as returned by OpenIDConnectClientInterface::retrieveTokens().
+   * @param \Drupal\openid_connect\Oidc\Response\TokenResponse $response
+   *   The client and the tokens it returned.
    *
-   * @return array|bool
+   * @return array|false
    *   Context array or FALSE if an error was raised.
    */
-  private function buildContext(OpenIDConnectClientEntityInterface $client, array $tokens) {
-    $plugin = $client->getPlugin();
-    $user_data = isset($tokens['id_token']) ? (is_string($tokens['id_token']) ? $this->parseToken($tokens['id_token']) : $tokens['id_token']) : NULL;
-    $access_data = isset($tokens['access_token']) ? (is_string($tokens['access_token']) ? $this->parseToken($tokens['access_token']) : $tokens['access_token']) : NULL;
+  protected function buildContext(TokenResponse $response): array|false {
+    $plugin = $response->client->getPlugin();
+
+    // Verify the id_token signature and standard claims BEFORE any of its
+    // claims are trusted, notably "sub", which maps the Drupal account.
+    // @see https://www.drupal.org/node/3616046
+    $policy = $this->getIdTokenVerificationPolicy($response->client);
+    $verification = $this->validateIdToken($response, $policy);
+    if ($verification === FALSE) {
+      return FALSE;
+    }
+    $verified_claims = is_array($verification) ? $verification : NULL;
+    $id_token_verified = $verified_claims !== NULL;
+
+    // Fall back to an unverified decode only when no validated claims are
+    // available: verification disabled, skipped or tolerated in "warn" mode.
+    $user_data = $verified_claims
+      ?? (isset($response->tokens['id_token']) ? (is_string($response->tokens['id_token']) ? $this->parseToken($response->tokens['id_token']) : $response->tokens['id_token']) : NULL);
+    $access_data = isset($response->tokens['access_token']) ? (is_string($response->tokens['access_token']) ? $this->parseToken($response->tokens['access_token']) : $response->tokens['access_token']) : NULL;
     if ($plugin->usesUserInfo()) {
-      $userinfo = $plugin->retrieveUserInfo($tokens['access_token']) ?? [];
+      $userinfo = $plugin->retrieveUserInfo((string) $response->tokens['access_token']) ?? [];
+
+      // OIDC Core 5.3.2: when the userinfo "sub" differs from the id_token
+      // "sub", the userinfo response must not be used. Check this before any
+      // hook sees the response. A response without "sub" is accepted, because
+      // some plugins return other user data, such as a Microsoft Graph API
+      // profile.
+      if (isset($user_data['sub'], $userinfo['sub']) && !$this->subjectsMatch($user_data['sub'], $userinfo['sub'])) {
+        $this->logger->error('Login denied for @provider: the userinfo "sub" does not match the id_token "sub".', ['@provider' => $response->getProviderId()]);
+        return FALSE;
+      }
     }
     elseif (is_array($user_data)) {
       $userinfo = $user_data;
@@ -289,12 +237,14 @@ class OpenIDConnect {
     else {
       $userinfo = [];
     }
-    $provider = $client->id();
+    $provider = $response->getProviderId();
 
     $context = [
-      'tokens' => $tokens,
+      'tokens' => $response->tokens,
       'plugin_id' => $provider,
       'user_data' => $user_data,
+      'id_token_verified' => $id_token_verified,
+      'id_token_policy' => $policy,
     ];
     $this->moduleHandler->alter('openid_connect_userinfo', $userinfo, $context);
 
@@ -312,11 +262,11 @@ class OpenIDConnect {
     if (isset($user_data) && isset($user_data['sub'])) {
       // Set sub to FALSE, when it exists in both $user_data and $userinfo,
       // and they differ.
-      $sub = (!isset($userinfo['sub']) || ($user_data['sub'] == $userinfo['sub'])) ? $user_data['sub'] : FALSE;
+      $sub = (!isset($userinfo['sub']) || $this->subjectsMatch($user_data['sub'], $userinfo['sub'])) ? $user_data['sub'] : FALSE;
     }
     else {
       // No sub in $user_data, set it from $userinfo if it exists.
-      $sub = (isset($userinfo['sub'])) ? $userinfo['sub'] : FALSE;
+      $sub = $userinfo['sub'] ?? FALSE;
     }
 
     if (empty($sub)) {
@@ -325,14 +275,16 @@ class OpenIDConnect {
     }
 
     /** @var \Drupal\user\UserInterface|bool $account */
-    $account = $this->externalAuth->load($sub, 'openid_connect.' . $provider);
+    $account = $this->externalAuth->load((string) $sub, 'openid_connect.' . $provider);
     $context = [
-      'tokens' => $tokens,
+      'tokens' => $response->tokens,
       'plugin_id' => $provider,
       'user_data' => $user_data,
       'userinfo' => $userinfo,
       'sub' => $sub,
       'account' => $account,
+      'id_token_verified' => $id_token_verified,
+      'id_token_policy' => $policy,
     ];
 
     $results = $this->moduleHandler
@@ -357,6 +309,142 @@ class OpenIDConnect {
   }
 
   /**
+   * Whether two "sub" claim values are identical.
+   *
+   * @param mixed $id_token_sub
+   *   The "sub" claim of the id_token.
+   * @param mixed $userinfo_sub
+   *   The "sub" claim of the userinfo response.
+   *
+   * @return bool
+   *   TRUE when both are strings or integers with the same string value. A
+   *   loose comparison would match different values, such as "1e3" and
+   *   "1000".
+   */
+  protected function subjectsMatch(mixed $id_token_sub, mixed $userinfo_sub): bool {
+    foreach ([$id_token_sub, $userinfo_sub] as $value) {
+      if (!is_string($value) && !is_int($value)) {
+        return FALSE;
+      }
+    }
+    return (string) $id_token_sub === (string) $userinfo_sub;
+  }
+
+  /**
+   * Returns the id_token verification policy of a client.
+   *
+   * @param \Drupal\openid_connect\OpenIDConnectClientEntityInterface $client
+   *   The client.
+   *
+   * @return \Drupal\openid_connect\IdTokenVerificationPolicy|null
+   *   The policy, or NULL for a client that does not expose or support
+   *   id_token verification, such as a plain OAuth 2.0 provider.
+   */
+  protected function getIdTokenVerificationPolicy(OpenIDConnectClientEntityInterface $client): ?IdTokenVerificationPolicy {
+    $plugin = $client->getPlugin();
+    if (!($plugin instanceof OpenIDConnectIdTokenClientInterface) || !$plugin->supportsIdTokenValidation()) {
+      return NULL;
+    }
+    return $plugin->getIdTokenVerificationPolicy();
+  }
+
+  /**
+   * Verifies the id_token of a token response before its claims are trusted.
+   *
+   * Verification only runs for clients that expose the id_token capability
+   * (\Drupal\openid_connect\Plugin\OpenIDConnectIdTokenClientInterface) and
+   * support it; other clients, and clients whose policy is "disabled", are
+   * skipped. The outcome of a failure is driven by the per-client policy:
+   *   - "strict": deny the login;
+   *   - "warn": log a warning and let the login proceed (rollout safety).
+   *
+   * When verification is enabled but cannot run at all (firebase/php-jwt not
+   * installed, or issuer / jwks_uri / client_id not configured), we fail
+   * closed in strict mode and fail open otherwise. These misconfigurations
+   * are also reported by openid_connect_requirements() on the status report.
+   *
+   * @param \Drupal\openid_connect\Oidc\Response\TokenResponse $response
+   *   The client and the tokens it returned.
+   * @param \Drupal\openid_connect\IdTokenVerificationPolicy|null $policy
+   *   The client's policy, as returned by getIdTokenVerificationPolicy().
+   *
+   * @return array|bool
+   *   The validated claims (array) when verification ran and succeeded, so
+   *   the caller can reuse them instead of decoding the token again; TRUE
+   *   when the login may proceed but no validated claims are available;
+   *   FALSE when the login must be denied.
+   */
+  protected function validateIdToken(TokenResponse $response, ?IdTokenVerificationPolicy $policy): array|bool {
+    // The nonce is single use, even when the policy skips the check.
+    $nonce = $this->session->retrieveNonce();
+    if ($policy === NULL || $policy === IdTokenVerificationPolicy::Disabled) {
+      return TRUE;
+    }
+    $strict = $policy === IdTokenVerificationPolicy::Strict;
+    /** @var \Drupal\openid_connect\Plugin\OpenIDConnectIdTokenClientInterface $plugin */
+    $plugin = $response->client->getPlugin();
+
+    $id_token = $response->getRawIdToken();
+    if ($id_token === NULL) {
+      if ($strict) {
+        // Never fall back to the unverified access_token payload for the
+        // "sub" that maps the account.
+        $this->logger->error('Login denied for @client: strict id_token verification is enabled but the token response carried no raw id_token.', ['@client' => $response->getProviderId()]);
+        return FALSE;
+      }
+      return TRUE;
+    }
+
+    // Sites installed from a tarball may enable verification without the
+    // library being available: never fatal, fail closed in strict mode.
+    if (!$this->idTokenValidator()->isAvailable()) {
+      $this->logger->error('The firebase/php-jwt library is required to verify id_tokens but is not installed; @action for @client.', [
+        '@action' => $strict ? 'denying login' : 'skipping verification',
+        '@client' => $response->getProviderId(),
+      ]);
+      return !$strict;
+    }
+
+    $jwks_uri = $plugin->getJwksUri();
+    $issuer = $plugin->getIssuer();
+    $audience = (string) ($plugin->getConfiguration()['client_id'] ?? '');
+
+    if ($jwks_uri === NULL || $issuer === NULL || $audience === '') {
+      if ($strict) {
+        $this->logger->error('Login denied for @client: strict id_token verification is enabled but issuer, jwks_uri or client_id is not configured.', ['@client' => $response->getProviderId()]);
+        return FALSE;
+      }
+      // Not logged on every login: the status report lists these clients.
+      return TRUE;
+    }
+
+    try {
+      return $this->idTokenValidator()->validate(
+        $id_token,
+        $jwks_uri,
+        $issuer,
+        $audience,
+        $plugin->getAllowedSigningAlgorithms(),
+        $nonce
+      );
+    }
+    catch (IdTokenValidationException $e) {
+      if ($strict) {
+        $this->logger->error('Login denied for @client: id_token validation failed: @message', [
+          '@client' => $response->getProviderId(),
+          '@message' => $e->getMessage(),
+        ]);
+        return FALSE;
+      }
+      $this->logger->warning('id_token validation failed for @client (login allowed, policy is "warn"): @message', [
+        '@client' => $response->getProviderId(),
+        '@message' => $e->getMessage(),
+      ]);
+      return TRUE;
+    }
+  }
+
+  /**
    * Complete the authorization after tokens have been retrieved.
    *
    * @param \Drupal\openid_connect\OpenIDConnectClientEntityInterface $client
@@ -370,20 +458,23 @@ class OpenIDConnect {
    * @throws \Exception
    */
   public function completeAuthorization(OpenIDConnectClientEntityInterface $client, array $tokens): bool {
+    $this->authorizationAccountBlocked = FALSE;
+
     if ($this->currentUser->isAuthenticated()) {
       throw new \RuntimeException('User already logged in');
     }
 
-    $context = $this->buildContext($client, $tokens);
+    $context = $this->buildContext(new TokenResponse($client, $tokens));
     if ($context === FALSE) {
       return FALSE;
     }
 
     $account = $context['account'];
+    $context['is_new'] = FALSE;
     if ($account instanceof UserInterface) {
       // An existing account was found. Save user claims.
       if ($this->configFactory->get('openid_connect.settings')->get('always_save_userinfo')) {
-        $this->saveUserinfo($account, $context + ['is_new' => FALSE]);
+        $this->saveUserinfo($account, $context);
       }
     }
     else {
@@ -406,7 +497,9 @@ class OpenIDConnect {
         $connect_existing_users = $this->configFactory->get('openid_connect.settings')->get('connect_existing_users');
         if ($connect_existing_users) {
           // Connect existing user account with this sub.
-          $this->externalAuth->linkExistingAccount($context['sub'], 'openid_connect.' . $client->id(), $account);
+          if (!$this->linkAccount($account, (string) $context['sub'], $client)) {
+            return FALSE;
+          }
         }
         else {
           $this->messenger->addError($this->t('The email address is already taken: @email', ['@email' => $email]));
@@ -423,40 +516,38 @@ class OpenIDConnect {
       }
 
       if (empty($account)) {
-        switch ($register) {
-          case UserInterface::REGISTER_ADMINISTRATORS_ONLY:
-            // Deny user registration.
-            $this->messenger->addError($this->t('Only administrators can register new accounts.'));
-            return FALSE;
-
-          case UserInterface::REGISTER_VISITORS:
-            // Create a new account if register settings is set to visitors or
-            // override is active.
-            try {
-              $account = $this->createUser($context['sub'], $context['userinfo'], $client->id());
-            }
-            catch (\RuntimeException $e) {
-              $this->messenger->addError($this->t('Account registration failed. The email address may already be in use or is invalid.'));
-              return FALSE;
-            }
-            break;
-
-          case UserInterface::REGISTER_VISITORS_ADMINISTRATIVE_APPROVAL:
-            // Create a new account and inform the user of the pending approval.
-            try {
-              $account = $this->createUser($context['sub'], $context['userinfo'], $client->id(), 0);
-            }
-            catch (\RuntimeException $e) {
-              $this->messenger->addError($this->t('Account registration failed. The email address may already be in use or is invalid.'));
-              return FALSE;
-            }
-            $this->messenger->addMessage($this->t('Thank you for applying for an account. Your account is currently pending approval by the site administrator.'));
-            break;
+        if ($register === UserInterface::REGISTER_ADMINISTRATORS_ONLY) {
+          // Deny user registration.
+          $this->messenger->addError($this->t('Only administrators can register new accounts.'));
+          return FALSE;
         }
+
+        // Create a new account. It stays blocked until an administrator
+        // approves it, if the register settings require approval.
+        $needs_approval = $register === UserInterface::REGISTER_VISITORS_ADMINISTRATIVE_APPROVAL;
+        try {
+          $account = $this->createUser((string) $context['sub'], $context['userinfo'], $client->id(), $needs_approval ? 0 : 1);
+        }
+        catch (\RuntimeException) {
+          $this->messenger->addError($this->t('Account registration failed. The email address may already be in use or is invalid.'));
+          return FALSE;
+        }
+        catch (ExternalAuthRegisterException $e) {
+          $this->logger->error('Could not register an account for @email with @client: @message', [
+            '@email' => $email,
+            '@client' => $client->id(),
+            '@message' => $e->getMessage(),
+          ]);
+          return FALSE;
+        }
+        if ($needs_approval) {
+          $this->messenger->addMessage($this->t('Thank you for applying for an account. Your account is currently pending approval by the site administrator.'));
+        }
+        $context['is_new'] = TRUE;
       }
 
       // Store the newly created account.
-      $this->saveUserinfo($account, $context + ['is_new' => TRUE]);
+      $this->saveUserinfo($account, $context);
     }
 
     // Whether the user should not be logged in due to pending administrator
@@ -467,18 +558,22 @@ class OpenIDConnect {
           '%name' => $account->getAccountName(),
         ]));
       }
+      $this->authorizationAccountBlocked = TRUE;
       return FALSE;
     }
 
-    $this->externalAuth->userLoginFinalize($account, $context['sub'], 'openid_connect.' . $client->id());
+    $this->externalAuth->userLoginFinalize($account, (string) $context['sub'], 'openid_connect.' . $client->id());
+    // Record the client used for this login. The logout service uses it to
+    // find the provider session to end.
+    $this->session->saveClientName($client->id());
     if (isset($tokens['id_token'])) {
       $this->session->saveIdToken($tokens['id_token']);
     }
     if (isset($tokens['access_token'])) {
-      $this->session->saveAccessToken($tokens['access_token']);
+      $this->session->saveAccessToken((string) $tokens['access_token']);
     }
     if (isset($tokens['refresh_token'])) {
-      $this->session->saveRefreshToken($tokens['refresh_token']);
+      $this->session->saveRefreshToken((string) $tokens['refresh_token']);
     }
     if (isset($tokens['expire'])) {
       $this->session->saveExpireToken($tokens['expire']);
@@ -488,6 +583,18 @@ class OpenIDConnect {
       ->invokeAll('openid_connect_post_authorize', [$account, $context]);
 
     return TRUE;
+  }
+
+  /**
+   * Whether the last completeAuthorization() call failed on a blocked account.
+   *
+   * @return bool
+   *   TRUE if the most recent completeAuthorization() call returned FALSE
+   *   because the account is blocked (including new accounts pending
+   *   administrator approval), FALSE otherwise.
+   */
+  public function wasAuthorizationAccountBlocked(): bool {
+    return $this->authorizationAccountBlocked;
   }
 
   /**
@@ -508,11 +615,12 @@ class OpenIDConnect {
       throw new \RuntimeException('User not logged in');
     }
 
-    $context = $this->buildContext($client, $tokens);
+    $context = $this->buildContext(new TokenResponse($client, $tokens));
     if ($context === FALSE) {
       return FALSE;
     }
 
+    $context['is_new'] = FALSE;
     $account = $context['account'];
     if (($account instanceof UserInterface) && $account->id() !== $this->currentUser->id()) {
       $this->messenger->addError($this->t('Another user is already connected to this @provider account.', ['@provider' => $client->id()]));
@@ -523,7 +631,9 @@ class OpenIDConnect {
       /** @var \Drupal\user\UserInterface $account */
       $account = $this->userStorage->load($this->currentUser->id());
       if ($account) {
-        $this->externalAuth->linkExistingAccount($context['sub'], 'openid_connect.' . $client->id(), $account);
+        if (!$this->linkAccount($account, (string) $context['sub'], $client)) {
+          return FALSE;
+        }
       }
     }
 
@@ -540,6 +650,35 @@ class OpenIDConnect {
     }
 
     return FALSE;
+  }
+
+  /**
+   * Links an existing account to the subject identifier of a client.
+   *
+   * @param \Drupal\user\UserInterface $account
+   *   The account to link.
+   * @param string $sub
+   *   The subject identifier.
+   * @param \Drupal\openid_connect\OpenIDConnectClientEntityInterface $client
+   *   The client.
+   *
+   * @return bool
+   *   TRUE on success. FALSE if externalauth rejects the authmap entry. The
+   *   error is logged.
+   */
+  protected function linkAccount(UserInterface $account, string $sub, OpenIDConnectClientEntityInterface $client): bool {
+    try {
+      $this->externalAuth->linkExistingAccount($sub, 'openid_connect.' . $client->id(), $account);
+    }
+    catch (ExternalAuthRegisterException $e) {
+      $this->logger->error('Could not connect user @uid to @client: @message', [
+        '@uid' => $account->id(),
+        '@client' => $client->id(),
+        '@message' => $e->getMessage(),
+      ]);
+      return FALSE;
+    }
+    return TRUE;
   }
 
   /**
@@ -561,7 +700,7 @@ class OpenIDConnect {
       return TRUE;
     }
 
-    $connected_accounts = $this->authmap->getAll($account->id());
+    $connected_accounts = $this->authmap->getAll((int) $account->id());
 
     return empty($connected_accounts);
   }
@@ -583,6 +722,9 @@ class OpenIDConnect {
    *
    * @throws \RuntimeException
    *   When user validation fails (e.g., duplicate email address).
+   * @throws \Drupal\externalauth\Exception\ExternalAuthRegisterException
+   *   When externalauth rejects the authmap entry, for example an authname
+   *   over 128 characters.
    */
   public function createUser(string $sub, array $userinfo, string $client_name, int $status = 1): UserInterface {
     $account_data = [
@@ -641,8 +783,8 @@ class OpenIDConnect {
     $name = 'oidc_' . $client_name . '_' . md5($sub);
     $candidates = ['preferred_username', 'name'];
     foreach ($candidates as $candidate) {
-      if (!empty($userinfo[$candidate])) {
-        $name = trim($userinfo[$candidate]);
+      if (!empty($userinfo[$candidate]) && is_scalar($userinfo[$candidate])) {
+        $name = trim((string) $userinfo[$candidate]);
         break;
       }
     }
@@ -682,8 +824,10 @@ class OpenIDConnect {
    *   - tokens:         An array of tokens.
    *   - user_data:      An array of user and session data.
    *   - userinfo:       An array of user information.
-   *   - plugin_id:      The plugin identifier.
+   *   - plugin_id:      The ID of the client entity.
    *   - sub:            The remote user identifier.
+   *   - id_token_verified: Whether the id_token was verified.
+   *   - id_token_policy:   The client's id_token verification policy.
    *
    * @return bool
    *   Whether the user info was successfully saved.
@@ -814,7 +958,7 @@ class OpenIDConnect {
       $account->save();
       return TRUE;
     }
-    catch (EntityStorageException $e) {
+    catch (EntityStorageException) {
       return FALSE;
     }
   }
@@ -849,13 +993,19 @@ class OpenIDConnect {
   /**
    * Parse JWT token.
    *
+   * WARNING: this only base64-decodes the payload. It does NOT verify the
+   * token's signature or any of its claims, so its result must never be used
+   * to make a trust decision. Use validateIdToken() for that. This method
+   * remains legitimate for opaque or unverifiable tokens (e.g. the
+   * access_token) and as the unverified fallback of non-strict policies.
+   *
    * @param string $token
    *   The encoded ID token containing the user data.
    *
    * @return array|string
    *   The parsed JWT token or the original string.
    */
-  protected function parseToken(string $token) {
+  protected function parseToken(string $token): array|string {
     $parts = explode('.', $token, 3);
     if (count($parts) === 3) {
       $decoded = Json::decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])));

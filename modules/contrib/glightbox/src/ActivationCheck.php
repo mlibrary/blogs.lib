@@ -25,7 +25,7 @@ class ActivationCheck implements ActivationCheckInterface {
   protected $request;
 
   /**
-   * Create an instace of ActivationCheck.
+   * Create an instance of ActivationCheck.
    */
   public function __construct(ConfigFactoryInterface $config, RequestStack $request) {
     $this->settings = $config->get('glightbox.settings');
@@ -36,7 +36,17 @@ class ActivationCheck implements ActivationCheckInterface {
    * {@inheritdoc}
    */
   public function isActive() {
-    return $this->request->get('glightbox') !== 'no';
+    foreach ([
+      $this->request->attributes,
+      $this->request->query,
+      $this->request->request,
+    ] as $parameters) {
+      if ($parameters->has('glightbox')) {
+        return $parameters->all()['glightbox'] !== 'no';
+      }
+    }
+
+    return TRUE;
   }
 
 }

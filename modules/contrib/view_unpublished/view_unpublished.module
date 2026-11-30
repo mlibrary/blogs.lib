@@ -82,8 +82,10 @@ function view_unpublished_node_access_records(NodeInterface $node): array {
  *
  * The "view_unpublished_published_content" grant only replaces the default
  * "all" grant, which core drops as soon as a node has any grant record. If
- * another module provides grant records for the node, it controls the access
- * to published translations, so the grant must not open them to everyone.
+ * another module provides view grant records for the node, it controls the
+ * access to published translations, so the grant must not open them to
+ * everyone. Records without a view grant, for example of modules that control
+ * the update access only, keep the grant.
  */
 function view_unpublished_node_access_records_alter(array &$grants, NodeInterface $node): void {
   $own_realms = [
@@ -93,7 +95,7 @@ function view_unpublished_node_access_records_alter(array &$grants, NodeInterfac
     "view_unpublished_{$node->getType()}_content",
   ];
   foreach ($grants as $grant) {
-    if (!is_array($grant) || !in_array($grant['realm'] ?? NULL, $own_realms, TRUE)) {
+    if (!is_array($grant) || (!in_array($grant['realm'] ?? NULL, $own_realms, TRUE) && !empty($grant['grant_view']))) {
       $grants = array_values(array_filter(
         $grants,
         static fn (mixed $grant): bool => !is_array($grant) || ($grant['realm'] ?? NULL) !== 'view_unpublished_published_content',

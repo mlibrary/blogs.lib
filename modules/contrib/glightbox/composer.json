@@ -10,7 +10,7 @@
   "license": "GPL-2.0-or-later",
   "minimum-stability": "dev",
   "require": {
-      "drupal/core": "^8.8 || ^9 || ^10 || ^11",
+      "drupal/core": "^8.8 || ^9 || ^10 || ^11 || ^12",
       "levmyshkin/dom_purify": "^3.2",
       "levmyshkin/glightbox": "^3.2",
       "levmyshkin/plyr": "^3.7"

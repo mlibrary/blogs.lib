@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Plugin;
 
 use Drupal\Component\Plugin\Exception\PluginException;
@@ -14,9 +16,9 @@ class OpenIDConnectClientCollection extends DefaultSingleLazyPluginCollection {
   /**
    * The OpenID Connect client ID this plugin collection belongs to.
    *
-   * @var \Drupal\openid_connect\OpenIDConnectClientEntityInterface
+   * @var string|null
    */
-  protected $clientId;
+  protected string|null $clientId;
 
   /**
    * Constructs a new OpenIDConnectClientCollection.
@@ -40,7 +42,7 @@ class OpenIDConnectClientCollection extends DefaultSingleLazyPluginCollection {
   /**
    * {@inheritdoc}
    */
-  protected function initializePlugin($instance_id) {
+  protected function initializePlugin($instance_id): void {
     if (!$instance_id) {
       throw new PluginException(sprintf("The OpenID Connect client %s did not specify a plugin.", $this->clientId));
     }

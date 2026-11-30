@@ -11,14 +11,15 @@ use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\node\NodeAccessRebuild;
 
 /**
- * Flag node access for rebuild if other modules provide grant records.
+ * No-op: Flag node access for rebuild if other modules provide grant records.
  */
 function view_unpublished_post_update_published_grant_other_modules(): void {
-  $module_handler = \Drupal::moduleHandler();
-  $other_modules = array_diff(array_keys($module_handler->getModuleList()), ['view_unpublished']);
-  if (!$module_handler->hasImplementations('node_access_records', $other_modules)) {
-    return;
-  }
+}
+
+/**
+ * Flag node access for rebuild.
+ */
+function view_unpublished_post_update_rebuild_node_access(): void {
   DeprecationHelper::backwardsCompatibleCall(
     currentVersion: \Drupal::VERSION,
     deprecatedVersion: '11.4.0',

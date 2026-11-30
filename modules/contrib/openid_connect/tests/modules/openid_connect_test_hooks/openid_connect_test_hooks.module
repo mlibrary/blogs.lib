@@ -21,11 +21,23 @@
  * // $data['client_id'] — the value of $context['client'] passed to the hook.
  * // $data['loaded_entity_id'] — the entity ID if the client loaded successfully, NULL otherwise.
  * @endcode
+ *
+ * To simulate a provider login, store an ID token string under
+ * `openid_connect_test_hooks.seed_id_token` before logging in. The next login
+ * saves it to the OpenID Connect session.
+ *
+ * When `openid_connect_test_hooks.id_token_context` is TRUE, every hook that
+ * receives the authorization context records its "id_token_verified" and
+ * "id_token_policy" values, keyed by hook name, in the state key
+ * `openid_connect_test_hooks.id_token_context.data`.
  */
 
 declare(strict_types=1);
 
+use Drupal\externalauth\Exception\ExternalAuthRegisterException;
 use Drupal\openid_connect\Entity\OpenIDConnectClientEntity;
+use Drupal\user\Entity\User;
+use Drupal\user\UserInterface;
 
 /**
  * Implements hook_openid_connect_user_properties_ignore_alter().
@@ -33,9 +45,24 @@ use Drupal\openid_connect\Entity\OpenIDConnectClientEntity;
  * When the state key `openid_connect_test_hooks.unignore_mail` is TRUE,
  * removes 'mail' from the ignored-properties list so that saveUserinfo() will
  * attempt to update the user's email address.
+ *
+ * When the state key `openid_connect_test_hooks.documented_properties_ignore`
+ * is TRUE, records the list the hook receives in
+ * `openid_connect_test_hooks.documented_properties_ignore.received` and runs
+ * the example implementation from openid_connect.api.php, so tests exercise
+ * the documented code itself.
  */
 function openid_connect_test_hooks_openid_connect_user_properties_ignore_alter(array &$properties_ignore, array $context): void {
-  if (!\Drupal::state()->get('openid_connect_test_hooks.unignore_mail', FALSE)) {
+  _openid_connect_test_hooks_record_id_token_context('user_properties_ignore_alter', $context);
+  $state = \Drupal::state();
+  if ($state->get('openid_connect_test_hooks.documented_properties_ignore', FALSE)) {
+    $state->set('openid_connect_test_hooks.documented_properties_ignore.received', $properties_ignore);
+    require_once \Drupal::service('extension.list.module')->getPath('openid_connect') . '/openid_connect.api.php';
+    // PHPStan does not load openid_connect.api.php, which is required above.
+    // @phpstan-ignore function.notFound
+    hook_openid_connect_user_properties_ignore_alter($properties_ignore, $context);
+  }
+  if (!$state->get('openid_connect_test_hooks.unignore_mail', FALSE)) {
     return;
   }
   $properties_ignore = array_diff($properties_ignore, ['mail']);
@@ -48,15 +75,23 @@ function openid_connect_test_hooks_openid_connect_user_properties_ignore_alter(a
  * captures the $userinfo value it receives into state so tests can assert that
  * it is always an array, even when the provider returns no data.
  *
+ * When the state key `openid_connect_test_hooks.userinfo_alter.sub` is set,
+ * replaces the userinfo "sub" with its value.
+ *
  * The strict `array &$userinfo` declaration is intentional: if NULL is ever
  * passed by the caller, PHP throws a TypeError. This validates
  * https://www.drupal.org/project/openid_connect/issues/3243493
  */
 function openid_connect_test_hooks_openid_connect_userinfo_alter(array &$userinfo, array $context): void {
+  _openid_connect_test_hooks_record_id_token_context('userinfo_alter', $context);
   if (!\Drupal::state()->get('openid_connect_test_hooks.userinfo_alter', FALSE)) {
     return;
   }
   \Drupal::state()->set('openid_connect_test_hooks.userinfo_alter.data', $userinfo);
+  $sub = \Drupal::state()->get('openid_connect_test_hooks.userinfo_alter.sub');
+  if ($sub !== NULL) {
+    $userinfo['sub'] = $sub;
+  }
 }
 
 /**
@@ -77,4 +112,150 @@ function openid_connect_test_hooks_openid_connect_redirect_logout_alter(array &$
     'client_id' => $context['client'],
     'loaded_entity_id' => $client?->id(),
   ]);
+}
+
+/**
+ * Implements hook_openid_connect_post_authorize().
+ *
+ * When the state key `openid_connect_test_hooks.post_authorize` is TRUE,
+ * appends the account ID and the $context['is_new'] value it receives to the
+ * list in state so tests can assert on each invocation.
+ */
+function openid_connect_test_hooks_openid_connect_post_authorize(UserInterface $account, array $context): void {
+  _openid_connect_test_hooks_record_id_token_context('post_authorize', $context);
+  $state = \Drupal::state();
+  if (!$state->get('openid_connect_test_hooks.post_authorize', FALSE)) {
+    return;
+  }
+  $data = $state->get('openid_connect_test_hooks.post_authorize.data', []);
+  $data[] = [
+    'uid' => (int) $account->id(),
+    'is_new' => $context['is_new'] ?? NULL,
+  ];
+  $state->set('openid_connect_test_hooks.post_authorize.data', $data);
+
+  if ($state->get('openid_connect_test_hooks.post_authorize_link', FALSE)) {
+    _openid_connect_test_hooks_link_account($account, $context);
+  }
+}
+
+/**
+ * Links an account to the remote "sub", as documented for sites.
+ *
+ * This is the example of hook_openid_connect_post_authorize() in
+ * openid_connect.api.php. Keep both in sync.
+ *
+ * @param \Drupal\user\UserInterface $account
+ *   The authorized account.
+ * @param array $context
+ *   The context passed to hook_openid_connect_post_authorize().
+ */
+function _openid_connect_test_hooks_link_account(UserInterface $account, array $context): void {
+  if ($account->isBlocked()
+    || (empty($context['id_token_verified']) && isset($context['id_token_policy']))) {
+    return;
+  }
+
+  $provider = 'openid_connect.' . $context['plugin_id'];
+  $sub = (string) $context['sub'];
+  /** @var \Drupal\externalauth\AuthmapInterface $authmap */
+  $authmap = \Drupal::service('externalauth.authmap');
+
+  if ($authmap->getUid($sub, $provider) !== FALSE
+    || $authmap->get((int) $account->id(), $provider) !== FALSE) {
+    return;
+  }
+
+  try {
+    \Drupal::service('externalauth.externalauth')
+      ->linkExistingAccount($sub, $provider, $account);
+  }
+  catch (ExternalAuthRegisterException $e) {
+    \Drupal::logger('openid_connect_test_hooks')->error('Could not link user @uid: @message', [
+      '@uid' => $account->id(),
+      '@message' => $e->getMessage(),
+    ]);
+  }
+}
+
+/**
+ * Implements hook_user_login().
+ *
+ * When the state key `openid_connect_test_hooks.seed_id_token` holds a string,
+ * saves it as the session ID token. When the state key
+ * `openid_connect_test_hooks.seed_client_name` holds a string, saves it as the
+ * session client name. This simulates a login through a provider for tests
+ * that log in with a password.
+ */
+function openid_connect_test_hooks_user_login(UserInterface $account): void {
+  $state = \Drupal::state();
+  $session = \Drupal::service('openid_connect.session');
+  $id_token = $state->get('openid_connect_test_hooks.seed_id_token');
+  if (is_string($id_token) && $id_token !== '') {
+    $session->saveIdToken($id_token);
+  }
+  $client_name = $state->get('openid_connect_test_hooks.seed_client_name');
+  if (is_string($client_name) && $client_name !== '') {
+    $session->saveClientName($client_name);
+  }
+}
+
+/**
+ * Implements hook_openid_connect_pre_authorize().
+ *
+ * When the state key `openid_connect_test_hooks.deny_unverified` is TRUE,
+ * denies logins whose id_token was not verified, as documented in
+ * hook_openid_connect_pre_authorize().
+ *
+ * When the state key `openid_connect_test_hooks.pre_authorize_uid` holds a user
+ * ID, returns that account so the login uses it instead of the account mapped
+ * to the "sub", as documented in hook_openid_connect_pre_authorize().
+ */
+function openid_connect_test_hooks_openid_connect_pre_authorize($account, array $context): bool|UserInterface {
+  _openid_connect_test_hooks_record_id_token_context('pre_authorize', $context);
+  $state = \Drupal::state();
+  if ($state->get('openid_connect_test_hooks.deny_unverified', FALSE)) {
+    return !empty($context['id_token_verified']) || !isset($context['id_token_policy']);
+  }
+  $uid = $state->get('openid_connect_test_hooks.pre_authorize_uid');
+  if ($uid !== NULL) {
+    return User::load($uid) ?? FALSE;
+  }
+  return TRUE;
+}
+
+/**
+ * Implements hook_openid_connect_userinfo_claim_alter().
+ */
+function openid_connect_test_hooks_openid_connect_userinfo_claim_alter(&$claim_value, array $context): void {
+  _openid_connect_test_hooks_record_id_token_context('userinfo_claim_alter', $context);
+}
+
+/**
+ * Implements hook_openid_connect_userinfo_save().
+ */
+function openid_connect_test_hooks_openid_connect_userinfo_save(UserInterface $account, array $context): void {
+  _openid_connect_test_hooks_record_id_token_context('userinfo_save', $context);
+}
+
+/**
+ * Records the id_token verification keys of a hook context in state.
+ *
+ * @param string $hook
+ *   The hook name, without the "openid_connect_" prefix.
+ * @param array $context
+ *   The context passed to the hook.
+ */
+function _openid_connect_test_hooks_record_id_token_context(string $hook, array $context): void {
+  $state = \Drupal::state();
+  if (!$state->get('openid_connect_test_hooks.id_token_context', FALSE)) {
+    return;
+  }
+  $data = $state->get('openid_connect_test_hooks.id_token_context.data', []);
+  $data[$hook] = [
+    'keys_present' => array_key_exists('id_token_verified', $context) && array_key_exists('id_token_policy', $context),
+    'id_token_verified' => $context['id_token_verified'] ?? NULL,
+    'id_token_policy' => $context['id_token_policy'] ?? NULL,
+  ];
+  $state->set('openid_connect_test_hooks.id_token_context.data', $data);
 }

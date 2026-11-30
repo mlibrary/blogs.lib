@@ -9,10 +9,14 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Routing\RedirectDestinationInterface;
+use Drupal\Core\Routing\RequestContext;
 use Drupal\Core\Routing\UrlGeneratorInterface;
 use Drupal\openid_connect\OpenIDConnectSession;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
@@ -38,38 +42,43 @@ class OpenIdConnectSessionTest extends UnitTestCase {
 
   /**
    * A mock of the config.factory service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $configFactory;
+  protected ConfigFactoryInterface&MockObject $configFactory;
 
   /**
    * A mock of the redirect.destination service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $redirectDestination;
+  protected RedirectDestinationInterface&MockObject $redirectDestination;
 
   /**
    * A mock of the session service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $session;
+  protected SessionInterface&MockObject $session;
 
   /**
    * A mock of the language manager service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $languageManager;
+  protected LanguageManagerInterface&MockObject $languageManager;
 
   /**
    * Mock the url generator service.
-   *
-   * @var \PHPUnit\Framework\MockObject\MockObject
    */
-  protected $urlGenerator;
+  protected UrlGeneratorInterface&MockObject $urlGenerator;
+
+  /**
+   * Mock the logger.factory service.
+   */
+  protected LoggerChannelFactoryInterface&MockObject $loggerFactory;
+
+  /**
+   * Mock logger channel returned by the logger factory.
+   */
+  protected LoggerInterface&MockObject $logger;
+
+  /**
+   * Mock the router.request_context service.
+   */
+  protected RequestContext&MockObject $requestContext;
 
   /**
    * {@inheritdoc}
@@ -86,6 +95,13 @@ class OpenIdConnectSessionTest extends UnitTestCase {
     // Mock the 'language_manager' service.
     $this->languageManager = $this->createMock(LanguageManagerInterface::class);
 
+    $this->loggerFactory = $this->createMock(LoggerChannelFactoryInterface::class);
+    $this->logger = $this->createMock(LoggerInterface::class);
+    $this->loggerFactory->expects($this->once())
+      ->method('get')
+      ->with('openid_connect')
+      ->willReturn($this->logger);
+    $this->requestContext = $this->createMock(RequestContext::class);
     // Mock the url generator service.
     $this->urlGenerator = $this->createMock(UrlGeneratorInterface::class);
 
@@ -127,13 +143,22 @@ class OpenIdConnectSessionTest extends UnitTestCase {
       ->willReturn($language);
 
     // Create a new OpenIDConnectSession class.
-    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager);
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext
+    );
 
     // Call the saveDestination() method.
     $session->saveDestination();
 
     // Call the retrieveDestination method.
-    $destination = $session->retrieveDestination();
+    $reflection = new \ReflectionClass($session);
+    $method = $reflection->getMethod('retrieveDestination');
+    $destination = $method->invoke($session);
 
     // Assert the destination matches our expectation.
     $this->assertEquals($destination,
@@ -181,13 +206,22 @@ class OpenIdConnectSessionTest extends UnitTestCase {
       ->willReturn($language);
 
     // Create a class to test with.
-    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager);
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext,
+    );
 
     // Call the saveDestination method.
     $session->saveDestination();
 
     // Call the retrieveDestination method.
-    $destination = $session->retrieveDestination();
+    $reflection = new \ReflectionClass($session);
+    $method = $reflection->getMethod('retrieveDestination');
+    $destination = $method->invoke($session);
 
     // Assert the destination matches our expectations.
     $this->assertEquals($destination,
@@ -216,7 +250,14 @@ class OpenIdConnectSessionTest extends UnitTestCase {
         ->with('openid_connect_refresh');
     }
 
-    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager);
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext,
+    );
 
     $this->assertEquals($token, $session->retrieveRefreshToken($clear));
   }
@@ -242,9 +283,46 @@ class OpenIdConnectSessionTest extends UnitTestCase {
         ->with('openid_connect_expire');
     }
 
-    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager);
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext,
+    );
 
     $this->assertEquals($token, $session->retrieveExpireToken($clear));
+  }
+
+  /**
+   * Test the retrieveClientName method.
+   *
+   * @param bool $clear
+   *   Whether to clear the client name.
+   *
+   * @dataProvider dataProviderForRetrievalMethods
+   */
+  public function testRetrieveClientName(bool $clear = TRUE): void {
+    $client_name = $this->randomString();
+    $this->session->expects($this->once())
+      ->method('get')
+      ->with('openid_connect_client_name')
+      ->willReturn($client_name);
+
+    if ($clear) {
+      $this->session->expects($this->once())
+        ->method('remove')
+        ->with('openid_connect_client_name');
+    }
+    else {
+      $this->session->expects($this->never())
+        ->method('remove');
+    }
+
+    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager, $this->loggerFactory, $this->requestContext);
+
+    $this->assertEquals($client_name, $session->retrieveClientName($clear));
   }
 
   /**
@@ -269,7 +347,14 @@ class OpenIdConnectSessionTest extends UnitTestCase {
       ->method('set')
       ->with('openid_connect_refresh', $token);
 
-    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager);
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext,
+    );
 
     $session->saveRefreshToken($token);
   }
@@ -283,9 +368,82 @@ class OpenIdConnectSessionTest extends UnitTestCase {
       ->method('set')
       ->with('openid_connect_expire', $token);
 
-    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager);
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext,
+    );
 
     $session->saveExpireToken($token);
+  }
+
+  /**
+   * Test the saveClientName method.
+   */
+  public function testSaveClientName(): void {
+    $client_name = $this->randomString();
+    $this->session->expects($this->once())
+      ->method('set')
+      ->with('openid_connect_client_name', $client_name);
+
+    $session = new OpenIDConnectSession($this->configFactory, $this->redirectDestination, $this->session, $this->languageManager, $this->loggerFactory, $this->requestContext);
+
+    $session->saveClientName($client_name);
+  }
+
+  /**
+   * Test the retrieveNonce method.
+   *
+   * @param bool $clear
+   *   Whether to clear the nonce.
+   *
+   * @dataProvider dataProviderForRetrievalMethods
+   */
+  public function testRetrieveNonce(bool $clear = TRUE): void {
+    $nonce = $this->randomString();
+    $this->session->expects($this->once())
+      ->method('get')
+      ->with('openid_connect_nonce')
+      ->willReturn($nonce);
+
+    $this->session->expects($clear ? $this->once() : $this->never())
+      ->method('remove')
+      ->with('openid_connect_nonce');
+
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext,
+    );
+
+    $this->assertEquals($nonce, $session->retrieveNonce($clear));
+  }
+
+  /**
+   * Test the saveNonce method.
+   */
+  public function testSaveNonce(): void {
+    $nonce = $this->randomString();
+    $this->session->expects($this->once())
+      ->method('set')
+      ->with('openid_connect_nonce', $nonce);
+
+    $session = new OpenIDConnectSession(
+      $this->configFactory,
+      $this->redirectDestination,
+      $this->session,
+      $this->languageManager,
+      $this->loggerFactory,
+      $this->requestContext,
+    );
+
+    $session->saveNonce($nonce);
   }
 
 }

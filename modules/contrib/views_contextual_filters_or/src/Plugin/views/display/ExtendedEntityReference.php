@@ -13,7 +13,7 @@ use Drupal\views\Plugin\views\display\EntityReference;
 class ExtendedEntityReference extends EntityReference {
 
   /**
-   * Overrides \Drupal\views\Plugin\views\display\DisplayPluginBase::optionsSummary().
+   * Overrides DisplayPluginBase::optionsSummary().
    */
   public function optionsSummary(&$categories, &$options) {
     DisplayPluginBase::optionsSummary($categories, $options);

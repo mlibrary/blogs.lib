@@ -43,6 +43,9 @@ class AutoLoginTest extends OpenIdConnectTestBase {
         'id' => self::OIDC_ID,
         'settings[client_id]' => $this->randomString(8),
         'settings[client_secret]' => $this->randomString(8),
+        // Required by the strict id_token verification default.
+        'settings[issuer]' => 'https://idp.example.com',
+        'settings[jwks_uri]' => 'https://idp.example.com/oauth2/certs',
       ],
       'Create OpenID Connect client'
     );
@@ -130,6 +133,56 @@ class AutoLoginTest extends OpenIdConnectTestBase {
     $this->drupalGet('/user/login');
     $this->assertSession()
       ->addressEquals('https://example.com/oauth2/authorize');
+  }
+
+  /**
+   * Tests that auto-login is skipped without exactly one enabled client.
+   *
+   * The subscriber runs on every request. With zero or two enabled clients,
+   * getClient() returns no client, and the login page must render normally.
+   *
+   * @dataProvider dataProviderForNoSingleEnabledClient
+   */
+  public function testNoAutoRedirectWithoutSingleEnabledClient(bool $disableExisting, bool $addSecond): void {
+    $storage = \Drupal::entityTypeManager()->getStorage('openid_connect_client');
+    if ($disableExisting) {
+      $storage->load(self::OIDC_ID)->disable()->save();
+    }
+    if ($addSecond) {
+      $storage->create([
+        'id' => 'second_client',
+        'label' => 'Second OIDC Client',
+        'plugin' => 'generic',
+        'status' => TRUE,
+        'settings' => [
+          'client_id' => $this->randomString(8),
+          'client_secret' => $this->randomString(8),
+        ],
+      ])->save();
+    }
+
+    $this->toggleAutoStart(TRUE);
+    // Ensure we are the anonymous user.
+    $this->drupalLogout();
+
+    $this->drupalGet('/user/login');
+    $this->assertSession()->statusCodeEquals(200);
+    $this->assertSession()->addressEquals('/user/login');
+    $this->drupalGet('<front>');
+    $this->assertSession()->statusCodeEquals(200);
+  }
+
+  /**
+   * Data provider for testNoAutoRedirectWithoutSingleEnabledClient().
+   *
+   * @return array<string, array{bool, bool}>
+   *   Whether to disable the existing client, and whether to add a second one.
+   */
+  public static function dataProviderForNoSingleEnabledClient(): array {
+    return [
+      'no enabled client' => [TRUE, FALSE],
+      'two enabled clients' => [FALSE, TRUE],
+    ];
   }
 
   /**

@@ -6,6 +6,7 @@ use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
+use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
@@ -15,6 +16,8 @@ use Symfony\Component\Filesystem\Path;
  * Drush commands for the PhotoSwipe module.
  */
 class PhotoswipeCommands extends DrushCommands {
+
+  use AutowireTrait;
 
   /**
    * The PhotoSwipe archive URL.

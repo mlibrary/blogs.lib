@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Plugin\OpenIDConnectClient;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\openid_connect\Attribute\OpenIDConnectClient;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientBase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -11,12 +15,11 @@ use Symfony\Component\HttpFoundation\Response;
  * GitHub OpenID Connect client.
  *
  * Implements OpenID Connect Client plugin for GitHub.
- *
- * @OpenIDConnectClient(
- *   id = "github",
- *   label = @Translation("GitHub")
- * )
  */
+#[OpenIDConnectClient(
+  id: 'github',
+  label: new TranslatableMarkup('GitHub'),
+)]
 class OpenIDConnectGithubClient extends OpenIDConnectClientBase {
 
   /**
@@ -24,9 +27,9 @@ class OpenIDConnectGithubClient extends OpenIDConnectClientBase {
    *
    * See https://developer.github.com/v3/users .
    *
-   * @var array
+   * @var string[]
    */
-  protected $userInfoMapping = [
+  protected array $userInfoMapping = [
     'name' => 'name',
     'sub' => 'id',
     'email' => 'email',
@@ -35,6 +38,14 @@ class OpenIDConnectGithubClient extends OpenIDConnectClientBase {
     'profile' => 'html_url',
     'website' => 'blog',
   ];
+
+  /**
+   * {@inheritdoc}
+   */
+  public function supportsIdTokenValidation(): bool {
+    // OAuth 2.0 client: no signed id_token to verify.
+    return FALSE;
+  }
 
   /**
    * {@inheritdoc}
@@ -99,7 +110,7 @@ class OpenIDConnectGithubClient extends OpenIDConnectClientBase {
       }
 
       // Convert the updated_at date to a timestamp.
-      if (!empty($response_data['updated_at'])) {
+      if (!empty($response_data['updated_at']) && is_string($response_data['updated_at'])) {
         $claims['updated_at'] = strtotime($response_data['updated_at']);
       }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
@@ -21,7 +23,7 @@ class OpenidConnectServiceProvider extends ServiceProviderBase {
   /**
    * {@inheritdoc}
    */
-  public function alter(ContainerBuilder $container) {
+  public function alter(ContainerBuilder $container): void {
     // The externalauth services were introduced as a new dependency in version
     // 2.0alpha3, so a site upgrading straight from 1.x still has openid_connect
     // enabled while externalauth is not installed. The container has to compile

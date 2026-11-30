@@ -1,11 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\openid_connect\Entity;
 
 use Drupal\Core\Config\Entity\ConfigEntityBase;
+use Drupal\Core\Entity\Attribute\ConfigEntityType;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\externalauth\AuthmapInterface;
+use Drupal\openid_connect\Controller\OpenIDConnectClientListBuilder;
+use Drupal\openid_connect\Form\OpenIDConnectClientAddForm;
+use Drupal\openid_connect\Form\OpenIDConnectClientDeleteForm;
+use Drupal\openid_connect\Form\OpenIDConnectClientEditForm;
 use Drupal\openid_connect\OpenIDConnectClientEntityInterface;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientCollection;
 use Drupal\openid_connect\Plugin\OpenIDConnectClientInterface;
+use Drupal\openid_connect\Plugin\OpenIDConnectClientManager;
 
 /**
  * Defines the OpenID Connect client entity.
@@ -42,57 +52,93 @@ use Drupal\openid_connect\Plugin\OpenIDConnectClientInterface;
  *     "settings",
  *   }
  * )
+ *
+ * The annotation is kept for Drupal 10, which discovers entity types by
+ * annotation only. Drupal 11.1 and later use the attribute and ignore the
+ * annotation.
+ *
+ * @todo Remove the annotation once the minimum core version is 11.1.
  */
+#[ConfigEntityType(
+  id: 'openid_connect_client',
+  label: new TranslatableMarkup('OpenID Connect client'),
+  config_prefix: 'client',
+  entity_keys: [
+    'id' => 'id',
+    'label' => 'label',
+    'status' => 'status',
+  ],
+  handlers: [
+    'list_builder' => OpenIDConnectClientListBuilder::class,
+    'form' => [
+      'add' => OpenIDConnectClientAddForm::class,
+      'edit' => OpenIDConnectClientEditForm::class,
+      'delete' => OpenIDConnectClientDeleteForm::class,
+    ],
+  ],
+  links: [
+    'edit-form' => '/admin/config/people/openid-connect/{openid_connect_client}/edit',
+    'delete-form' => '/admin/config/people/openid-connect/{openid_connect_client}/delete',
+    'enable' => '/admin/config/people/openid-connect/{openid_connect_client}/enable',
+    'disable' => '/admin/config/people/openid-connect/{openid_connect_client}/disable',
+    'collection' => '/admin/config/people/openid-connect',
+  ],
+  admin_permission: 'administer openid connect clients',
+  config_export: [
+    'id',
+    'label',
+    'plugin',
+    'settings',
+  ],
+)]
 class OpenIDConnectClientEntity extends ConfigEntityBase implements OpenIDConnectClientEntityInterface {
 
   /**
    * The OpenID Connect client ID.
-   *
-   * @var string
    */
-  public $id;
+  public ?string $id;
 
   /**
    * The OpenID Connect client label.
    *
    * @var string
    */
-  public $label;
+  public string $label;
 
   /**
    * The plugin instance ID.
    *
    * @var string
    */
-  protected $plugin;
+  protected string $plugin;
 
   /**
    * The plugin instance settings.
    *
    * @var array
    */
-  protected $settings = [];
+  protected array $settings = [];
 
   /**
    * The OpenID Connect plugin manager.
    *
    * @var \Drupal\openid_connect\Plugin\OpenIDConnectClientManager
    */
-  protected $pluginManager;
+  protected OpenIDConnectClientManager $pluginManager;
 
   /**
    * The external authmap service.
    *
    * @var \Drupal\externalauth\AuthmapInterface
    */
-  protected $authmap;
+  protected AuthmapInterface $authmap;
 
   /**
    * The plugin collection that holds the openid_connect_client for this entity.
    *
    * @var \Drupal\openid_connect\Plugin\OpenIDConnectClientCollection
    */
-  protected $pluginCollection;
+  protected ?OpenIDConnectClientCollection $pluginCollection = NULL;
 
   /**
    * {@inheritdoc}
@@ -145,7 +191,7 @@ class OpenIDConnectClientEntity extends ConfigEntityBase implements OpenIDConnec
   /**
    * {@inheritdoc}
    */
-  public function delete() {
+  public function delete(): void {
     // Delete all entries in the authmap for this client.
     $this->authmap->deleteProvider('open_connect.' . $this->id());
 
