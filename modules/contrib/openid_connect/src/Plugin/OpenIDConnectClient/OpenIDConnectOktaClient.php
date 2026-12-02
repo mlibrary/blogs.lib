@@ -58,12 +58,44 @@ class OpenIDConnectOktaClient extends OpenIDConnectClientBase {
   public function getEndpoints(): array {
     // From https://developer.okta.com/docs/reference/api/oidc and
     // https://${yourOktaDomain}/.well-known/openid-configuration
+    $base_url = 'https://' . $this->getOktaDomain($this->configuration) . '/oauth2/v1';
     return [
-      'authorization' => 'https://' . $this->configuration['okta_domain'] . '/oauth2/v1/authorize',
-      'token' => 'https://' . $this->configuration['okta_domain'] . '/oauth2/v1/token',
-      'userinfo' => 'https://' . $this->configuration['okta_domain'] . '/oauth2/v1/userinfo',
-      'end_session' => 'https://' . $this->configuration['okta_domain'] . '/oauth2/v1/logout',
+      'authorization' => $base_url . '/authorize',
+      'token' => $base_url . '/token',
+      'userinfo' => $base_url . '/userinfo',
+      'end_session' => $base_url . '/logout',
     ];
+  }
+
+  /**
+   * Returns the Okta domain without whitespace or a trailing slash.
+   *
+   * @param array $configuration
+   *   The client configuration, or the submitted values of the client form.
+   *
+   * @return string
+   *   The Okta domain, or an empty string when none is set.
+   */
+  protected function getOktaDomain(array $configuration): string {
+    return rtrim(trim((string) ($configuration['okta_domain'] ?? '')), '/');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getDefaultIssuer(array $configuration): ?string {
+    // The issuer of the Okta org authorization server, whose /oauth2/v1
+    // endpoints getEndpoints() uses.
+    $domain = $this->getOktaDomain($configuration);
+    return $domain !== '' ? 'https://' . $domain : NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getDefaultJwksUri(array $configuration): ?string {
+    $issuer = $this->getDefaultIssuer($configuration);
+    return $issuer !== NULL ? $issuer . '/oauth2/v1/keys' : NULL;
   }
 
   /**

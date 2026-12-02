@@ -160,7 +160,8 @@ class OpenIDConnectGenericClient extends OpenIDConnectClientBase {
       $updates = [
         'authorization_endpoint' => $endpoints['authorization_endpoint'],
         'token_endpoint' => $endpoints['token_endpoint'],
-        'userinfo_endpoint' => $endpoints['userinfo_endpoint'],
+        // The userinfo_endpoint is optional in the provider metadata.
+        'userinfo_endpoint' => $endpoints['userinfo_endpoint'] ?? '',
       ];
       // Persist the id_token verification settings: the submitted (or seeded,
       // see validateConfigurationForm()) value wins, the provider metadata
@@ -202,8 +203,8 @@ class OpenIDConnectGenericClient extends OpenIDConnectClientBase {
    *
    * @return array|false
    *   Array with discovered endpoints; FALSE on failure to fetch data or the
-   *   JSON response not containing the three *required* endpoints
-   *   (authorization, token, userinfo).
+   *   JSON response not containing the required authorization and token
+   *   endpoints. The userinfo endpoint is optional in the provider metadata.
    */
   protected function autoDiscoverEndpoints(string $issuer_url = ''): array|false {
     static $results = [];
@@ -215,7 +216,7 @@ class OpenIDConnectGenericClient extends OpenIDConnectClientBase {
     $results[$issuer_url] ??= $this->autoDiscover->fetch($issuer_url);
 
     $result = $results[$issuer_url];
-    if ($result && isset($result['authorization_endpoint']) && isset($result['token_endpoint']) && isset($result['userinfo_endpoint'])) {
+    if ($result && isset($result['authorization_endpoint']) && isset($result['token_endpoint'])) {
       return $result;
     }
     return FALSE;

@@ -221,7 +221,7 @@ abstract class OpenIDConnectClientBase extends PluginBase implements OpenIDConne
    */
   public function getIssuer(): ?string {
     $issuer = trim((string) ($this->configuration['issuer'] ?? ''));
-    return $issuer !== '' ? $issuer : NULL;
+    return $issuer !== '' ? $issuer : $this->getDefaultIssuer($this->configuration);
   }
 
   /**
@@ -229,7 +229,39 @@ abstract class OpenIDConnectClientBase extends PluginBase implements OpenIDConne
    */
   public function getJwksUri(): ?string {
     $jwks_uri = trim((string) ($this->configuration['jwks_uri'] ?? ''));
-    return $jwks_uri !== '' ? $jwks_uri : NULL;
+    return $jwks_uri !== '' ? $jwks_uri : $this->getDefaultJwksUri($this->configuration);
+  }
+
+  /**
+   * Returns the issuer the provider publishes, used when none is entered.
+   *
+   * Override this in clients for providers with a fixed issuer. The value is
+   * not stored, so a change here also applies to existing clients.
+   *
+   * @param array $configuration
+   *   The client configuration, or the submitted values of the client form.
+   *
+   * @return string|null
+   *   The provider's issuer, or NULL when it is not known.
+   */
+  protected function getDefaultIssuer(array $configuration): ?string {
+    return NULL;
+  }
+
+  /**
+   * Returns the JWKS URI the provider publishes, used when none is entered.
+   *
+   * Override this in clients for providers with a fixed JWKS URI. The value
+   * is not stored, so a change here also applies to existing clients.
+   *
+   * @param array $configuration
+   *   The client configuration, or the submitted values of the client form.
+   *
+   * @return string|null
+   *   The provider's JWKS URI, or NULL when it is not known.
+   */
+  protected function getDefaultJwksUri(array $configuration): ?string {
+    return NULL;
   }
 
   /**
@@ -378,11 +410,18 @@ abstract class OpenIDConnectClientBase extends PluginBase implements OpenIDConne
         '#description' => $this->t('<strong>Note:</strong> "Warn" and "Disabled" do not protect against forged id_tokens.'),
         '#parents' => ['settings', 'verify_id_token'],
       ];
+      // Show the provider values as placeholders. A #default_value would store
+      // them on the next save, and they would no longer follow the provider.
+      $default_issuer = $this->getDefaultIssuer($this->configuration);
+      $default_jwks_uri = $this->getDefaultJwksUri($this->configuration);
       $form['id_token_validation']['issuer'] = [
         '#title' => $this->t('Issuer'),
         '#type' => 'url',
         '#default_value' => $this->configuration['issuer'] ?? '',
-        '#description' => $this->t('The exact "iss" value the id_token must declare, e.g. https://accounts.example.com. Required for strict verification.'),
+        '#description' => $default_issuer !== NULL
+          ? $this->t('Leave empty to use %default.', ['%default' => $default_issuer])
+          : $this->t('The issuer URL of the provider, e.g. https://accounts.example.com. The "iss" claim of the id_token must match it exactly. Required for strict verification.'),
+        '#placeholder' => $default_issuer,
         '#parents' => ['settings', 'issuer'],
         '#states' => $hidden_when_disabled,
       ];
@@ -390,7 +429,10 @@ abstract class OpenIDConnectClientBase extends PluginBase implements OpenIDConne
         '#title' => $this->t('JWKS URI'),
         '#type' => 'url',
         '#default_value' => $this->configuration['jwks_uri'] ?? '',
-        '#description' => $this->t("The URL of the provider's JSON Web Key Set. Required for strict verification."),
+        '#description' => $default_jwks_uri !== NULL
+          ? $this->t('Leave empty to use %default.', ['%default' => $default_jwks_uri])
+          : $this->t("The URL of the provider's JSON Web Key Set. Required for strict verification."),
+        '#placeholder' => $default_jwks_uri,
         '#parents' => ['settings', 'jwks_uri'],
         '#states' => $hidden_when_disabled,
       ];
@@ -444,11 +486,13 @@ abstract class OpenIDConnectClientBase extends PluginBase implements OpenIDConne
       }
 
       // Strict verification cannot work without both an issuer and a JWKS URI.
+      // An empty field falls back to the provider value, as in getIssuer() and
+      // getJwksUri().
       if (IdTokenVerificationPolicy::tryFrom((string) ($configuration['verify_id_token'] ?? '')) === IdTokenVerificationPolicy::Strict) {
-        if ($issuer === '') {
+        if ($issuer === '' && $this->getDefaultIssuer($configuration) === NULL) {
           $form_state->setErrorByName('issuer', $this->t('Strict id_token verification requires an issuer.'));
         }
-        if ($jwks_uri === '') {
+        if ($jwks_uri === '' && $this->getDefaultJwksUri($configuration) === NULL) {
           $form_state->setErrorByName('jwks_uri', $this->t('Strict id_token verification requires a JWKS URI.'));
         }
       }

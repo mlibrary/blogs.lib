@@ -7,6 +7,7 @@ namespace Drupal\Tests\openid_connect\Kernel;
 use Drupal\Core\Routing\RoutingEvents;
 use Drupal\Core\Url;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\openid_connect\Routing\PasswordLoginRouteSubscriber;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -47,10 +48,14 @@ class LogoutRoutesTest extends KernelTestBase {
   public function testRouteSubscriberRemoved(): void {
     $this->assertFalse(class_exists('Drupal\openid_connect\Routing\RouteSubscriber'));
 
+    // The password login subscriber only alters user.login.http.
+    $allowed = [PasswordLoginRouteSubscriber::class];
     $listeners = $this->container->get('event_dispatcher')->getListeners(RoutingEvents::ALTER);
     foreach ($listeners as $listener) {
       $class = is_array($listener) && is_object($listener[0]) ? get_class($listener[0]) : '';
-      $this->assertStringStartsNotWith('Drupal\openid_connect\\', $class);
+      if (!in_array($class, $allowed, TRUE)) {
+        $this->assertStringStartsNotWith('Drupal\openid_connect\\', $class);
+      }
     }
   }
 

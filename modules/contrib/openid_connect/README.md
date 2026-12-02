@@ -115,8 +115,19 @@ settings:
 Newly created clients default to the "strict" policy. Existing clients are
 migrated to "warn" when updating the module, so that enabling verification
 never locks anyone out; switching them to "strict" is a deliberate
-administrator decision, after the issuer and JWKS URI have been configured
-and the logs stay clean.
+administrator decision, once the issuer and JWKS URI are known and the logs
+stay clean.
+
+The Google and Okta clients use the issuer and JWKS URI their provider
+publishes when those fields are empty, so they can be switched to "strict"
+without entering them:
+
+- Google: issuer https://accounts.google.com, JWKS URI
+  https://www.googleapis.com/oauth2/v3/certs.
+- Okta: issuer https://{okta_domain}, JWKS URI
+  https://{okta_domain}/oauth2/v1/keys.
+
+An entered value takes precedence.
 
 For the generic client, enabling "Auto discover endpoints" fills the empty
 issuer and JWKS URI automatically from the provider metadata. For an existing

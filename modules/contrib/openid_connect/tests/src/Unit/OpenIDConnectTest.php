@@ -654,6 +654,8 @@ class OpenIDConnectTest extends UnitTestCase {
           if ($userInfo['email'] === 'duplicate@valid.com') {
             $account = $this
               ->createMock(UserInterface::class);
+            $account->method('getEmail')
+              ->willReturn($userInfo['email']);
 
             $this->userStorage->expects($this->once())
               ->method('loadByProperties')
@@ -704,6 +706,8 @@ class OpenIDConnectTest extends UnitTestCase {
             else {
               $account = $this
                 ->createMock(UserInterface::class);
+              $account->method('getEmail')
+                ->willReturn($userInfo['email']);
 
               if (isset($userInfo['blocked']) && $userInfo['blocked']) {
                 $account->expects($this->once())
@@ -1063,6 +1067,8 @@ class OpenIDConnectTest extends UnitTestCase {
     $existing = $this->createMock(UserInterface::class);
     $existing->method('id')
       ->willReturn(5);
+    $existing->method('getEmail')
+      ->willReturn($email);
     $existing->expects($this->never())
       ->method('save');
 

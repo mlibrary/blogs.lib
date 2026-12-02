@@ -492,10 +492,11 @@ class OpenIDConnect {
         'mail' => $email,
       ]);
       if ($accounts) {
-        /** @var \Drupal\user\UserInterface|bool $account */
-        $account = reset($accounts);
+        // Several matches are ambiguous, so link none of them.
+        $matching_accounts = $this->filterAccountsByEmail($accounts, $email);
+        $account = count($matching_accounts) === 1 ? reset($matching_accounts) : FALSE;
         $connect_existing_users = $this->configFactory->get('openid_connect.settings')->get('connect_existing_users');
-        if ($connect_existing_users) {
+        if ($connect_existing_users && $account) {
           // Connect existing user account with this sub.
           if (!$this->linkAccount($account, (string) $context['sub'], $client)) {
             return FALSE;
@@ -899,7 +900,8 @@ class OpenIDConnect {
                   // as it is one of the properties that requires to be unique
                   // for all Drupal users.
                   $account_by_mail = $this->userStorage->loadByProperties(['mail' => $claim_value]);
-                  if (empty($account_by_mail) || (current($account_by_mail)->id() == $account->id())) {
+                  unset($account_by_mail[$account->id()]);
+                  if (empty($account_by_mail)) {
                     $account->set('mail', $claim_value);
                   }
                   else {
@@ -988,6 +990,26 @@ class OpenIDConnect {
         $account->addRole($role);
       }
     }
+  }
+
+  /**
+   * Filters accounts to those whose email matches, ignoring case.
+   *
+   * Database collation may also ignore accents, so loading accounts by email
+   * can return accounts with a different email address. Simple case folding
+   * avoids the contextual final sigma lowercasing added in PHP 8.3.
+   *
+   * @param \Drupal\user\UserInterface[] $accounts
+   *   The accounts loaded by email, keyed by user ID.
+   * @param string $email
+   *   The email address to match.
+   *
+   * @return \Drupal\user\UserInterface[]
+   *   The matching accounts, keyed by user ID.
+   */
+  protected function filterAccountsByEmail(array $accounts, string $email): array {
+    return array_filter($accounts,
+      static fn(UserInterface $candidate): bool => mb_convert_case((string) $candidate->getEmail(), MB_CASE_FOLD_SIMPLE, 'UTF-8') === mb_convert_case($email, MB_CASE_FOLD_SIMPLE, 'UTF-8'));
   }
 
   /**

@@ -54,3 +54,10 @@ function openid_connect_post_update_core_logout_routes_3291799(): void {
   // Leaving empty will trigger a cache rebuild.
   // @see https://www.drupal.org/project/openid_connect/issues/3291799
 }
+
+/**
+ * Rebuild the router to restrict core JSON login under Force replace.
+ */
+function openid_connect_post_update_force_replace_json_login_3635539(): void {
+  // Leaving empty will trigger a cache rebuild.
+}

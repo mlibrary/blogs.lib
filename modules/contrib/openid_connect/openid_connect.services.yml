@@ -37,6 +37,8 @@ services:
     tags:
       - { name: event_subscriber }
 
+  Drupal\openid_connect\EventSubscriber\PasswordResetBlockedSubscriber: ~
+
   openid_connect.session:
     class: Drupal\openid_connect\OpenIDConnectSession
   Drupal\openid_connect\OpenIDConnectSessionInterface: '@openid_connect.session'
@@ -83,3 +85,10 @@ services:
       $authmap: '@externalauth.authmap'
   Drupal\openid_connect\Hook\OpenIDConnectFormAlterHooks: ~
   Drupal\openid_connect\Hook\OpenIDConnectRequirements: ~
+  Drupal\openid_connect\Hook\PasswordResetHooks: ~
+
+  Drupal\openid_connect\Access\PasswordLoginAccessCheck:
+    tags:
+      - { name: access_check, applies_to: _openid_connect_password_login }
+
+  Drupal\openid_connect\Routing\PasswordLoginRouteSubscriber: ~

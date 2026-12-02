@@ -46,7 +46,8 @@ interface OpenIDConnectIdTokenClientInterface {
    * Returns the exact issuer the id_token must declare.
    *
    * @return string|null
-   *   The expected "iss" value, or NULL when none is configured.
+   *   The expected "iss" value: the configured issuer, else the provider's
+   *   known issuer. NULL when neither is available.
    */
   public function getIssuer(): ?string;
 
@@ -54,7 +55,8 @@ interface OpenIDConnectIdTokenClientInterface {
    * Returns the JWKS endpoint publishing this provider's signing keys.
    *
    * @return string|null
-   *   The absolute jwks_uri, or NULL when none is configured.
+   *   The absolute jwks_uri: the configured one, else the provider's known
+   *   one. NULL when neither is available.
    */
   public function getJwksUri(): ?string;
 

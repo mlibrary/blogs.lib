@@ -11,7 +11,6 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Session\AccountProxyInterface;
-use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\openid_connect\Form\OpenIDConnectLoginForm;
 use Drupal\openid_connect\OpenIDConnect;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -59,46 +58,6 @@ class OpenIDConnectFormAlterHooks {
     $account_form['current_pass_required_values']['#value'] = [];
     $account_form['pass']['#access'] = FALSE;
     $account_form['pass']['#required'] = FALSE;
-  }
-
-  /**
-   * Implements hook_form_FORM_ID_alter().
-   */
-  #[Hook('form_user_pass_alter')]
-  public function formUserPassAlter(array &$form, FormStateInterface $form_state): void {
-    $form['#validate'][] = [self::class, 'userPassFormValidate'];
-  }
-
-  /**
-   * Validate user password reset form on existing connections with openid.
-   *
-   * @param array $form
-   *   An associative array containing the structure of the form.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The current state of the form.
-   */
-  public static function userPassFormValidate(array &$form, FormStateInterface $form_state): void {
-    $name = $form_state->getValue('name');
-
-    if (empty($name)) {
-      return;
-    }
-
-    // Static to avoid DependencySerializationTrait problems.
-    /** @phpstan-ignore globalDrupalDependencyInjection.useDependencyInjection */
-    $storage = \Drupal::entityTypeManager()->getStorage('user');
-    // Try to load by email.
-    $users = $storage->loadByProperties(['mail' => $name]);
-    $user = reset($users);
-    if (empty($user)) {
-      // No success, try to load by name.
-      $users = $storage->loadByProperties(['name' => $name]);
-      $user = reset($users);
-    }
-
-    if (!empty($user) && !\Drupal::service(OpenIDConnect::class)->hasSetPasswordAccess($user)) {
-      $form_state->setErrorByName('name', new TranslatableMarkup('%name is connected to an external authentication system.', ['%name' => $name]));
-    }
   }
 
   /**

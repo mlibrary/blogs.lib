@@ -150,6 +150,13 @@ class OpenIDConnectIdTokenClientSettingsTest extends KernelTestBase {
     $form = $existing->getPlugin()->buildConfigurationForm([], $form_state);
     $this->assertSame('warn', $form['id_token_validation']['verify_id_token']['#default_value']);
 
+    // Without a provider value, the fields have no placeholder and say they
+    // are required for strict verification.
+    foreach (['issuer', 'jwks_uri'] as $key) {
+      $this->assertNull($form['id_token_validation'][$key]['#placeholder'], $key);
+      $this->assertStringContainsString('Required for strict verification.', (string) $form['id_token_validation'][$key]['#description'], $key);
+    }
+
     // Only algorithms the installed firebase/php-jwt can verify are offered.
     $options = array_keys($form['id_token_validation']['id_token_signing_algorithms']['#options']);
     $this->assertContains('RS256', $options);
@@ -221,6 +228,49 @@ class OpenIDConnectIdTokenClientSettingsTest extends KernelTestBase {
       'jwks_uri' => 'https://idp.example.com/jwks',
     ]);
     $this->assertSame([], $errors);
+  }
+
+  /**
+   * The provider values are not stored, and the form shows them as hints.
+   *
+   * The getters and the strict check are covered by the unit test
+   * \Drupal\Tests\openid_connect\Unit\Plugin\ProviderIssuerDefaultsTest.
+   *
+   * @covers ::getIssuer
+   * @covers ::getJwksUri
+   * @covers ::buildConfigurationForm
+   */
+  public function testProviderDefaults(): void {
+    // A stored configuration without the keys gets the provider values, and
+    // nothing is stored. The other keys are the ones the form reads.
+    $google = $this->createClient('google', 'google', [
+      'client_id' => 'c',
+      'client_secret' => 'secret',
+      'provider_slug' => '',
+      'iss_allowed_domains' => '',
+    ]);
+    $plugin = $google->getPlugin();
+    $defaults = [
+      'issuer' => 'https://accounts.google.com',
+      'jwks_uri' => 'https://www.googleapis.com/oauth2/v3/certs',
+    ];
+    $this->assertSame($defaults['issuer'], $plugin->getIssuer());
+    $this->assertSame($defaults['jwks_uri'], $plugin->getJwksUri());
+    $this->assertArrayNotHasKey('issuer', $google->get('settings'));
+    $this->assertArrayNotHasKey('jwks_uri', $google->get('settings'));
+
+    // The form shows the provider values as placeholders, not as values.
+    $form_object = $this->container->get('entity_type.manager')->getFormObject('openid_connect_client', 'edit');
+    $form_object->setEntity($google);
+    $form_state = new FormState();
+    $form_state->setFormObject($form_object);
+    $form = $plugin->buildConfigurationForm([], $form_state)['id_token_validation'];
+    foreach ($defaults as $key => $default) {
+      $this->assertSame($default, $form[$key]['#placeholder'], $key);
+      $this->assertSame('', $form[$key]['#default_value'], $key);
+      $this->assertStringContainsString('Leave empty to use', (string) $form[$key]['#description'], $key);
+      $this->assertStringNotContainsString('Required for strict', (string) $form[$key]['#description'], $key);
+    }
   }
 
   /**

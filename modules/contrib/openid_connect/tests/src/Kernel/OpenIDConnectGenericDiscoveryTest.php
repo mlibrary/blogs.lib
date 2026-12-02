@@ -239,7 +239,12 @@ class OpenIDConnectGenericDiscoveryTest extends KernelTestBase {
   /**
    * Submit persists the discovered settings alongside the endpoints.
    *
+   * The userinfo_endpoint is optional in the provider metadata. Without it, a
+   * saved UserInfo URL is cleared and the claims come from the id_token.
+   *
+   * @covers ::validateConfigurationForm
    * @covers ::submitConfigurationForm
+   * @covers ::autoDiscoverEndpoints
    */
   public function testSubmitPersistsDiscoveredValues(): void {
     $this->stubDiscovery(static::buildDocument());
@@ -263,6 +268,34 @@ class OpenIDConnectGenericDiscoveryTest extends KernelTestBase {
     $this->assertSame('https://idp.example.com/oauth2/authorize', $configuration['authorization_endpoint']);
     $this->assertSame('https://idp.example.com/oauth2/token', $configuration['token_endpoint']);
     $this->assertSame('https://idp.example.com/oauth2/userinfo', $configuration['userinfo_endpoint']);
+    $this->assertTrue($plugin->usesUserInfo());
+
+    // Discovery results are cached per issuer URL, so use a new one.
+    $issuer_url = 'https://idp.example.com/no-userinfo';
+    $this->stubDiscovery(static::buildDocument([
+      'issuer' => $issuer_url,
+      'authorization_endpoint' => 'https://idp.example.com/v2/authorize',
+      'token_endpoint' => 'https://idp.example.com/v2/token',
+      'userinfo_endpoint' => NULL,
+    ]));
+    // The discovery service is injected, so rebuild the plugin for the stub.
+    $plugin = $this->createGenericPlugin('no_userinfo', $plugin->getConfiguration());
+    [$errors, $form_state] = $this->runValidation($plugin, [
+      'use_well_known' => 1,
+      'issuer_url' => $issuer_url,
+      'verify_id_token' => 'strict',
+      'issuer' => '',
+      'jwks_uri' => '',
+      'scopes' => 'openid email',
+    ]);
+    $this->assertSame([], $errors);
+
+    $plugin->submitConfigurationForm($form, $form_state);
+    $configuration = $plugin->getConfiguration();
+    $this->assertSame('https://idp.example.com/v2/authorize', $configuration['authorization_endpoint']);
+    $this->assertSame('https://idp.example.com/v2/token', $configuration['token_endpoint']);
+    $this->assertSame('', $configuration['userinfo_endpoint']);
+    $this->assertFalse($plugin->usesUserInfo());
   }
 
   /**
@@ -271,7 +304,7 @@ class OpenIDConnectGenericDiscoveryTest extends KernelTestBase {
    * @covers ::validateConfigurationForm
    */
   public function testFailedDiscoverySeedsNothing(): void {
-    // A document without the three required endpoints is treated as a failed
+    // A document without the required endpoints is treated as a failed
     // discovery by the generic client.
     $this->stubDiscovery(static::buildDocument(['token_endpoint' => NULL]));
     $plugin = $this->createGenericPlugin('failed');

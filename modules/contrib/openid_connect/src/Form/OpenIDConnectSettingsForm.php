@@ -119,7 +119,7 @@ class OpenIDConnectSettingsForm extends ConfigFormBase {
         'replace' => $this->t('Replace'),
         'force_replace' => $this->t('Force replace'),
       ],
-      '#description' => $this->t("Modify the user login form to show the the OpenID login buttons. If the 'Replace' option is selected, only the OpenID buttons will be displayed. In this case, pass the 'showcore' URL parameter to return to a password-based login form. The 'Force replace' option behaves like the 'Replace' option but cannot be overridden with the 'showcore' URL parameter."),
+      '#description' => $this->t("Modify the user login form to show the the OpenID login buttons. If the 'Replace' option is selected, only the OpenID buttons will be displayed. In this case, pass the 'showcore' URL parameter to return to a password-based login form. The 'Force replace' option behaves like the 'Replace' option but cannot be overridden with the 'showcore' URL parameter. It also denies core's JSON login endpoint (/user/login?_format=json)."),
       '#default_value' => $settings->get('user_login_display'),
     ];
 

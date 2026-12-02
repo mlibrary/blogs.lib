@@ -49,6 +49,27 @@ class OpenIDConnectGoogleClient extends OpenIDConnectClientBase {
   /**
    * {@inheritdoc}
    */
+  protected function getDefaultIssuer(array $configuration): ?string {
+    // Google documents two "iss" values: "https://accounts.google.com" and
+    // "accounts.google.com". The validator compares "iss" with one issuer, and
+    // OIDC Core 3.1.3.7 requires it to equal the issuer of the discovery
+    // document, which is the https form. A token with the bare form is
+    // rejected in strict mode and logged in warn mode.
+    // @todo Revisit if Google returns the bare form in this flow. Accepting
+    //   both would need the validator to take several issuers.
+    return 'https://accounts.google.com';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getDefaultJwksUri(array $configuration): ?string {
+    return 'https://www.googleapis.com/oauth2/v3/certs';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function retrieveUserInfo(?string $access_token = NULL): ?array {
     $userinfo = parent::retrieveUserInfo($access_token);
     if ($userinfo) {

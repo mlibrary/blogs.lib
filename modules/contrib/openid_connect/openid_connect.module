@@ -16,6 +16,7 @@ use Drupal\openid_connect\Hook\LogoutHooks;
 use Drupal\openid_connect\Hook\OpenIDConnectFormAlterHooks;
 use Drupal\openid_connect\Hook\OpenIDConnectHooks;
 use Drupal\openid_connect\Hook\OpenIDConnectUserHooks;
+use Drupal\openid_connect\Hook\PasswordResetHooks;
 use Drupal\user\UserInterface;
 
 /**
@@ -59,11 +60,11 @@ function openid_connect_form_user_form_alter(array &$form, FormStateInterface $f
 }
 
 /**
- * Implements hook_form_FORM_ID_alter().
+ * Implements hook_mail_alter().
  */
 #[LegacyHook]
-function openid_connect_form_user_pass_alter(array &$form, FormStateInterface $form_state): void {
-  \Drupal::service(OpenIDConnectFormAlterHooks::class)->formUserPassAlter($form, $form_state);
+function openid_connect_mail_alter(array &$message): void {
+  \Drupal::service(PasswordResetHooks::class)->mailAlter($message);
 }
 
 /**

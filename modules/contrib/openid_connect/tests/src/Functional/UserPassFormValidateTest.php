@@ -10,13 +10,14 @@ use Drupal\Tests\BrowserTestBase;
 use Drupal\user\UserInterface;
 
 /**
- * Tests the password reset form validation for connected accounts.
+ * Tests the password reset form for connected accounts.
  *
  * Accounts that authenticate through an external provider must not be able to
  * request a local password reset, unless they hold the 'openid connect set own
- * password' permission. The validator has to reach the same verdict whether the
- * visitor typed their email address or their username, so both lookups are
- * covered here.
+ * password' permission. The result has to be the same whether the visitor typed
+ * their email address or their username, so both lookups are covered here. A
+ * blocked request shows core's generic message, so the form does not reveal
+ * which accounts exist or are connected.
  *
  * @group openid_connect
  */
@@ -83,29 +84,17 @@ class UserPassFormValidateTest extends BrowserTestBase {
   }
 
   /**
-   * Assert the connected-account validation error was raised.
+   * Assert the visitor saw core's generic message.
    *
-   * @param string $identifier
-   *   The identifier that was submitted.
-   */
-  protected function assertConnectedAccountError(string $identifier): void {
-    $this->assertSession()->pageTextContains(
-      sprintf('%s is connected to an external authentication system.', $identifier)
-    );
-    // Validation failed, so the form was never submitted and no reset mail was
-    // generated.
-    $this->assertCount(0, $this->getMails(['id' => 'user_password_reset']));
-  }
-
-  /**
-   * Assert the reset request went through untouched by this module.
+   * Core shows the same message whether or not an email was sent, so a blocked
+   * request looks the same as any other.
    *
    * @param string $identifier
    *   The identifier that was submitted.
    * @param int $expectedMailCount
    *   The number of reset mails expected to have been sent.
    */
-  protected function assertResetRequestAllowed(string $identifier, int $expectedMailCount): void {
+  protected function assertGenericResetMessage(string $identifier, int $expectedMailCount): void {
     $this->assertSession()->pageTextNotContains('is connected to an external authentication system.');
     $this->assertSession()->pageTextContains(
       sprintf('If %s is a valid account, an email will be sent with instructions to reset your password.', $identifier)
@@ -115,30 +104,24 @@ class UserPassFormValidateTest extends BrowserTestBase {
 
   /**
    * A connected account cannot reset its password by email address.
-   *
-   * Covers the load-by-mail lookup in the validator.
    */
   public function testConnectedAccountByEmail(): void {
     $account = $this->createUser([]);
     $this->connectAccount($account);
 
     $this->requestPasswordReset($account->getEmail());
-    $this->assertConnectedAccountError($account->getEmail());
+    $this->assertGenericResetMessage($account->getEmail(), 0);
   }
 
   /**
    * A connected account cannot reset its password by username.
-   *
-   * Covers the load-by-name fallback: the email lookup returns no rows, so the
-   * validator has to fall through to the username lookup rather than treat the
-   * empty result as "no such user".
    */
   public function testConnectedAccountByUsername(): void {
     $account = $this->createUser([]);
     $this->connectAccount($account);
 
     $this->requestPasswordReset($account->getAccountName());
-    $this->assertConnectedAccountError($account->getAccountName());
+    $this->assertGenericResetMessage($account->getAccountName(), 0);
   }
 
   /**
@@ -148,7 +131,7 @@ class UserPassFormValidateTest extends BrowserTestBase {
     $account = $this->createUser([]);
 
     $this->requestPasswordReset($account->getAccountName());
-    $this->assertResetRequestAllowed($account->getAccountName(), 1);
+    $this->assertGenericResetMessage($account->getAccountName(), 1);
   }
 
   /**
@@ -159,7 +142,7 @@ class UserPassFormValidateTest extends BrowserTestBase {
     $this->connectAccount($account);
 
     $this->requestPasswordReset($account->getEmail());
-    $this->assertResetRequestAllowed($account->getEmail(), 1);
+    $this->assertGenericResetMessage($account->getEmail(), 1);
   }
 
   /**
@@ -170,20 +153,17 @@ class UserPassFormValidateTest extends BrowserTestBase {
     $this->connectAccount($account);
 
     $this->requestPasswordReset($account->getAccountName());
-    $this->assertResetRequestAllowed($account->getAccountName(), 1);
+    $this->assertGenericResetMessage($account->getAccountName(), 1);
   }
 
   /**
-   * An identifier matching no account is left to core to handle.
-   *
-   * Covers the path where both lookups miss and the validator must add no
-   * error, so the module does not disclose which accounts exist.
+   * An identifier matching no account gets the same generic message.
    */
   public function testUnknownIdentifier(): void {
     $identifier = $this->randomMachineName();
 
     $this->requestPasswordReset($identifier);
-    $this->assertResetRequestAllowed($identifier, 0);
+    $this->assertGenericResetMessage($identifier, 0);
   }
 
 }

@@ -125,4 +125,84 @@ class SaveUserinfoMailTest extends KernelTestBase {
     $this->assertEquals($expectedEmail, $account->getEmail());
   }
 
+  /**
+   * Data provider for testSaveUserinfoMailCandidates().
+   *
+   * Each case describes:
+   * - the user's starting email
+   * - the email of another account created after the user
+   * - the email claim value supplied to saveUserinfo()
+   * - the email address expected on the account afterwards, or NULL when it
+   *   depends on the database collation.
+   *
+   * The accent cases need an accent-insensitive collation, such as MySQL.
+   *
+   * @return array<string, array{string, string, string, ?string}>
+   *   Cases for testing saveUserinfo() email candidates.
+   */
+  public static function saveUserinfoMailCandidatesProvider(): array {
+    return [
+      // The user is loaded before the other account, which owns the claim.
+      'case variant of own email taken' => [
+        'Person@example.eu',
+        'person@example.eu',
+        'person@example.eu',
+        'Person@example.eu',
+      ],
+      'accent variant of own email taken' => [
+        'person@exâmple.eu',
+        'person@example.eu',
+        'person@example.eu',
+        'person@exâmple.eu',
+      ],
+
+      // Uniqueness follows the database collation, as core does.
+      'accent variant held by another account' => [
+        'old@example.com',
+        'person@exâmple.eu',
+        'person@example.eu',
+        NULL,
+      ],
+    ];
+  }
+
+  /**
+   * Tests that every account matching the email claim is checked.
+   *
+   * @dataProvider saveUserinfoMailCandidatesProvider
+   */
+  public function testSaveUserinfoMailCandidates(
+    string $startingEmail,
+    string $otherEmail,
+    string $claimEmail,
+    ?string $expectedEmail,
+  ): void {
+    $account = User::create([
+      'name' => 'testuser',
+      'mail' => $startingEmail,
+      'status' => 1,
+    ]);
+    $account->save();
+    User::create([
+      'name' => 'other',
+      'mail' => $otherEmail,
+      'status' => 1,
+    ])->save();
+    if ($expectedEmail === NULL) {
+      $taken = (bool) User::loadMultiple(\Drupal::entityQuery('user')->accessCheck(FALSE)->condition('mail', $claimEmail)->execute());
+      $expectedEmail = $taken ? $startingEmail : $claimEmail;
+    }
+
+    $result = $this->container->get('openid_connect.openid_connect')->saveUserinfo($account, [
+      'tokens' => [],
+      'user_data' => [],
+      'userinfo' => ['email' => $claimEmail],
+      'plugin_id' => 'generic',
+      'sub' => 'test_subject_123',
+    ]);
+
+    $this->assertTrue($result);
+    $this->assertEquals($expectedEmail, $account->getEmail());
+  }
+
 }
