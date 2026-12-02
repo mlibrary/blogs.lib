@@ -3,11 +3,21 @@
 namespace Drupal\Tests\allowed_formats\Functional;
 
 use Drupal\FunctionalTests\Update\UpdatePathTestBase;
+use PHPUnit\Framework\Attributes\CoversFunction;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
+ * Update path test.
+ *
  * @group allowed_formats
  * @group legacy
  */
+#[CoversFunction('allowed_formats_post_update_formats2core')]
+#[Group("allowed_formats")]
+#[IgnoreDeprecations]
+#[RunTestsInSeparateProcesses]
 class Formats2CoreUpdateTest extends UpdatePathTestBase {
 
   /**
@@ -15,14 +25,11 @@ class Formats2CoreUpdateTest extends UpdatePathTestBase {
    */
   protected function setDatabaseDumpFiles(): void {
     $this->databaseDumpFiles = [
-      DRUPAL_ROOT . '/core/modules/system/tests/fixtures/update/drupal-9.4.0.filled.standard.php.gz',
+      DRUPAL_ROOT . '/core/modules/system/tests/fixtures/update/drupal-10.3.0.filled.standard.php.gz',
       __DIR__ . '/../../fixtures/update/allowed_formats_post_update_formats2core.php',
     ];
   }
 
-  /**
-   * @covers \allowed_formats_post_update_formats2core
-   */
   public function testFormats2Core(): void {
     $config = $this->config('field.field.node.article.body');
     // Check that, before update, allowed formats exist as 3rd-party settings.

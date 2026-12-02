@@ -93,11 +93,11 @@ function _allowed_formats_field_types() {
  * Implements hook_ENTITY_TYPE_presave().
  */
 function allowed_formats_field_config_presave(FieldConfigInterface $field_config): void {
-  // Ensure backwards compatibility for default configuration not converted yet
-  // to Drupal 10.1.x.
+  // Convert legacy settings not yet moved to core (Drupal 10.1.x), without
+  // overriding or removing a restriction already configured in core.
   // @see https://www.drupal.org/node/3318572
   // @see https://www.drupal.org/project/allowed_formats/issues/3324446
-  _allowed_formats_convert_formats2core($field_config);
+  _allowed_formats_convert_formats2core($field_config, FALSE);
 }
 
 /**
@@ -105,13 +105,16 @@ function allowed_formats_field_config_presave(FieldConfigInterface $field_config
  *
  * @param \Drupal\field\FieldConfigInterface $field_config
  *   The field configuration entity.
+ * @param bool $override
+ *   (optional) Whether the legacy setting overrides a non-empty core setting.
+ *   If FALSE, it's only copied when core has no restriction. Defaults to TRUE.
  *
  * @return bool
  *   Whether the field configuration has been changed.
  *
  * @see https://www.drupal.org/node/3318572
  */
-function _allowed_formats_convert_formats2core(FieldConfigInterface $field_config): bool {
+function _allowed_formats_convert_formats2core(FieldConfigInterface $field_config, bool $override = TRUE): bool {
   // Can't use $field_config->getThirdPartySettings() because that doesn't
   // reveal if allowed_formats module key exists. If the module key exists, even
   // if it's empty, we want to remove it.
@@ -126,14 +129,15 @@ function _allowed_formats_convert_formats2core(FieldConfigInterface $field_confi
   // ['format1' => '0', 'format2' => 'format2', 'format3' => '0']
   // @encode
   $allowed_formats = array_values(array_filter($allowed_formats));
-  // At the time when the site builder updates this module, the allowed
-  // format field setting, provided by core, might already contain data, but
-  // that is irrelevant because the allowed formats provided by this module
-  // takes precedence in the form. So, it's safe to override potential field
-  // settings added via new Drupal >10.0.0 feature.
-  $field_config
-    ->setSetting('allowed_formats', $allowed_formats)
-    ->unsetThirdPartySetting('allowed_formats', 'allowed_formats');
+
+  // On update, legacy settings were authoritative, so they override core. On
+  // regular saves, core is only filled in when empty, which can only narrow
+  // the allowed formats.
+  $core_allowed_formats = $field_config->getSetting('allowed_formats') ?? [];
+  if ($override || !$core_allowed_formats) {
+    $field_config->setSetting('allowed_formats', $allowed_formats);
+  }
+  $field_config->unsetThirdPartySetting('allowed_formats', 'allowed_formats');
 
   return TRUE;
 }

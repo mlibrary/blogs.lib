@@ -6,7 +6,7 @@ dependencies:
   - drupal:field
   - drupal:filter
 
-# Information added by Drupal.org packaging script on 2024-08-08
-version: '3.0.1'
+# Information added by Drupal.org packaging script on 2026-12-02
+version: '3.0.2'
 project: 'allowed_formats'
-datestamp: 1723158953
+datestamp: 1796225140
