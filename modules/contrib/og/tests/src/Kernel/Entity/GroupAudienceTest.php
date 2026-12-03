@@ -18,10 +18,8 @@ class GroupAudienceTest extends KernelTestBase {
 
   /**
    * The OG group audience helper.
-   *
-   * @var \Drupal\og\OgGroupAudienceHelperInterface
    */
-  protected $groupAudienceHelper;
+  protected OgGroupAudienceHelperInterface $groupAudienceHelper;
 
   /**
    * {@inheritdoc}
@@ -38,9 +36,9 @@ class GroupAudienceTest extends KernelTestBase {
   /**
    * Array with the bundle IDs.
    *
-   * @var array
+   * @var list<int|string>
    */
-  protected $bundles;
+  protected array $bundles;
 
   /**
    * {@inheritdoc}
@@ -71,7 +69,7 @@ class GroupAudienceTest extends KernelTestBase {
   /**
    * Testing getting all group audience fields.
    */
-  public function testGetAllGroupAudienceFields() {
+  public function testGetAllGroupAudienceFields(): void {
     // Set bundles as groups.
     Og::groupTypeManager()->addGroup('entity_test', $this->bundles[0]);
     Og::groupTypeManager()->addGroup('entity_test', $this->bundles[1]);
@@ -106,7 +104,7 @@ class GroupAudienceTest extends KernelTestBase {
   /**
    * Testing getting group audience fields filtered by group type.
    */
-  public function testGetAllGroupAudienceFieldsFilterGroupType() {
+  public function testGetAllGroupAudienceFieldsFilterGroupType(): void {
     Og::groupTypeManager()->addGroup('entity_test', $this->bundles[0]);
 
     $bundle = $this->bundles[1];
@@ -135,7 +133,7 @@ class GroupAudienceTest extends KernelTestBase {
   /**
    * Testing getting group audience fields filtered by group bundle.
    */
-  public function testGetAllGroupAudienceFieldsFilterGroupBundle() {
+  public function testGetAllGroupAudienceFieldsFilterGroupBundle(): void {
     // Set bundles as groups.
     Og::groupTypeManager()->addGroup('entity_test', $this->bundles[0]);
     Og::groupTypeManager()->addGroup('entity_test', $this->bundles[1]);

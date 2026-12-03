@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Access;
 
+use Drupal\og\OgAccessInterface;
 use Drupal\Core\Access\AccessResult;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;
@@ -36,52 +37,38 @@ class GroupLevelAccessTest extends KernelTestBase {
 
   /**
    * The OgAccess service, this is the system under test.
-   *
-   * @var \Drupal\og\OgAccessInterface
    */
-  protected $ogAccess;
+  protected OgAccessInterface $ogAccess;
 
   /**
    * A user object.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $nonMemberUser;
+  protected UserInterface $nonMemberUser;
 
   /**
    * The group owner.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $ownerUser;
+  protected UserInterface $ownerUser;
 
   /**
    * An admin user.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $adminUser;
+  protected UserInterface $adminUser;
 
   /**
    * A second administrator which has an alternative administration role.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $alternativeAdminUser;
+  protected UserInterface $alternativeAdminUser;
 
   /**
    * A group entity.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $group;
+  protected EntityTest $group;
 
   /**
    * The machine name of the group's bundle.
-   *
-   * @var string
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * {@inheritdoc}
@@ -139,7 +126,7 @@ class GroupLevelAccessTest extends KernelTestBase {
    *
    * @covers ::userAccess
    */
-  public function testUserAccessArbitraryPermissions() {
+  public function testUserAccessArbitraryPermissions(): void {
     [$roles, $users] = $this->setupUserAccessArbitraryPermissions();
 
     // Check the user that has an arbitrary permission in both groups. It should
@@ -211,7 +198,7 @@ class GroupLevelAccessTest extends KernelTestBase {
    * @return array[]
    *   A tuple containing the created test roles and users.
    */
-  protected function setupUserAccessArbitraryPermissions() {
+  protected function setupUserAccessArbitraryPermissions(): array {
     $roles = [];
     $users = [];
 

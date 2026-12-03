@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Routing\RouteProvider;
 use Drupal\Tests\UnitTestCase;
@@ -26,24 +27,18 @@ class OgLocalTaskTest extends UnitTestCase {
 
   /**
    * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface|ObjectProphecy $groupTypeManager;
 
   /**
    * Route provider object.
-   *
-   * @var \Drupal\Core\Routing\RouteProvider|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $routeProvider;
+  protected RouteProvider|ObjectProphecy $routeProvider;
 
   /**
    * The route service.
-   *
-   * @var \Symfony\Component\Routing\Route|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $route;
+  protected Route|ObjectProphecy $route;
 
   /**
    * {@inheritdoc}
@@ -65,7 +60,7 @@ class OgLocalTaskTest extends UnitTestCase {
    *
    * @covers ::getDerivativeDefinitions
    */
-  public function testGetDerivativeDefinitions() {
+  public function testGetDerivativeDefinitions(): void {
     $entity_type_id1 = $this->randomMachineName();
     $entity_type_id2 = $this->randomMachineName();
 

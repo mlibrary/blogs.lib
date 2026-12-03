@@ -106,7 +106,7 @@
         "drupal/metatag": "^2",
         "drupal/mimemail": "^2",
         "drupal/oembed_providers": "^2.1",
-        "drupal/og": "^1.0-alpha10",
+        "drupal/og": "^2",
         "drupal/openid_connect": "^3.0@alpha",
         "drupal/override_node_options": "^2.7",
         "drupal/panels": "^4.7",
@@ -242,8 +242,7 @@
           "drupal/og": {
             "allow membership lookup in hooks": "patches/og-get-memberships.patch",
             "add word email to subscribe": "patches/add-word-email-to-og-subscribe.patch",
-            "change word group to blog in message": "patches/change-word-group-to-blog-in-message.patch",
-            "fix og admin selection permissions": "patches/fix_og_admin_selection.patch"
+            "change word group to blog in message": "patches/change-word-group-to-blog-in-message.patch"
           },
           "drupal/entity_reference_exposed_filters": {
             "a customization for eref to facilitate blogs and og": "patches/custom_eref_blogs.patch"

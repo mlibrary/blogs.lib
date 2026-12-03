@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\og;
 
+use Drupal\og\ContextProvider\OgContext;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Entity\EntityAccessControlHandler;
@@ -24,24 +25,18 @@ class OgMembershipAccessControlHandler extends EntityAccessControlHandler implem
 
   /**
    * The OG access service.
-   *
-   * @var \Drupal\og\OgAccess
    */
-  protected $ogAccess;
+  protected OgAccess $ogAccess;
 
   /**
    * The OG Membership Manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface $membershipManager;
 
   /**
    * Instance of the OgContext service.
-   *
-   * @var \Drupal\og\ContextProvider\OgContext
    */
-  protected $ogContext;
+  protected OgContext $ogContext;
 
   public function __construct(EntityTypeInterface $entity_type, OgAccessInterface $og_access, MembershipManagerInterface $membership_manager, OgContextInterface $ogContext) {
     parent::__construct($entity_type);

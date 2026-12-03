@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Functional;
 
+use Drupal\user\UserInterface;
+use Drupal\node\NodeInterface;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
@@ -30,31 +32,23 @@ class GroupSubscribeFormatterTest extends BrowserTestBase {
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $group;
+  protected NodeInterface $group;
 
   /**
    * A group bundle name.
-   *
-   * @var string
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * A non-author user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $user1;
+  protected UserInterface $user1;
 
   /**
    * A non-author user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $user2;
+  protected UserInterface $user2;
 
   /**
    * {@inheritdoc}
@@ -98,7 +92,7 @@ class GroupSubscribeFormatterTest extends BrowserTestBase {
   /**
    * Tests the formatter changes by user and membership.
    */
-  public function testFormatter() {
+  public function testFormatter(): void {
     $this->drupalGet($this->group->toUrl());
     $this->clickLink('Subscribe to group');
     $this->assertSession()->addressEquals('user/login');

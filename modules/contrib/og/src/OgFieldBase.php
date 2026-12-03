@@ -13,29 +13,23 @@ abstract class OgFieldBase extends PluginBase implements OgFieldsInterface {
 
   /**
    * The entity bundle.
-   *
-   * @var string
    */
-  protected $bundle;
+  protected string $bundle;
 
   /**
    * The entity type.
-   *
-   * @var string
    */
-  protected $entityType;
+  protected string $entityType = '';
 
   /**
    * The field name.
-   *
-   * @var string
    */
-  protected $fieldName;
+  protected string $fieldName;
 
   /**
    * {@inheritdoc}
    */
-  public function setBundle($bundle) {
+  public function setBundle(string $bundle): static {
     $this->bundle = $bundle;
 
     return $this;
@@ -44,21 +38,21 @@ abstract class OgFieldBase extends PluginBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getBundle() {
+  public function getBundle(): string {
     return $this->bundle;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getEntityType() {
+  public function getEntityType(): string {
     return $this->entityType;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function setEntityType($entity_type) {
+  public function setEntityType(string $entity_type): static {
     $field_storage = $this->getFieldStorageBaseDefinition();
 
     if (!empty($field_storage['entity']) && !in_array($entity_type, $field_storage['entity'])) {
@@ -80,14 +74,14 @@ abstract class OgFieldBase extends PluginBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getFieldName() {
+  public function getFieldName(): string {
     return $this->fieldName;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function setFieldName($field_name) {
+  public function setFieldName(string $field_name): static {
     $this->fieldName = $field_name;
 
     return $this;
@@ -96,7 +90,7 @@ abstract class OgFieldBase extends PluginBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getFieldStorageBaseDefinition(array $values = []) {
+  public function getFieldStorageBaseDefinition(array $values = []): array {
     $values += [
       'entity_type' => $this->getEntityType(),
       'field_name' => $this->getFieldName(),
@@ -108,7 +102,7 @@ abstract class OgFieldBase extends PluginBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getFieldBaseDefinition(array $values = []) {
+  public function getFieldBaseDefinition(array $values = []): array {
     $values += [
       'bundle' => $this->getBundle(),
       'entity_type' => $this->getEntityType(),

@@ -24,7 +24,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *
    * @var \Drupal\Core\Entity\ContentEntityInterface[]|\Prophecy\Prophecy\ObjectProphecy[]
    */
-  protected $groups;
+  protected array $groups;
 
   /**
    * {@inheritdoc}
@@ -51,7 +51,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *
    * @covers ::addGroup
    */
-  public function testAddGroup() {
+  public function testAddGroup(): void {
     $collection = new OgResolvedGroupCollection();
 
     foreach ($this->groups as $group) {
@@ -146,7 +146,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *
    * @see testAddGroup()
    */
-  public function testGetGroupInfo(array $votes, array $expected_groups) {
+  public function testGetGroupInfo(array $votes, array $expected_groups): void {
     $collection = new OgResolvedGroupCollection();
 
     foreach ($votes as $vote) {
@@ -164,7 +164,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *
    * @covers ::removeGroup
    */
-  public function testRemoveGroup() {
+  public function testRemoveGroup(): void {
     $collection = new OgResolvedGroupCollection();
 
     // Add some random votes for a random selection of groups.
@@ -203,7 +203,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *
    * @covers ::hasGroup
    */
-  public function testHasGroup() {
+  public function testHasGroup(): void {
     $collection = new OgResolvedGroupCollection();
 
     // Randomly select half of the test groups and add them.
@@ -225,7 +225,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    * @covers ::getVoteWeight
    * @covers ::setVoteWeight
    */
-  public function testGetSetVoteWeight() {
+  public function testGetSetVoteWeight(): void {
     $collection = new OgResolvedGroupCollection();
 
     // Test that the vote weight is initially 0.
@@ -258,7 +258,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *
    * @see testAddGroup()
    */
-  public function testSort(array $votes, array $expected_groups) {
+  public function testSort(array $votes, array $expected_groups): void {
     $collection = new OgResolvedGroupCollection();
 
     // Cast all votes.
@@ -288,7 +288,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *
    * @dataProvider mixedDataProvider
    */
-  public function testVoteWeightDataType($weight) {
+  public function testVoteWeightDataType(mixed $weight): void {
     $collection = new OgResolvedGroupCollection();
 
     $group = $this->groups[array_rand($this->groups)];
@@ -362,7 +362,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
    *     present in the collection after all votes are added, in the order they
    *     are expected to be according to their votes.
    */
-  public static function groupVotesProvider() {
+  public static function groupVotesProvider(): array {
     return [
       // A simple vote for a group.
       [
@@ -540,7 +540,7 @@ class OgResolvedGroupCollectionTest extends UnitTestCase {
   /**
    * Provides mixed data for testing data types.
    */
-  public static function mixedDataProvider() {
+  public static function mixedDataProvider(): array {
     return [
       [NULL],
       [TRUE],

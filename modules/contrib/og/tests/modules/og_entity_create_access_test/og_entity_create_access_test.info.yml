@@ -1,0 +1,10 @@
+name: 'OG entity create access test'
+type: module
+description: 'Support module for testing og_entity_create_access().'
+package: Testing
+core_version_requirement: ^10.3 || ^11
+
+# Information added by Drupal.org packaging script on 2026-06-08
+version: '2.0.2'
+project: 'og'
+datestamp: 1780911438

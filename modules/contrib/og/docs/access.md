@@ -116,7 +116,7 @@ $permission = new \Drupal\og\GroupContentOperationPermission([
   'entity_type' => 'node',
   'bundle' => 'article',
   'name' => "delete own article content",
-  'title' => $this->t('%type_name: Delete own content', ['type_name' => 'article']),
+  'title' => $this->t('%type_name: Delete own content', ['%type_name' => 'article']),
   'operation' => 'delete',
   'owner' => TRUE,
 ]);
@@ -308,7 +308,7 @@ function my_module_og_user_access_alter(array &$permissions, CacheableMetadata $
   // If deletion is not allowed and the group is published, revoke the
   // permission.
   $group = $context['group'];
-  if ($group instanceof EntityPublishedInterface && !$group->isPublished() && !$published_groups_can_be_deleted) {
+  if ($group instanceof EntityPublishedInterface && $group->isPublished() && !$published_groups_can_be_deleted) {
     $key = array_search(OgAccess::DELETE_GROUP_PERMISSION, $permissions);
     if ($key !== FALSE) {
       unset($permissions[$key]);

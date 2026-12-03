@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Plugin\OgGroupResolver;
 
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\og\OgResolvedGroupCollectionInterface;
 use Drupal\og\Plugin\OgGroupResolver\UserGroupAccessResolver;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
 
 /**
  * Tests the UserGroupAccessResolver plugin.
@@ -21,12 +23,12 @@ class UserGroupAccessResolverTest extends OgGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $className = UserGroupAccessResolver::class;
+  protected string $className = UserGroupAccessResolver::class;
 
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'user_access';
+  protected string $pluginId = 'user_access';
 
   /**
    * {@inheritdoc}
@@ -46,7 +48,7 @@ class UserGroupAccessResolverTest extends OgGroupResolverTestBase {
    * @covers ::resolve
    * @dataProvider resolveProvider
    */
-  public function testResolve(array $previously_added_groups = [], array $expected_added_groups = [], array $expected_removed_groups = []) {
+  public function testResolve(array $previously_added_groups = [], array $expected_added_groups = [], array $expected_removed_groups = []): void {
     // Construct a collection of groups that were discovered by other plugins.
     /** @var \Drupal\og\OgResolvedGroupCollectionInterface|\Prophecy\Prophecy\ObjectProphecy $collection */
     $collection = $this->prophesize(OgResolvedGroupCollectionInterface::class);
@@ -86,7 +88,7 @@ class UserGroupAccessResolverTest extends OgGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function createMockedEntity($id, array $properties) {
+  protected function createMockedEntity($id, array $properties): ContentEntityInterface|ObjectProphecy {
     $entity = parent::createMockedEntity($id, $properties);
 
     // Mock the expected result of an access check on the entity.
@@ -98,7 +100,7 @@ class UserGroupAccessResolverTest extends OgGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getTestEntityProperties() {
+  protected function getTestEntityProperties(): array {
     return [
       // Some test groups to which the current user has access.
       'group-access-0' => [

@@ -6,6 +6,7 @@ namespace Drupal\og_ui\Form;
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\og\Entity\OgRole;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Provide the group permissions form.
@@ -38,7 +39,12 @@ class OgRolePermissionsForm extends OgPermissionsForm {
       $bundle_id,
       $role_name,
     ]);
+
     $role = OgRole::load($role_id);
+    if (!$role) {
+      throw new NotFoundHttpException();
+    }
+
     return $this->t('@bundle roles - @role permissions', [
       '@bundle' => $this->entityTypeBundleInfo->getBundleInfo($entity_type_id)[$bundle_id]['label'],
       '@role' => $role->getLabel(),
@@ -63,14 +69,22 @@ class OgRolePermissionsForm extends OgPermissionsForm {
    *   The form structure.
    */
   public function buildForm(array $form, FormStateInterface $form_state, $entity_type_id = '', $bundle_id = '', $role_name = '') {
-    $role_id = implode('-', [
-      $entity_type_id,
-      $bundle_id,
-      $role_name,
-    ]);
+    if ($role_name) {
+      $role_id = implode('-', [
+        $entity_type_id,
+        $bundle_id,
+        $role_name,
+      ]);
 
-    if ($role = OgRole::load($role_id)) {
-      $this->roles = [$role->id() => $role];
+      $role = OgRole::load($role_id);
+      // If the role doesn't exist, throw 404.
+      if (!$role) {
+        throw new NotFoundHttpException();
+      }
+      else {
+        // Show only role requested.
+        $this->roles = [$role->id() => $role];
+      }
     }
 
     return parent::buildForm($form, $form_state, $entity_type_id, $bundle_id);

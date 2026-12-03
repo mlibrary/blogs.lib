@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
@@ -24,10 +25,8 @@ abstract class OgAccessEntityTestBase extends OgAccessTestBase {
 
   /**
    * A test group content entity.
-   *
-   * @var \Drupal\Core\Entity\ContentEntityInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupContentEntity;
+  protected ContentEntityInterface|ObjectProphecy $groupContentEntity;
 
   /**
    * {@inheritdoc}

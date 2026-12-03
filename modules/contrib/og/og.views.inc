@@ -24,6 +24,31 @@ function og_views_data_alter(array &$data) {
     'title' => new TranslatableMarkup('OG Membership'),
     'id' => 'standard',
   ];
+
+  // Add relationship to og_membership from all group-enabled entities.
+  /** @var \Drupal\og\GroupTypeManagerInterface $group_type_manager */
+  $groupTypeManager = \Drupal::service('og.group_type_manager');
+  $entity_type_manager = \Drupal::entityTypeManager();
+  foreach (array_keys($groupTypeManager->getGroupMap()) as $entity_type_id) {
+    $entity_label = $entity_type_manager->getDefinition($entity_type_id)->getLabel();
+    $data[$entity_type_id]['og_membership_group']['relationship'] = [
+      'real field' => $entity_type_manager->getDefinition($entity_type_id)->getKey('id'),
+      'base' => 'og_membership',
+      'base field' => 'entity_id',
+      'group' => new TranslatableMarkup('OG membership'),
+      'title' => new TranslatableMarkup('OG membership for @entity', ['@entity' => $entity_label]),
+      'id' => 'standard',
+      'help' => new TranslatableMarkup('Reference OG membership entities tied to this @entity_type group.', ['@entity_type' => $entity_type_id]),
+      'extra' => [
+        [
+          // Join on the entity type.
+          'field' => 'entity_type',
+          'value' => $entity_type_id,
+        ],
+      ],
+    ];
+  }
+
 }
 
 /**
@@ -33,18 +58,12 @@ function og_views_data_alter(array &$data) {
  * field type check.
  */
 function og_field_views_data(FieldStorageConfigInterface $field_storage) {
-  if (class_exists('\Drupal\Component\Utility\DeprecationHelper')) {
-    $data = DeprecationHelper::backwardsCompatibleCall(
-      currentVersion: \Drupal::VERSION,
-      deprecatedVersion: '11.2.0',
-      currentCallable: fn() => \Drupal::service('views.field_data_provider')->defaultFieldImplementation($field_storage),
-      deprecatedCallable: fn() => views_field_default_views_data($field_storage),
-    );
-  }
-  else {
-    // @phpstan-ignore-next-line
-    $data = views_field_default_views_data($field_storage);
-  }
+  $data = DeprecationHelper::backwardsCompatibleCall(
+    currentVersion: \Drupal::VERSION,
+    deprecatedVersion: '11.2.0',
+    currentCallable: fn() => \Drupal::service('views.field_data_provider')->defaultFieldImplementation($field_storage),
+    deprecatedCallable: fn() => views_field_default_views_data($field_storage),
+  );
 
   // This is the same as entity reference integration as the OG standard
   // reference item is no different really.
@@ -104,6 +123,68 @@ function og_field_views_data(FieldStorageConfigInterface $field_storage) {
               'value' => 0,
               'numeric' => TRUE,
             ],
+          ],
+        ];
+      }
+
+      // OG audience UNION relationships (per entity type pair).
+      // Owner (content) entity type.
+      $group_content_entity_id = $field_storage->getTargetEntityTypeId();
+      $group_content_definition = $entity_type_manager->getDefinition($group_content_entity_id);
+      $group_content_base_table = $group_content_definition->getDataTable() ?: $group_content_definition->getBaseTable();
+      $group_content_id_key = $group_content_definition->getKey('id');
+
+      // Target (group) entity type of this audience field.
+      $group_entity_id = $field_storage->getSetting('target_type');
+      $group_definition = $entity_type_manager->getDefinition($group_entity_id);
+      $group_base_table = $group_definition->getDataTable() ?: $group_definition->getBaseTable();
+      $group_id_key = $group_definition->getKey('id');
+
+      // Only register if both sides have base tables.
+      // Plugin that builds a UNION of audience field references.
+      if ($group_content_base_table && $group_base_table) {
+        // Group content to group (UNION across all OG audience fields targeting
+        // $group_entity_id).
+        $data[$group_content_base_table]['og_group_content_to_group__' . $group_entity_id] = [
+          'title' => new TranslatableMarkup('Group content (@content) belonging to group (@group)', [
+            '@group' => $group_definition->getLabel(),
+            '@content' => $group_content_definition->getLabel(),
+          ]),
+          'help' => new TranslatableMarkup('Relate group content (@content) to the group (@group) it belongs to across all OG audience fields.', [
+            '@content' => $group_content_definition->getLabel(),
+            '@group' => $group_definition->getLabel(),
+          ]),
+          'group' => $group_content_definition->getLabel(),
+          'relationship' => [
+            'id' => 'og_group_content_to_group',
+            'label' => new TranslatableMarkup('OG: Group (@group)', [
+              '@group' => $group_definition->getLabel(),
+            ]),
+            'base' => $group_base_table,
+            'base field' => $group_id_key,
+          ],
+        ];
+
+        // Group to group content (UNION across all OG audience fields on
+        // $group_content_entity_id).
+        // Inverse plugin that builds a UNION from groups to group content.
+        $data[$group_base_table]['og_group_to_group_content__' . $group_content_entity_id] = [
+          'title' => new TranslatableMarkup('Group (@group) to belonging group content (@content)', [
+            '@group' => $group_definition->getLabel(),
+            '@content' => $group_content_definition->getLabel(),
+          ]),
+          'help' => new TranslatableMarkup('Relate a group (@group) to group content (@content) that belongs to it across all OG audience fields.', [
+            '@group' => $group_definition->getLabel(),
+            '@content' => $group_content_definition->getLabel(),
+          ]),
+          'group' => $group_definition->getLabel(),
+          'relationship' => [
+            'id' => 'og_group_to_group_content',
+            'label' => new TranslatableMarkup('OG: Group content (@content)', [
+              '@content' => $group_content_definition->getLabel(),
+            ]),
+            'base' => $group_content_base_table,
+            'base field' => $group_content_id_key,
           ],
         ];
       }

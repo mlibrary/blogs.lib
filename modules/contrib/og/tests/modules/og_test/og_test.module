@@ -17,7 +17,7 @@ use Drupal\og\Og;
 /**
  * Implements hook_module_implements_alter().
  */
-function og_test_module_implements_alter(&$implementations, $hook): void {
+function og_test_module_implements_alter(array &$implementations, string $hook): void {
   if ($hook == 'entity_insert') {
     // Move our implementation of hook_entity_insert() to the top of the list so
     // that it will run before og_entity_insert().
@@ -48,7 +48,7 @@ function og_test_entity_insert(EntityInterface $entity): void {
 /**
  * Implements hook_og_user_access_entity_operation_alter().
  */
-function og_test_og_user_access_entity_operation_alter(AccessResultInterface &$access_result, CacheableMetadata $cacheable_metadata, $context): void {
+function og_test_og_user_access_entity_operation_alter(AccessResultInterface &$access_result, CacheableMetadata $cacheable_metadata, array $context): void {
   if (\Drupal::state()->get('og_test_group_content_entity_operation_access_alter', FALSE)) {
     // Moderators should have access to edit and delete all comments in all
     // groups.

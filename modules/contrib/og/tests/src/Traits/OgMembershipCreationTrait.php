@@ -43,7 +43,7 @@ trait OgMembershipCreationTrait {
    * @throws \Drupal\Core\Entity\EntityStorageException
    *   Thrown when the membership cannot be created.
    */
-  protected function createOgMembership(EntityInterface $group, AccountInterface $user, ?array $role_names = NULL, ?string $state = NULL, ?string $membership_type = NULL) {
+  protected function createOgMembership(EntityInterface $group, AccountInterface $user, ?array $role_names = NULL, ?string $state = NULL, ?string $membership_type = NULL): OgMembershipInterface {
     // Provide default values.
     $role_names = $role_names ?: [OgRoleInterface::AUTHENTICATED];
     $state = $state ?: OgMembershipInterface::STATE_ACTIVE;

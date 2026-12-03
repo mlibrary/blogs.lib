@@ -7,12 +7,10 @@ namespace Drupal\og\Controller;
 use Drupal\Component\Utility\Crypt;
 use Drupal\Component\Utility\Tags;
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Entity\EntityAutocompleteMatcher;
+use Drupal\Core\Entity\EntityAutocompleteMatcherInterface;
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\KeyValueStore\KeyValueStoreInterface;
 use Drupal\Core\PrivateKey;
 use Drupal\Core\Site\Settings;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -22,53 +20,10 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 class OgAutocompleteController extends ControllerBase {
 
-  /**
-   * The autocomplete matcher for entity references.
-   *
-   * @var \Drupal\Core\Entity\EntityAutocompleteMatcher
-   */
-  protected $matcher;
-
-  /**
-   * The private key service.
-   *
-   * @var \Drupal\Core\PrivateKey
-   */
-  protected $privateKey;
-
-  /**
-   * The key value store.
-   *
-   * @var \Drupal\Core\KeyValueStore\KeyValueStoreInterface
-   */
-  protected $keyValue;
-
-  /**
-   * Constructs a EntityAutocompleteController object.
-   *
-   * @param \Drupal\Core\Entity\EntityAutocompleteMatcher $matcher
-   *   The autocomplete matcher for entity references.
-   * @param \Drupal\Core\PrivateKey $privateKey
-   *   The private key service.
-   * @param \Drupal\Core\KeyValueStore\KeyValueStoreInterface $key_value
-   *   The key value factory.
-   */
-  public function __construct(EntityAutocompleteMatcher $matcher, PrivateKey $privateKey, KeyValueStoreInterface $key_value) {
-    $this->matcher = $matcher;
-    $this->privateKey = $privateKey;
-    $this->keyValue = $key_value;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('entity.autocomplete_matcher'),
-      $container->get('private_key'),
-      $container->get('keyvalue')->get('entity_autocomplete')
-    );
-  }
+  public function __construct(
+    protected readonly EntityAutocompleteMatcherInterface $matcher,
+    protected readonly PrivateKey $privateKey,
+  ) {}
 
   /**
    * Autocomplete the label of an entity.
@@ -101,7 +56,7 @@ class OgAutocompleteController extends ControllerBase {
 
       // Selection settings are passed in as a hashed key of a serialized array
       // stored in the key/value store.
-      $selection_settings = $this->keyValue->get($selection_settings_key, FALSE);
+      $selection_settings = $this->keyValue('entity_autocomplete')->get($selection_settings_key, FALSE);
       if ($selection_settings !== FALSE) {
         $data = serialize($selection_settings) . $target_type . $selection_handler;
         $selection_settings_hash = Crypt::hmacBase64($data, $this->privateKey->get() . Settings::getHashSalt());

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\og\GroupTypeManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\NodeType;
 
@@ -28,10 +29,8 @@ class GroupTypeTest extends KernelTestBase {
 
   /**
    * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * {@inheritdoc}
@@ -46,7 +45,7 @@ class GroupTypeTest extends KernelTestBase {
   /**
    * Test creation and deletion of a group type.
    */
-  public function testGroupType() {
+  public function testGroupType(): void {
     // Even if we set the og_membership into the config it should not
     // be recognized as a group type.
     $editable = $this->config('og.settings');

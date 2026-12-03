@@ -6,7 +6,6 @@ namespace Drupal\og\Plugin\Action;
 
 use Drupal\Core\Action\ConfigurableActionBase;
 use Drupal\Core\Entity\DependencyTrait;
-use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -21,38 +20,13 @@ abstract class ChangeSingleOgMembershipRoleBase extends ConfigurableActionBase i
 
   use DependencyTrait;
 
-  /**
-   * The OG role entity type.
-   *
-   * @var \Drupal\Core\Config\Entity\ConfigEntityTypeInterface
-   */
-  protected $entityType;
-
-  /**
-   * The OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface
-   */
-  protected $ogAccess;
-
-  /**
-   * Constructs a ChangeSingleOgMembershipRoleBase object.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin_id for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\Core\Entity\EntityTypeInterface $entity_type
-   *   The user role entity type.
-   * @param \Drupal\og\OgAccessInterface $og_access
-   *   The OG access service.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, EntityTypeInterface $entity_type, OgAccessInterface $og_access) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly OgAccessInterface $ogAccess,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->entityType = $entity_type;
-    $this->ogAccess = $og_access;
   }
 
   /**
@@ -63,8 +37,7 @@ abstract class ChangeSingleOgMembershipRoleBase extends ConfigurableActionBase i
       $configuration,
       $plugin_id,
       $plugin_definition,
-      $container->get('entity_type.manager')->getDefinition('og_role'),
-      $container->get('og.access')
+      $container->get('og.access'),
     );
   }
 

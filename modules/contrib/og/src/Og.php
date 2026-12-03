@@ -6,7 +6,7 @@ namespace Drupal\og;
 
 use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -19,9 +19,9 @@ class Og {
   /**
    * Static cache for heavy queries.
    *
-   * @var array
+   * @var array<array-key, mixed>
    */
-  protected static $cache = [];
+  protected static array $cache = [];
 
   /**
    * Create an organic groups field in a bundle.
@@ -49,7 +49,7 @@ class Og {
    * @return \Drupal\Core\Field\FieldConfigInterface
    *   The created or existing field config.
    */
-  public static function createField($plugin_id, $entity_type, $bundle, array $settings = []) {
+  public static function createField(string $plugin_id, string $entity_type, string $bundle, array $settings = []): FieldConfigInterface {
     $settings = $settings + [
       'field_storage_config' => [],
       'field_config' => [],
@@ -63,7 +63,6 @@ class Og {
     // we validate the the field can be attached to the entity. For example,
     // the OG access module's field can be attached only to node entities, so
     // any other entity will throw an exception.
-    /** @var \Drupal\og\OgFieldBase $og_field */
     $og_field = static::getFieldBaseDefinition($plugin_id)
       ->setFieldName($field_name)
       ->setBundle($bundle)
@@ -82,7 +81,7 @@ class Og {
     }
 
     // Make the field visible in the default form display.
-    /** @var EntityFormDisplayInterface $form_display */
+    /** @var \Drupal\Core\Entity\Display\EntityFormDisplayInterface $form_display */
     $form_display = \Drupal::entityTypeManager()->getStorage('entity_form_display')->load("$entity_type.$bundle.default");
 
     // If not found, create a fresh form display object. This is by design,
@@ -99,13 +98,13 @@ class Og {
 
     $form_display_definition = $og_field->getFormDisplayDefinition($settings['form_display']);
 
-    $form_display->setComponent($plugin_id, $form_display_definition);
+    $form_display->setComponent($field_name, $form_display_definition);
     $form_display->save();
 
     // Set the view display for the "default" view display.
     $view_display_definition = $og_field->getViewDisplayDefinition($settings['view_display']);
 
-    /** @var EntityDisplayInterface $view_display */
+    /** @var \Drupal\Core\Entity\Display\EntityDisplayInterface $view_display */
     $view_display = \Drupal::entityTypeManager()->getStorage('entity_view_display')->load("$entity_type.$bundle.default");
 
     if (!$view_display) {
@@ -117,7 +116,7 @@ class Og {
       ]);
     }
 
-    $view_display->setComponent($plugin_id, $view_display_definition);
+    $view_display->setComponent($field_name, $view_display_definition);
     $view_display->save();
 
     // Refresh the group manager data, we have added a group type.
@@ -192,13 +191,13 @@ class Og {
    * @param \Drupal\Core\Session\AccountInterface $user
    *   The user object.
    * @param string $membership_type
-   *   (optional) The membership type. Defaults to
-   *   \Drupal\og\OgMembershipInterface::TYPE_DEFAULT.
+   *   (optional) The membership type. Defaults to the type set for the group
+   *   type.
    *
    * @return \Drupal\og\Entity\OgMembership
    *   The unsaved membership object.
    */
-  public static function createMembership(EntityInterface $group, AccountInterface $user, $membership_type = OgMembershipInterface::TYPE_DEFAULT) {
+  public static function createMembership(EntityInterface $group, AccountInterface $user, $membership_type = NULL) {
     /** @var \Drupal\og\MembershipManagerInterface $membership_manager */
     $membership_manager = \Drupal::service('og.membership_manager');
     return $membership_manager->createMembership($group, $user, $membership_type);
@@ -332,14 +331,14 @@ class Og {
    * @param string $plugin_id
    *   The plugin ID, which is also the default field name.
    *
-   * @return OgFieldBase|bool
+   * @return OgFieldsInterface
    *   An array with the field storage config and field config definitions, or
    *   FALSE if none found.
    *
    * @throws \Exception
    *   Thrown when the requested plugin is not valid.
    */
-  protected static function getFieldBaseDefinition($plugin_id) {
+  protected static function getFieldBaseDefinition(string $plugin_id): OgFieldsInterface {
     /** @var OgFieldsPluginManager $plugin_manager */
     $plugin_manager = \Drupal::service('plugin.manager.og.fields');
 
@@ -349,54 +348,6 @@ class Og {
     }
 
     return $plugin_manager->createInstance($plugin_id);
-  }
-
-  /**
-   * Get the selection handler for an audience field attached to entity.
-   *
-   * @param \Drupal\Core\Field\FieldDefinitionInterface $field_definition
-   *   The field definition.
-   * @param array $options
-   *   Overriding the default options of the selection handler.
-   *
-   * @return \Drupal\og\Plugin\EntityReferenceSelection\OgSelection
-   *   Returns the OG selection handler.
-   *
-   * @throws \Exception
-   *   Thrown when the passed in field definition is not of a group audience
-   *   field.
-   *
-   * @deprecated in og:8.x-1.0-alpha4 and is removed from og:8.x-1.0-alpha5.
-   *   Use
-   *   \Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginManager::getInstance()
-   *   Instead.
-   * @codingStandardsIgnoreStart
-   * @see https://github.com/Gizra/og/issues/580
-   * @codingStandardsIgnoreEnd
-   */
-  public static function getSelectionHandler(FieldDefinitionInterface $field_definition, array $options = []) {
-    // @codingStandardsIgnoreStart
-    @trigger_error('Og:getSelectionHandler() is deprecated in og:8.x-1.0-alpha4
-      and is removed from og:8.x-1.0-alpha5.
-      Use \Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginManager::getInstance()
-      instead. See https://github.com/Gizra/og/issues/580', E_USER_DEPRECATED
-    );
-    // @codingStandardsIgnoreEnd
-    if (!\Drupal::service('og.group_audience_helper')->isGroupAudienceField($field_definition)) {
-      $field_name = $field_definition->getName();
-      throw new \Exception("The field $field_name is not an audience field.");
-    }
-
-    $default_options = [
-      'target_type' => $field_definition->getFieldStorageDefinition()->getSetting('target_type'),
-      'handler' => $field_definition->getSetting('handler'),
-      'field_mode' => 'default',
-    ] + $field_definition->getSetting('handler_settings');
-
-    // Override with passed $options.
-    $options = NestedArray::mergeDeep($default_options, $options);
-
-    return \Drupal::service('plugin.manager.entity_reference_selection')->createInstance('og:default', $options);
   }
 
   /**

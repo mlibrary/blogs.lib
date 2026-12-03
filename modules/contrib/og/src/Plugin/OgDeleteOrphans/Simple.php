@@ -5,17 +5,23 @@ declare(strict_types=1);
 namespace Drupal\og\Plugin\OgDeleteOrphans;
 
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Attribute\OgDeleteOrphans;
 use Drupal\og\OgDeleteOrphansBase;
 
 /**
  * Performs an on-the-fly deletion of orphans.
- *
- * @OgDeleteOrphans(
- *  id = "simple",
- *  label = @Translation("Simple", context = "OgDeleteOrphans"),
- *  description = @Translation("Immediately deletes the orphans when a group is deleted. Best suited for small sites with not a lot of group content."),
- * )
  */
+#[OgDeleteOrphans(
+  id: 'simple',
+  label: new TranslatableMarkup(
+    'Simple',
+    options: [
+      'context' => 'OgDeleteOrphans',
+    ],
+  ),
+  description: new TranslatableMarkup('Immediately deletes the orphans when a group is deleted. Best suited for small sites with not a lot of group content.'),
+)]
 class Simple extends OgDeleteOrphansBase {
 
   /**

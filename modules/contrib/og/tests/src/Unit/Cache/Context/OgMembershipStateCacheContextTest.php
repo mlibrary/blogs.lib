@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Cache\Context;
 
+use Prophecy\Prophecy\ObjectProphecy;
+use Drupal\Core\Cache\Context\CacheContextInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\og\Cache\Context\OgMembershipStateCacheContext;
 use Drupal\og\MembershipManagerInterface;
@@ -22,24 +24,18 @@ class OgMembershipStateCacheContextTest extends OgContextCacheContextTestBase {
 
   /**
    * The OG membership entity.
-   *
-   * @var \Drupal\og\OgMembershipInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $membership;
+  protected OgMembershipInterface|ObjectProphecy $membership;
 
   /**
    * The membership manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface|ObjectProphecy $membershipManager;
 
   /**
    * The current user.
-   *
-   * @var \Drupal\Core\Session\AccountInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $user;
+  protected AccountInterface|ObjectProphecy $user;
 
   /**
    * {@inheritdoc}
@@ -57,7 +53,7 @@ class OgMembershipStateCacheContextTest extends OgContextCacheContextTestBase {
    *
    * @covers ::getContext
    */
-  public function testWithoutContext() {
+  public function testWithoutContext(): void {
     $this->expectGroupContext();
 
     $result = $this->getContextResult();
@@ -67,7 +63,7 @@ class OgMembershipStateCacheContextTest extends OgContextCacheContextTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setupExpectedContext($context) {
+  protected function setupExpectedContext($context): void {
     $this->expectGroupContext($this->group->reveal());
     $this->expectMembership($context);
   }
@@ -75,7 +71,7 @@ class OgMembershipStateCacheContextTest extends OgContextCacheContextTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getCacheContext() {
+  protected function getCacheContext(): CacheContextInterface {
     return new OgMembershipStateCacheContext($this->user->reveal(), $this->ogContext->reveal(), $this->membershipManager->reveal());
   }
 
@@ -85,7 +81,7 @@ class OgMembershipStateCacheContextTest extends OgContextCacheContextTestBase {
    * @param string|false $state
    *   The membership state, or FALSE if the user is not a member.
    */
-  protected function expectMembership($state) {
+  protected function expectMembership(string|false $state): void {
     // If the user is a member, it is expected that the membership state will be
     // retrieved.
     if ($state) {
@@ -110,7 +106,7 @@ class OgMembershipStateCacheContextTest extends OgContextCacheContextTestBase {
   /**
    * {@inheritdoc}
    */
-  public static function contextProvider() {
+  public static function contextProvider(): array {
     return [
       [
         FALSE,

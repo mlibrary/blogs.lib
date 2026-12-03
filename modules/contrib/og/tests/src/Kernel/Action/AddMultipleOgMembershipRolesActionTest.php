@@ -15,6 +15,6 @@ class AddMultipleOgMembershipRolesActionTest extends ChangeMultipleOgMembershipR
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'og_membership_add_multiple_roles_action';
+  protected string $pluginId = 'og_membership_add_multiple_roles_action';
 
 }

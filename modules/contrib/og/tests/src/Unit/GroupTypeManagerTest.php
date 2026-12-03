@@ -19,10 +19,14 @@ use Drupal\og\Event\PermissionEventInterface;
 use Drupal\og\GroupTypeManager;
 use Drupal\og\GroupTypeManagerInterface;
 use Drupal\og\OgGroupAudienceHelperInterface;
+use Drupal\og\OgMembershipInterface;
+use Drupal\og\OgMembershipTypeInterface;
+use Drupal\og\OgRoleInterface;
 use Drupal\og\OgRoleManagerInterface;
 use Drupal\og\PermissionManagerInterface;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -37,94 +41,68 @@ class GroupTypeManagerTest extends UnitTestCase {
 
   /**
    * The config prophecy used in the test.
-   *
-   * @var \Drupal\Core\Config\Config|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $config;
+  protected Config|ObjectProphecy $config;
 
   /**
    * The config factory prophecy used in the test.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $configFactory;
+  protected ConfigFactoryInterface|ObjectProphecy $configFactory;
 
   /**
    * The entity type manager prophecy used in the test.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
 
   /**
    * The entity storage prophecy used in the test.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityStorage;
+  protected EntityStorageInterface|ObjectProphecy $entityStorage;
 
   /**
    * The OG role prophecy used in the test.
-   *
-   * @var \Drupal\og\Entity\OgRole|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogRole;
+  protected OgRoleInterface|ObjectProphecy $ogRole;
 
   /**
    * The entity type bundle info prophecy used in the test.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeBundleInfo;
+  protected EntityTypeBundleInfoInterface|ObjectProphecy $entityTypeBundleInfo;
 
   /**
    * The event dispatcher prophecy used in the test.
-   *
-   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $eventDispatcher;
+  protected EventDispatcherInterface|ObjectProphecy $eventDispatcher;
 
   /**
    * The permission event prophecy used in the test.
-   *
-   * @var \Drupal\og\Event\PermissionEventInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $permissionEvent;
+  protected PermissionEventInterface|ObjectProphecy $permissionEvent;
 
   /**
    * The cache prophecy used in the test.
-   *
-   * @var \Drupal\Core\Cache\CacheBackendInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $cache;
+  protected CacheBackendInterface|ObjectProphecy $cache;
 
   /**
    * The OG permission manager prophecy used in the test.
-   *
-   * @var \Drupal\og\PermissionManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $permissionManager;
+  protected PermissionManagerInterface|ObjectProphecy $permissionManager;
 
   /**
    * The OG role manager prophecy used in the test.
-   *
-   * @var \Drupal\og\OgRoleManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogRoleManager;
+  protected OgRoleManagerInterface|ObjectProphecy $ogRoleManager;
 
   /**
    * The route builder service used in the test.
-   *
-   * @var \Drupal\Core\Routing\RouteBuilderInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $routeBuilder;
+  protected RouteBuilderInterface|ObjectProphecy $routeBuilder;
 
   /**
    * The OG group audience helper.
-   *
-   * @var \Drupal\og\OgGroupAudienceHelperInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupAudienceHelper;
+  protected OgGroupAudienceHelperInterface|ObjectProphecy $groupAudienceHelper;
 
   /**
    * {@inheritdoc}
@@ -152,7 +130,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    *
    * @covers ::__construct
    */
-  public function testInstance() {
+  public function testInstance(): void {
     // Just creating an instance should be lightweight, no methods should be
     // called.
     $group_manager = $this->createGroupManager();
@@ -166,7 +144,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    *
    * @dataProvider providerTestIsGroup
    */
-  public function testIsGroup($entity_type_id, $bundle_id, $expected_result) {
+  public function testIsGroup(string $entity_type_id, string $bundle_id, bool $expected_result): void {
     // It is expected that the group map will be retrieved from config.
     $groups = ['test_entity' => ['a', 'b']];
     $this->expectGroupMapRetrieval($groups);
@@ -183,7 +161,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    *   array with the entity type ID, bundle ID and boolean indicating the
    *   expected result.
    */
-  public static function providerTestIsGroup() {
+  public static function providerTestIsGroup(): array {
     return [
       ['test_entity', 'a', TRUE],
       ['test_entity', 'b', TRUE],
@@ -198,7 +176,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    *
    * @covers ::getGroupBundleIdsByEntityType
    */
-  public function testGetGroupBundleIdsByEntityType() {
+  public function testGetGroupBundleIdsByEntityType(): void {
     // It is expected that the group map will be retrieved from config.
     $groups = ['test_entity' => ['a', 'b']];
     $this->expectGroupMapRetrieval($groups);
@@ -214,7 +192,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    *
    * @covers ::addGroup
    */
-  public function testAddGroupExisting() {
+  public function testAddGroupExisting(): void {
     // It is expected that the group map will be retrieved from config.
     $groups_before = ['test_entity' => ['a', 'b']];
     $this->expectGroupMapRetrieval($groups_before);
@@ -243,7 +221,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    *
    * @covers ::addGroup
    */
-  public function testAddGroupNew() {
+  public function testAddGroupNew(): void {
     $this->configFactory->getEditable('og.settings')
       ->willReturn($this->config->reveal())
       ->shouldBeCalled();
@@ -256,7 +234,7 @@ class GroupTypeManagerTest extends UnitTestCase {
 
     $config_prophecy = $this->config;
     $this->config->set('groups', $groups_after)
-      ->will(function () use ($groups_after, $config_prophecy) {
+      ->will(function () use ($groups_after, $config_prophecy): void {
         $config_prophecy->get('groups')
           ->willReturn($groups_after)
           ->shouldBeCalled();
@@ -284,7 +262,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    *
    * @covers ::addGroup
    */
-  public function testRemoveGroup() {
+  public function testRemoveGroup(): void {
     $this->configFactory->getEditable('og.settings')
       ->willReturn($this->config->reveal())
       ->shouldBeCalled();
@@ -295,7 +273,22 @@ class GroupTypeManagerTest extends UnitTestCase {
 
     $groups_after = ['test_entity' => ['a']];
 
+    $membership_types_before = [
+      'test_entity:a' => 'default',
+      'test_entity:b' => 'default',
+    ];
+    $membership_types_after = [
+      'test_entity:a' => 'default',
+    ];
+
+    $this->config->get('group_membership_types')
+      ->willReturn($membership_types_before)
+      ->shouldBeCalled();
+
     $this->config->set('groups', $groups_after)
+      ->shouldBeCalled();
+
+    $this->config->set('group_membership_types', $membership_types_after)
       ->shouldBeCalled();
 
     $this->config->save()
@@ -320,7 +313,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    * @return \Drupal\og\GroupTypeManagerInterface
    *   Returns the group manager.
    */
-  protected function createGroupManager() {
+  protected function createGroupManager(): GroupTypeManagerInterface {
     return new GroupTypeManager(
       $this->configFactory->reveal(),
       $this->entityTypeManager->reveal(),
@@ -340,7 +333,7 @@ class GroupTypeManagerTest extends UnitTestCase {
    * @param array $groups
    *   The expected group map that will be returned by the mocked config.
    */
-  protected function expectGroupMapRetrieval(array $groups = []) {
+  protected function expectGroupMapRetrieval(array $groups = []): void {
     $this->configFactory->get('og.settings')
       ->willReturn($this->config->reveal())
       ->shouldBeCalled();
@@ -348,6 +341,192 @@ class GroupTypeManagerTest extends UnitTestCase {
     $this->config->get('groups')
       ->willReturn($groups)
       ->shouldBeCalled();
+  }
+
+  /**
+   * Tests getting the membership type for a group bundle.
+   *
+   * @param array $membership_types
+   *   The configured membership types.
+   * @param string $entity_type_id
+   *   The entity type ID to test.
+   * @param string $bundle_id
+   *   The bundle ID to test.
+   * @param string $expected_result
+   *   The expected membership type.
+   *
+   * @covers ::getGroupDefaultMembershipType
+   * @dataProvider providerTestGetGroupDefaultMembershipType
+   */
+  public function testGetGroupDefaultMembershipType(array $membership_types, string $entity_type_id, string $bundle_id, string $expected_result): void {
+    $this->configFactory->get('og.settings')
+      ->willReturn($this->config->reveal())
+      ->shouldBeCalled();
+
+    $this->config->get('group_membership_types')
+      ->willReturn($membership_types)
+      ->shouldBeCalled();
+
+    // Get the configured membership type for this bundle.
+    $configured_type = $membership_types["$entity_type_id:$bundle_id"] ?? NULL;
+
+    // If a custom type is configured, mock loading it.
+    if ($configured_type && $configured_type !== OgMembershipInterface::TYPE_DEFAULT) {
+      $storage = $this->prophesize(EntityStorageInterface::class);
+      $mock_entity = $this->prophesize(OgMembershipTypeInterface::class);
+
+      $storage->load($configured_type)
+        ->willReturn($mock_entity->reveal())
+        ->shouldBeCalled();
+
+      $this->entityTypeManager->getStorage('og_membership_type')
+        ->willReturn($storage->reveal())
+        ->shouldBeCalled();
+    }
+
+    $manager = $this->createGroupManager();
+
+    $this->assertSame($expected_result, $manager->getGroupDefaultMembershipType($entity_type_id, $bundle_id));
+  }
+
+  /**
+   * Data provider for testGetGroupDefaultMembershipType.
+   *
+   * @return array
+   *   Test cases with membership types config, entity type, bundle, and
+   *   expected result.
+   */
+  public static function providerTestGetGroupDefaultMembershipType(): array {
+    return [
+      // No membership types configured - returns default.
+      [[], 'node', 'group_type_a', OgMembershipInterface::TYPE_DEFAULT],
+      // Custom membership type configured for this bundle.
+      [
+        ['node:group_type_a' => 'premium_membership'],
+        'node',
+        'group_type_a',
+        'premium_membership',
+      ],
+      // Different bundle has different type.
+      [
+        [
+          'node:group_type_a' => 'premium_membership',
+          'node:group_type_b' => 'basic_membership',
+        ],
+        'node',
+        'group_type_b',
+        'basic_membership',
+      ],
+      // Non-configured bundle returns default.
+      [
+        ['node:group_type_a' => 'premium_membership'],
+        'node',
+        'group_type_b',
+        OgMembershipInterface::TYPE_DEFAULT,
+      ],
+    ];
+  }
+
+  /**
+   * Tests setting a custom membership type for a group bundle.
+   *
+   * @covers ::setGroupDefaultMembershipType
+   * @covers ::getGroupDefaultMembershipType
+   */
+  public function testSetGroupDefaultMembershipType(): void {
+    $this->configFactory->getEditable('og.settings')
+      ->willReturn($this->config->reveal())
+      ->shouldBeCalled();
+
+    $this->configFactory->get('og.settings')
+      ->willReturn($this->config->reveal())
+      ->shouldBeCalled();
+
+    // After setting a custom type.
+    $membership_types_after = ['node:group_type_a' => 'premium_membership'];
+
+    // Return empty array on first two calls, then the updated array.
+    // Call 1: First getGroupDefaultMembershipType() - returns []
+    // Call 2: setGroupDefaultMembershipType() reads current value - returns []
+    // Call 3: Second getGroupDefaultMembershipType() - returns updated array.
+    $this->config->get('group_membership_types')
+      ->willReturn([], [], $membership_types_after);
+
+    $this->config->set('group_membership_types', $membership_types_after)
+      ->shouldBeCalled();
+
+    $this->config->save()
+      ->shouldBeCalled();
+
+    // Mock entity storage for the second getGroupDefaultMembershipType call
+    // which will validate the 'premium_membership' entity exists.
+    $storage = $this->prophesize(EntityStorageInterface::class);
+    $mock_entity = $this->prophesize(OgMembershipTypeInterface::class);
+
+    $storage->load('premium_membership')
+      ->willReturn($mock_entity->reveal())
+      ->shouldBeCalled();
+
+    $this->entityTypeManager->getStorage('og_membership_type')
+      ->willReturn($storage->reveal())
+      ->shouldBeCalled();
+
+    $manager = $this->createGroupManager();
+
+    // Verify default is returned initially.
+    $this->assertSame(
+      OgMembershipInterface::TYPE_DEFAULT,
+      $manager->getGroupDefaultMembershipType('node', 'group_type_a')
+    );
+
+    // Set a custom membership type.
+    $manager->setGroupDefaultMembershipType('node', 'group_type_a', 'premium_membership');
+
+    // Verify the custom type is now returned.
+    $this->assertSame(
+      'premium_membership',
+      $manager->getGroupDefaultMembershipType('node', 'group_type_a')
+    );
+  }
+
+  /**
+   * Tests that a deleted membership type falls back to default.
+   *
+   * This tests the scenario where a membership type is configured for a group
+   * but the membership type entity has been deleted. In this case, the system
+   * should gracefully fall back to the default membership type.
+   *
+   * @covers ::getGroupDefaultMembershipType
+   */
+  public function testGetGroupDefaultMembershipTypeDeletedType(): void {
+    $this->configFactory->get('og.settings')
+      ->willReturn($this->config->reveal())
+      ->shouldBeCalled();
+
+    // Configuration references a deleted membership type.
+    $this->config->get('group_membership_types')
+      ->willReturn(['node:group_type_a' => 'deleted_membership'])
+      ->shouldBeCalled();
+
+    // Mock the entity type manager and storage.
+    $storage = $this->prophesize(EntityStorageInterface::class);
+
+    // The membership type entity doesn't exist (returns NULL).
+    $storage->load('deleted_membership')
+      ->willReturn(NULL)
+      ->shouldBeCalled();
+
+    $this->entityTypeManager->getStorage('og_membership_type')
+      ->willReturn($storage->reveal())
+      ->shouldBeCalled();
+
+    $manager = $this->createGroupManager();
+
+    // Should fall back to default when the configured type doesn't exist.
+    $this->assertSame(
+      OgMembershipInterface::TYPE_DEFAULT,
+      $manager->getGroupDefaultMembershipType('node', 'group_type_a')
+    );
   }
 
 }

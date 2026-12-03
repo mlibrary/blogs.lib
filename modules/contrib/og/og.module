@@ -11,9 +11,13 @@ use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBundleBase;
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Field\FieldConfigInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\Entity\OgRole;
@@ -50,15 +54,19 @@ function og_entity_insert(EntityInterface $entity) {
   }
 
   $owner = $entity->getOwner();
-  if (empty($owner) || $owner->isAnonymous()) {
-    // User is anonymous, se we cannot set a membership for them.
+  if (!$owner instanceof UserInterface) {
+    return;
+  }
+
+  if ($owner->isAnonymous()) {
+    // User is anonymous, so we cannot set a membership for them.
     return;
   }
 
   // Other modules that implement hook_entity_insert() might already have
   // created a membership ahead of us.
-  if (!Og::getMembership($entity, $entity->getOwner(), OgMembershipInterface::ALL_STATES)) {
-    $membership = Og::createMembership($entity, $entity->getOwner());
+  if (!Og::getMembership($entity, $owner, OgMembershipInterface::ALL_STATES)) {
+    $membership = Og::createMembership($entity, $owner);
     $membership->save();
   }
 }
@@ -119,6 +127,93 @@ function og_entity_delete(EntityInterface $entity) {
 }
 
 /**
+ * Form submit handler to preserve hidden group references.
+ */
+function og_form_preserve_hidden_groups_submit(array &$form, FormStateInterface $form_state): void {
+  $original_values = $form_state->get('og_original_audience_values');
+  if (empty($original_values)) {
+    return;
+  }
+
+  $form_object = $form_state->getFormObject();
+  if (!$form_object instanceof EntityFormInterface) {
+    return;
+  }
+
+  /** @var \Drupal\Core\Entity\FieldableEntityInterface $entity */
+  $entity = $form_object->getEntity();
+  $account = \Drupal::currentUser();
+  /** @var \Drupal\og\OgAccessInterface $og_access */
+  $og_access = \Drupal::service('og.access');
+
+  foreach ($original_values as $field_name => $original_field_values) {
+    if (!$entity->hasField($field_name)) {
+      continue;
+    }
+
+    $field = $entity->get($field_name);
+    $current_ids = [];
+    foreach ($field->getValue() as $item) {
+      if (isset($item['target_id'])) {
+        $current_ids[] = (int) $item['target_id'];
+      }
+    }
+
+    $original_ids = [];
+    foreach ($original_field_values as $item) {
+      if (isset($item['target_id'])) {
+        $original_ids[] = (int) $item['target_id'];
+      }
+    }
+
+    if (empty($original_ids)) {
+      continue;
+    }
+
+    $missing_ids = array_diff($original_ids, $current_ids);
+    if (empty($missing_ids)) {
+      continue;
+    }
+
+    $target_type = $field->getFieldDefinition()->getSetting('target_type');
+    $group_storage = \Drupal::entityTypeManager()->getStorage($target_type);
+    $groups = $group_storage->loadMultiple($missing_ids);
+
+    $preserve_ids = [];
+    foreach ($missing_ids as $group_id) {
+      if (!isset($groups[$group_id])) {
+        continue;
+      }
+
+      $access = $og_access->userAccessGroupContentEntityOperation('create', $groups[$group_id], $entity, $account);
+      if (!$access->isAllowed()) {
+        $preserve_ids[] = (int) $group_id;
+      }
+    }
+
+    if (empty($preserve_ids)) {
+      continue;
+    }
+
+    $final_ids = [];
+    foreach ($original_ids as $group_id) {
+      if (in_array($group_id, $current_ids, TRUE) || in_array($group_id, $preserve_ids, TRUE)) {
+        $final_ids[] = $group_id;
+      }
+    }
+
+    foreach ($current_ids as $group_id) {
+      if (!in_array($group_id, $final_ids, TRUE)) {
+        $final_ids[] = $group_id;
+      }
+    }
+
+    $entity->set($field_name, array_map(static fn(int $group_id): array => ['target_id' => $group_id], $final_ids));
+    $entity->save();
+  }
+}
+
+/**
  * Implements hook_entity_access().
  */
 function og_entity_access(EntityInterface $entity, $operation, AccountInterface $account) {
@@ -167,10 +262,11 @@ function og_entity_access(EntityInterface $entity, $operation, AccountInterface 
     $node_access_strict = \Drupal::config('og.settings')->get('node_access_strict');
 
     // Otherwise, ignore or deny based on whether strict node access is set.
-    return AccessResult::forbiddenIf($node_access_strict);
+    return AccessResult::forbiddenIf($node_access_strict)
+      ->addCacheableDependency($access);
   }
 
-  return AccessResult::forbidden();
+  return AccessResult::forbidden()->addCacheableDependency($access);
 }
 
 /**
@@ -195,6 +291,7 @@ function og_og_membership_type_access(OgMembershipTypeInterface $entity, $operat
  */
 function og_entity_create_access(AccountInterface $account, array $context, $bundle) {
   $entity_type_id = $context['entity_type_id'];
+  $bundle = $bundle ?: $entity_type_id;
 
   if (!Og::isGroupContent($entity_type_id, $bundle)) {
     // Not a group content.
@@ -231,7 +328,6 @@ function og_entity_create_access(AccountInterface $account, array $context, $bun
     $options = [
       'target_type' => $field_definition->getFieldStorageDefinition()->getSetting('target_type'),
       'handler' => $field_definition->getSetting('handler'),
-      'field_mode' => 'admin',
     ];
     /** @var \Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginManager $handler */
     $handler = \Drupal::service('plugin.manager.entity_reference_selection');
@@ -307,7 +403,170 @@ function og_field_formatter_info_alter(array &$info) {
  * Implements hook_field_widget_info_alter().
  */
 function og_field_widget_info_alter(array &$info) {
-  $info['options_buttons']['field_types'][] = OgGroupAudienceHelperInterface::GROUP_REFERENCE;
+  $field_types = [
+    'entity_reference_autocomplete',
+    'entity_reference_autocomplete_tags',
+    'options_buttons',
+    'options_select',
+  ];
+
+  foreach ($field_types as $field_type) {
+    $info[$field_type]['field_types'][] = OgGroupAudienceHelperInterface::GROUP_REFERENCE;
+  }
+}
+
+/**
+ * Implements hook_element_info_alter().
+ *
+ * Inject our process callback into core's 'entity_autocomplete' element so we
+ * can attach the group-content context (entity type + bundle) to the AJAX
+ * request. The OG selection handler reads these query parameters to scope
+ * results and access checks to the correct group, even when the full form
+ * entity isn't available during the autocomplete request lifecycle.
+ *
+ * Specifically, 'entity_type' and 'bundle' are consumed in
+ * OgSelection::buildEntityQuery() to construct a stub entity and apply
+ * group-aware filtering.
+ *
+ * @see \Drupal\og\Plugin\EntityReferenceSelection\OgSelection::buildEntityQuery()
+ */
+function og_element_info_alter(array &$type) {
+  if (isset($type['entity_autocomplete'])) {
+    array_unshift($type['entity_autocomplete']['#process'], 'og_process_entity_autocomplete');
+  }
+}
+
+/**
+ * Custom process callback for 'entity_autocomplete' on OG audience fields.
+ *
+ * When the element belongs to a group-content entity form, add 'entity_type'
+ * and 'bundle' to '#autocomplete_query_parameters'. The OG selection handler
+ * consumes these to create a stub entity and perform group-aware access checks
+ * and filtering, ensuring autocomplete suggestions respect the group context.
+ *
+ * @see \Drupal\og\Plugin\EntityReferenceSelection\OgSelection::buildEntityQuery()
+ */
+function og_process_entity_autocomplete(array &$element, FormStateInterface $form_state, array &$complete_form) {
+  if (!($form_state->getFormObject() instanceof EntityFormInterface)) {
+    return $element;
+  }
+
+  $entity = $form_state->getFormObject()->getEntity();
+  if (!($entity instanceof ContentEntityInterface)) {
+    return $element;
+  }
+  // Guarding against bad parents.
+  if (empty($element['#parents'])) {
+    return $element;
+  }
+
+  // Walk up the parents to find the actual entity field name.
+  $field_definition = NULL;
+  foreach ($element['#parents'] as $parent) {
+    if ($entity->hasField($parent)) {
+      $field_definition = $entity->getFieldDefinition($parent);
+      break;
+    }
+  }
+
+  if (!$field_definition instanceof FieldDefinitionInterface) {
+    return $element;
+  }
+
+  if (\Drupal::service('og.group_audience_helper')->isGroupAudienceField($field_definition)) {
+    // Pass minimal context so the selection handler can scope the query.
+    // These are read by OgSelection::buildEntityQuery() when the full entity
+    // isn't available to the autocomplete callback.
+    // @see \Drupal\og\Plugin\EntityReferenceSelection\OgSelection::buildEntityQuery()
+    $element['#autocomplete_query_parameters']['entity_type'] = $form_state->getFormObject()->getEntity()->getEntityTypeId();
+    $element['#autocomplete_query_parameters']['bundle'] = $form_state->getFormObject()->getEntity()->bundle();
+  }
+  return $element;
+}
+
+/**
+ * Implements hook_field_widget_complete_form_alter().
+ *
+ * Removes inaccessible group references to prevent empty rows in the widget,
+ * and stores original values so hidden groups can be preserved on submit.
+ *
+ * Note: Access filtering is done here rather than in
+ * OgEntityReferenceFieldItemList::referencedEntities() to avoid affecting
+ * programmatic access to field data.
+ */
+function og_field_widget_complete_form_alter(&$field_widget_complete_form, FormStateInterface $form_state, array $context) {
+  $field_definition = $context['items']->getFieldDefinition();
+  if (!\Drupal::service('og.group_audience_helper')->isGroupAudienceField($field_definition)) {
+    return;
+  }
+
+  $items = $context['items'];
+  $entity = $items->getEntity();
+
+  // Skip for new entities.
+  if ($entity->isNew()) {
+    return;
+  }
+
+  $field_name = $field_definition->getName();
+
+  // Store original values for this audience field.
+  $original_values = $form_state->get('og_original_audience_values') ?? [];
+  $original_values[$field_name] = $items->getValue();
+  $form_state->set('og_original_audience_values', $original_values);
+
+  // Register the submit handler via #after_build.
+  if (!$form_state->get('og_submit_handler_registered')) {
+    $form_object = $form_state->getFormObject();
+    if ($form_object instanceof EntityFormInterface) {
+      $form_state->set('og_submit_handler_registered', TRUE);
+      $field_widget_complete_form['widget']['#after_build'][] = '_og_register_preserve_hidden_groups_submit';
+    }
+  }
+
+  $account = \Drupal::currentUser();
+  // Bypass filtering for OG admin.
+  if ($account->hasPermission('administer organic groups')) {
+    return;
+  }
+
+  /** @var \Drupal\og\OgAccessInterface $og_access */
+  $og_access = \Drupal::service('og.access');
+
+  // Handle tags widget (entity_reference_autocomplete_tags).
+  if (isset($field_widget_complete_form['widget']['target_id']['#default_value'])) {
+    $default_value = &$field_widget_complete_form['widget']['target_id']['#default_value'];
+    if (is_array($default_value)) {
+      $default_value = array_values(array_filter($default_value, static fn($group) => !$group instanceof EntityInterface || $og_access->userAccessGroupContentEntityOperation('create', $group, $entity, $account)->isAllowed()));
+    }
+    return;
+  }
+
+  // Handle multi-value widgets (separate element per delta).
+  $target_type = $field_definition->getSetting('target_type');
+  $storage = \Drupal::entityTypeManager()->getStorage($target_type);
+
+  foreach ($items as $delta => $item) {
+    if (!isset($field_widget_complete_form['widget'][$delta]) || empty($item->target_id)) {
+      continue;
+    }
+
+    $group = $storage->load($item->target_id);
+    if (!$group || !$og_access->userAccessGroupContentEntityOperation('create', $group, $entity, $account)->isAllowed()) {
+      unset($field_widget_complete_form['widget'][$delta]);
+    }
+  }
+}
+
+/**
+ * After build callback to register the preserve hidden groups submit handler.
+ */
+function _og_register_preserve_hidden_groups_submit(array $element, FormStateInterface $form_state): array {
+  $complete_form = &$form_state->getCompleteForm();
+  if (isset($complete_form['actions']['submit']['#submit'])) {
+    $complete_form['actions']['submit']['#submit'][] = 'og_form_preserve_hidden_groups_submit';
+  }
+  return $element;
 }
 
 /**
@@ -322,6 +581,7 @@ function og_field_widget_info_alter(array &$info) {
 function og_entity_type_alter(array &$entity_types) {
   /** @var \Drupal\Core\Entity\EntityTypeInterface $entity_type */
   foreach ($entity_types as $entity_type_id => $entity_type) {
+    // Register 'og-admin-routes' link template; access is checked at runtime.
     $entity_type->setLinkTemplate('og-admin-routes', "/group/$entity_type_id/{{$entity_type_id}}/admin");
   }
 }
@@ -419,7 +679,7 @@ function og_og_role_insert(OgRoleInterface $role) {
       ],
       'plugin' => 'og_membership_add_single_role_action',
     ]);
-    $action->trustData()->save();
+    $action->save();
   }
   $remove_id = 'og_membership_remove_single_role_action.' . $role->getName();
   if (!Action::load($remove_id)) {
@@ -432,7 +692,7 @@ function og_og_role_insert(OgRoleInterface $role) {
       ],
       'plugin' => 'og_membership_remove_single_role_action',
     ]);
-    $action->trustData()->save();
+    $action->save();
   }
 }
 
@@ -456,5 +716,69 @@ function og_og_role_delete(OgRoleInterface $role) {
 
   foreach ($actions as $action) {
     $action->delete();
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for field_config_edit_form.
+ *
+ * Preserves user's selection of OG entity reference selection handler.
+ */
+function og_form_field_config_edit_form_alter(&$form, FormStateInterface $form_state) {
+  /** @var \Drupal\Core\Entity\EntityFormInterface $form_object */
+  $form_object = $form_state->getFormObject();
+  /** @var \Drupal\Core\Field\FieldConfigInterface $field */
+  $field = $form_object->getEntity();
+
+  if ($field->getType() !== 'og_standard_reference') {
+    return;
+  }
+
+  // Add submit handler to capture user's handler selection.
+  $form['actions']['submit']['#submit'][] = 'og_field_config_edit_form_submit';
+}
+
+/**
+ * Submit handler for field config edit form.
+ *
+ * Saves the user's selected handler to temp storage for later restoration.
+ */
+function og_field_config_edit_form_submit(array &$form, FormStateInterface $form_state) {
+  /** @var \Drupal\Core\Entity\EntityFormInterface $form_object */
+  $form_object = $form_state->getFormObject();
+  /** @var \Drupal\Core\Field\FieldConfigInterface $field */
+  $field = $form_object->getEntity();
+
+  $values = $form_state->getValues();
+  $intended_handler = $values['settings']['handler'] ?? NULL;
+
+  if ($intended_handler) {
+    // Store user's selection in temp storage.
+    $tempStore = \Drupal::service('tempstore.private')->get('og_field_config');
+    $tempStore->set('field_handler_' . $field->uuid(), $intended_handler);
+
+    $field->setSetting('handler', $intended_handler);
+    $field->save();
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for field_config.
+ *
+ * Restores user's selected handler, overriding core's weight-based selection.
+ */
+function og_field_config_presave(FieldConfigInterface $field) {
+  if ($field->getType() !== 'og_standard_reference') {
+    return;
+  }
+
+  // Retrieve user's intended handler from temp storage.
+  $tempStore = \Drupal::service('tempstore.private')->get('og_field_config');
+  $intended_handler = $tempStore->get('field_handler_' . $field->uuid());
+
+  if ($intended_handler) {
+    // Restore user's selection before save.
+    $field->setSetting('handler', $intended_handler);
+    $tempStore->delete('field_handler_' . $field->uuid());
   }
 }

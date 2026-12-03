@@ -12,31 +12,17 @@ use Symfony\Contracts\EventDispatcher\Event;
 class GroupCreationEvent extends Event implements GroupCreationEventInterface {
 
   /**
-   * The entity type ID of the group type.
-   *
-   * @var string
-   */
-  protected $entityTypeId;
-
-  /**
-   * The bundle ID of the group type.
-   *
-   * @var string
-   */
-  protected $bundleId;
-
-  /**
    * Constructs a GroupCreationEvent object.
    *
-   * @param string $entity_type_id
+   * @param string $entityTypeId
    *   The entity type ID of the group type.
-   * @param string $bundle_id
+   * @param string $bundleId
    *   The bundle ID of the group type.
    */
-  public function __construct($entity_type_id, $bundle_id) {
-    $this->entityTypeId = $entity_type_id;
-    $this->bundleId = $bundle_id;
-  }
+  public function __construct(
+    protected readonly string $entityTypeId,
+    protected readonly string $bundleId,
+  ) {}
 
   /**
    * {@inheritdoc}

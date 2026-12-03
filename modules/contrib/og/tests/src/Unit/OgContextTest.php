@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
-use Drupal\Component\Plugin\PluginManagerInterface;
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\TypedData\EntityDataDefinition;
 use Drupal\Core\TypedData\TypedDataInterface;
 use Drupal\Core\TypedData\TypedDataManagerInterface;
+use Drupal\og\OgGroupResolverPluginManager;
 use Drupal\Tests\UnitTestCase;
 use Drupal\og\ContextProvider\OgContext;
 use Drupal\og\OgGroupResolverInterface;
@@ -31,45 +32,35 @@ class OgContextTest extends UnitTestCase {
 
   /**
    * A mocked plugin manager.
-   *
-   * @var \Drupal\Component\Plugin\PluginManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $pluginManager;
+  protected OgGroupResolverPluginManager|ObjectProphecy $pluginManager;
 
   /**
    * A mocked config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $configFactory;
+  protected ConfigFactoryInterface|ObjectProphecy $configFactory;
 
   /**
    * A mocked typed data manager service.
-   *
-   * @var \Drupal\Core\TypedData\TypedDataManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $typedDataManager;
+  protected TypedDataManagerInterface|ObjectProphecy $typedDataManager;
 
   /**
    * A mocked typed data definition.
-   *
-   * @var \Drupal\Core\Entity\TypedData\EntityDataDefinition|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $dataDefinition;
+  protected EntityDataDefinition|ObjectProphecy $dataDefinition;
 
   /**
    * A mocked typed data object.
-   *
-   * @var \Drupal\Core\TypedData\TypedDataInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $typedData;
+  protected TypedDataInterface|ObjectProphecy $typedData;
 
   /**
    * An array of mocked test entities.
    *
    * @var \Drupal\Core\Entity\ContentEntityInterface[]|\Prophecy\Prophecy\ObjectProphecy[]
    */
-  protected $entities;
+  protected array $entities;
 
   /**
    * {@inheritdoc}
@@ -77,7 +68,7 @@ class OgContextTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->pluginManager = $this->prophesize(PluginManagerInterface::class);
+    $this->pluginManager = $this->prophesize(OgGroupResolverPluginManager::class);
     $this->configFactory = $this->prophesize(ConfigFactoryInterface::class);
     $this->typedDataManager = $this->prophesize(TypedDataManagerInterface::class);
     $this->dataDefinition = $this->prophesize(EntityDataDefinition::class);
@@ -149,7 +140,7 @@ class OgContextTest extends UnitTestCase {
    *
    * @dataProvider getRuntimeContextsProvider
    */
-  public function testGetRuntimeContexts(array $unqualified_context_ids, array $group_resolvers, $expected_context, array $expected_cache_contexts) {
+  public function testGetRuntimeContexts(array $unqualified_context_ids, array $group_resolvers, string|false $expected_context, array $expected_cache_contexts): void {
     // Make the test entities available in the local scope so we can use it in
     // anonymous functions.
     $entities = $this->entities;
@@ -171,7 +162,7 @@ class OgContextTest extends UnitTestCase {
       $plugin->isPropagationStopped()
         ->willReturn(!empty($group_resolver['stop_propagation']));
       $plugin->resolve(Argument::type(OgResolvedGroupCollectionInterface::class))
-        ->will(function ($args) use ($entities, $group_resolver) {
+        ->will(function ($args) use ($entities, $group_resolver): void {
           /** @var \Drupal\og\OgResolvedGroupCollectionInterface $collection */
           $collection = $args[0];
           foreach ($group_resolver['candidates'] as $candidate) {
@@ -227,7 +218,7 @@ class OgContextTest extends UnitTestCase {
    * @return array
    *   An array of test data.
    */
-  public static function getRuntimeContextsProvider() {
+  public static function getRuntimeContextsProvider(): array {
     return [
       // When 'og' is not present in the list of requested context IDs, then it
       // should not return any context.

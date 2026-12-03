@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Block;
 
+use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\field\FieldStorageConfigInterface;
 use Drupal\og\GroupTypeManagerInterface;
 use Drupal\og\OgContextInterface;
@@ -18,65 +20,22 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides a block that shows recent group content for the current group.
- *
- * @Block(
- *   id = "og_recent_group_content",
- *   admin_label = @Translation("Recent group content")
- * )
  */
+#[Block(
+  id: 'og_recent_group_content',
+  admin_label: new TranslatableMarkup('Recent group content'),
+)]
 class RecentGroupContentBlock extends BlockBase implements ContainerFactoryPluginInterface {
 
-  /**
-   * The OG context provider.
-   *
-   * @var \Drupal\og\OgContextInterface
-   */
-  protected $ogContext;
-
-  /**
-   * The entity type manager, needed to load entities.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The OG group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
-   */
-  protected $groupTypeManager;
-
-  /**
-   * The bundle information service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected $entityTypeBundleInfo;
-
-  /**
-   * Constructs a RecentGroupContentBlock object.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin ID for the plugin instance.
-   * @param string $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\og\OgContextInterface $og_context
-   *   The OG context provider.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\og\GroupTypeManagerInterface $group_type_manager
-   *   The OG group type manager.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
-   *   The bundle info service.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, OgContextInterface $og_context, EntityTypeManagerInterface $entity_type_manager, GroupTypeManagerInterface $group_type_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info) {
-    $this->ogContext = $og_context;
-    $this->entityTypeManager = $entity_type_manager;
-    $this->groupTypeManager = $group_type_manager;
-    $this->entityTypeBundleInfo = $entity_type_bundle_info;
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly OgContextInterface $ogContext,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    protected readonly EntityTypeBundleInfoInterface $entityTypeBundleInfo,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
 

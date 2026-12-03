@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\KernelTests\KernelTestBase;
@@ -20,10 +21,8 @@ class CacheInvalidationOnGroupChangeTest extends KernelTestBase {
 
   /**
    * The cache backend.
-   *
-   * @var \Drupal\Core\Cache\CacheBackendInterface
    */
-  protected $cache;
+  protected CacheBackendInterface $cache;
 
   /**
    * {@inheritdoc}
@@ -45,6 +44,9 @@ class CacheInvalidationOnGroupChangeTest extends KernelTestBase {
 
     $this->installEntitySchema('entity_test');
     $this->installEntitySchema('user');
+    $this->installEntitySchema('og_membership');
+    $this->registerEntityTestBundle('group', 'Group');
+    $this->registerEntityTestBundle('group_content', 'Group content');
 
     $this->cache = $this->container->get('cache.default');
 
@@ -72,7 +74,7 @@ class CacheInvalidationOnGroupChangeTest extends KernelTestBase {
   /**
    * Tests if the cache is correctly invalidated on group change.
    */
-  public function testCacheInvalidationOnGroupChange() {
+  public function testCacheInvalidationOnGroupChange(): void {
     // Create two groups.
     $groups = [];
     for ($i = 0; $i < 2; $i++) {
@@ -192,8 +194,20 @@ class CacheInvalidationOnGroupChangeTest extends KernelTestBase {
    * @return false|object
    *   The cache item or FALSE on failure.
    */
-  protected function getCachedData(ContentEntityInterface $group) {
+  protected function getCachedData(ContentEntityInterface $group): false|object {
     return $this->cache->get($this->generateCid($group));
+  }
+
+  /**
+   * Registers an entity_test bundle for the duration of the test run.
+   */
+  private function registerEntityTestBundle(string $bundle, string $label): void {
+    $state = $this->container->get('state');
+    $key = 'entity_test.bundles';
+    $bundles = $state->get($key, ['entity_test' => ['label' => 'Entity Test Bundle']]);
+    $bundles[$bundle] = ['label' => $label];
+    $state->set($key, $bundles);
+    $this->container->get('entity_bundle.listener')->onBundleCreate($bundle, 'entity_test');
   }
 
 }

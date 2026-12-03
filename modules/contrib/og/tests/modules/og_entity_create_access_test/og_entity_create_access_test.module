@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * @file
+ * Support module for testing og_entity_create_access() with NULL bundle.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Entity\EntityTypeInterface;
+
+/**
+ * Implements hook_entity_bundle_field_info().
+ *
+ * @see \Drupal\Tests\og\Kernel\Entity\EntityCreateAccessTest::testEntityCreateAccessWithNullBundle()
+ */
+function og_entity_create_access_test_entity_bundle_field_info(EntityTypeInterface $entity_type, string $bundle, array $base_field_definitions): array {
+  return [];
+}

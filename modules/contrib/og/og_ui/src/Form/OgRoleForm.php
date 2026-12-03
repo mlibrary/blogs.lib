@@ -6,6 +6,7 @@ namespace Drupal\og_ui\Form;
 
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\Entity\OgRole;
 use Drupal\og\Og;
 use Drupal\og\OgRoleInterface;
@@ -17,32 +18,23 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 class OgRoleForm extends EntityForm {
 
   /**
-   * The entity being used by this form.
-   *
-   * @var \Drupal\og\Entity\OgRole
-   */
-  protected $entity;
-
-  /**
    * {@inheritdoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state, $entity_type_id = '', $bundle_id = '') {
-    $og_role = $this->entity;
-
-    if ($og_role->isNew()) {
+    if ($this->getEntity()->isNew()) {
       // Return a 404 error when this is not a group.
       if (!Og::isGroup($entity_type_id, $bundle_id)) {
         throw new NotFoundHttpException();
       }
 
-      $og_role->setGroupType($entity_type_id);
-      $og_role->setGroupBundle($bundle_id);
+      $this->getEntity()->setGroupType($entity_type_id);
+      $this->getEntity()->setGroupBundle($bundle_id);
     }
 
     $form['label'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Role name'),
-      '#default_value' => $og_role->label(),
+      '#default_value' => $this->getEntity()->label(),
       '#size' => 30,
       '#required' => TRUE,
       '#maxlength' => 64,
@@ -51,19 +43,19 @@ class OgRoleForm extends EntityForm {
 
     $form['name'] = [
       '#type' => 'machine_name',
-      '#default_value' => $og_role->getName(),
+      '#default_value' => $this->getEntity()->getName(),
       '#required' => TRUE,
-      '#disabled' => !$og_role->isNew(),
+      '#disabled' => !$this->getEntity()->isNew(),
       '#size' => 30,
       '#maxlength' => 64,
       '#machine_name' => [
         'exists' => [$this, 'exists'],
       ],
-      '#field_prefix' => $og_role->getGroupType() . '-' . $og_role->getGroupBundle() . '-',
+      '#field_prefix' => $this->getEntity()->getGroupType() . '-' . $this->getEntity()->getGroupBundle() . '-',
     ];
     $form['weight'] = [
       '#type' => 'value',
-      '#value' => $og_role->getWeight(),
+      '#value' => $this->getEntity()->getWeight(),
     ];
 
     $form['role_type'] = [
@@ -71,7 +63,7 @@ class OgRoleForm extends EntityForm {
       '#value' => OgRoleInterface::ROLE_TYPE_STANDARD,
     ];
 
-    return parent::buildForm($form, $form_state, $og_role);
+    return parent::buildForm($form, $form_state);
   }
 
   /**
@@ -79,48 +71,40 @@ class OgRoleForm extends EntityForm {
    *
    * Cannot use OgRole::load as the #machine_name callback as we are only
    * allowing editing the role name.
-   *
-   * @param string $role_name
-   *   The role name.
-   *
-   * @return \Drupal\og\Entity\OgRole|null
-   *   The OG role if it exists. NULL otherwise.
    */
-  public function exists($role_name) {
-    $og_role = $this->entity;
-    return OgRole::getRole($og_role->getGroupType(), $og_role->getGroupBundle(), $role_name);
+  public function exists(string $role_name): ?OgRoleInterface {
+    return OgRole::getRole($this->getEntity()->getGroupType(), $this->getEntity()->getGroupBundle(), $role_name);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function save(array $form, FormStateInterface $form_state) {
-    $og_role = $this->entity;
-
+  public function save(array $form, FormStateInterface $form_state): int {
     // Prevent leading and trailing spaces in role names.
-    $og_role->set('label', trim($og_role->label()));
-    $og_role->set('name', trim($og_role->get('name')));
-    $status = $og_role->save();
+    $this->getEntity()->set('label', trim($this->getEntity()->label()));
+    $this->getEntity()->set('name', trim($this->getEntity()->get('name')));
+    $status = $this->getEntity()->save();
 
-    $edit_link = $this->entity->toLink($this->t('Edit'), 'edit-form')->toString();
+    $edit_link = $this->getEntity()->toLink($this->t('Edit'), 'edit-form')->toString();
     if ($status == SAVED_UPDATED) {
-      $this->messenger()->addMessage($this->t('OG role %label has been updated.', ['%label' => $og_role->label()]));
+      $this->messenger()->addMessage($this->t('OG role %label has been updated.', ['%label' => $this->getEntity()->label()]));
       $this->logger('user')->notice('OG role %label has been updated.', [
-        '%label' => $og_role->label(),
+        '%label' => $this->getEntity()->label(),
         'link' => $edit_link,
       ]);
     }
     else {
-      $this->messenger()->addMessage($this->t('OG role %label has been added.', ['%label' => $og_role->label()]));
+      $this->messenger()->addMessage($this->t('OG role %label has been added.', ['%label' => $this->getEntity()->label()]));
       $this->logger('user')->notice('OG role %label has been added.', [
-        '%label' => $og_role->label(),
+        '%label' => $this->getEntity()->label(),
         'link' => $edit_link,
       ]);
     }
-    // Cannot use $og_role->url() because we need to pass mandatory parameters.
+    // Cannot use $this->getEntity()->toUrl() because we need to pass mandatory
+    // parameters.
     $form_state->setRedirect('entity.og_role.collection', [
-      'entity_type_id' => $og_role->getGroupType(),
-      'bundle_id' => $og_role->getGroupBundle(),
+      'entity_type_id' => $this->getEntity()->getGroupType(),
+      'bundle_id' => $this->getEntity()->getGroupBundle(),
     ]);
 
     return $status;
@@ -136,10 +120,24 @@ class OgRoleForm extends EntityForm {
    *   An object that, when cast to a string, returns the translated title
    *   callback.
    */
-  public function editRoleTitleCallback(OgRole $og_role) {
+  public function editRoleTitleCallback(OgRole $og_role): TranslatableMarkup {
     return $this->t('Edit OG role %label', [
       '%label' => $og_role->getLabel(),
     ]);
+  }
+
+  /**
+   * Returns the OG role entity.
+   *
+   * Extending the parent method for the sake of narrowing entity strict tying.
+   *
+   * @return \Drupal\og\OgRoleInterface
+   *   The OG role entity.
+   */
+  public function getEntity(): OgRoleInterface {
+    $og_role = $this->entity;
+    assert($og_role instanceof OgRoleInterface);
+    return $og_role;
   }
 
 }

@@ -21,24 +21,8 @@ class AccessEventBase extends Event implements AccessEventInterface {
 
   /**
    * The access result.
-   *
-   * @var \Drupal\Core\Access\AccessResultInterface
    */
-  protected $access;
-
-  /**
-   * The group that provides the context for the access check.
-   *
-   * @var \Drupal\Core\Entity\ContentEntityInterface
-   */
-  protected $group;
-
-  /**
-   * The user for which to check access.
-   *
-   * @var \Drupal\Core\Session\AccountInterface
-   */
-  protected $user;
+  protected AccessResultInterface $access;
 
   /**
    * Constructs an AccessEventBase event.
@@ -48,9 +32,10 @@ class AccessEventBase extends Event implements AccessEventInterface {
    * @param \Drupal\Core\Session\AccountInterface $user
    *   The user for which to check access.
    */
-  public function __construct(ContentEntityInterface $group, AccountInterface $user) {
-    $this->group = $group;
-    $this->user = $user;
+  public function __construct(
+    protected readonly ContentEntityInterface $group,
+    protected readonly AccountInterface $user,
+  ) {
     $this->access = AccessResult::neutral();
   }
 

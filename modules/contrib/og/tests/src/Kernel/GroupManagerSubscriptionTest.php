@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel;
 
+use Drupal\og\MembershipManagerInterface;
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\user\UserInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
@@ -33,24 +36,18 @@ class GroupManagerSubscriptionTest extends KernelTestBase {
 
   /**
    * Test group owner.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $owner;
+  protected UserInterface $owner;
 
   /**
    * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * The membership manager.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface $membershipManager;
 
   /**
    * {@inheritdoc}
@@ -95,7 +92,7 @@ class GroupManagerSubscriptionTest extends KernelTestBase {
    *
    * @dataProvider groupManagerSubscriptionProvider
    */
-  public function testGroupManagerSubscription($group_has_owner, $membership_is_overridden) {
+  public function testGroupManagerSubscription(bool $group_has_owner, bool $membership_is_overridden): void {
     // Create the group, with a specific title that can be detected by the hook
     // implementation that overrides the creation of the membership.
     // @see og_test_entity_insert()
@@ -123,7 +120,7 @@ class GroupManagerSubscriptionTest extends KernelTestBase {
    *
    * @dataProvider autoAddOwnersSettingProvider
    */
-  public function testAutoAddOwnersSetting($auto_add_group_owner_membership) {
+  public function testAutoAddOwnersSetting(bool $auto_add_group_owner_membership): void {
     $config = $this->container->get('config.factory')->getEditable('og.settings');
     $config->set('auto_add_group_owner_membership', $auto_add_group_owner_membership);
     $config->save();
@@ -148,7 +145,7 @@ class GroupManagerSubscriptionTest extends KernelTestBase {
    * @return bool
    *   Whether or not the membership is overridden.
    */
-  protected function isMembershipOverridden(?OgMembershipInterface $membership = NULL) {
+  protected function isMembershipOverridden(?OgMembershipInterface $membership = NULL): bool {
     // If the membership doesn't exist it is not overridden.
     if (empty($membership)) {
       return FALSE;
@@ -171,7 +168,7 @@ class GroupManagerSubscriptionTest extends KernelTestBase {
    *   - A boolean indicating whether or not another hook_entity_insert() will
    *     fire first and will override the membership.
    */
-  public static function groupManagerSubscriptionProvider() {
+  public static function groupManagerSubscriptionProvider(): array {
     return [
       // Test a group created by the group manager.
       [
@@ -205,7 +202,7 @@ class GroupManagerSubscriptionTest extends KernelTestBase {
    *   Array of data with values for the 'auto_add_group_owner_membership'
    *   config key.
    */
-  public static function autoAddOwnersSettingProvider() {
+  public static function autoAddOwnersSettingProvider(): array {
     return [
       [
         // Auto add owners.

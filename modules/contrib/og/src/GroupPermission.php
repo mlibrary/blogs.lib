@@ -18,9 +18,9 @@ class GroupPermission extends Permission {
    * For example, the 'subscribe' permission only applies to non-members. If
    * left empty, this permission applies to all roles.
    *
-   * @var array
+   * @var list<string>
    */
-  protected $roles = [];
+  protected array $roles = [];
 
   /**
    * Returns the roles to which this permission can be applied.

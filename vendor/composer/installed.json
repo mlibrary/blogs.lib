@@ -4332,42 +4332,41 @@
         },
         {
             "name": "drupal/og",
-            "version": "1.0.0-alpha14",
-            "version_normalized": "1.0.0.0-alpha14",
+            "version": "2.0.2",
+            "version_normalized": "2.0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/og.git",
-                "reference": "8.x-1.0-alpha14"
+                "reference": "2.0.2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/og-8.x-1.0-alpha14.zip",
-                "reference": "8.x-1.0-alpha14",
-                "shasum": "35391e87d80253f40c329e87d703215caf73afac"
+                "url": "https://ftp.drupal.org/files/projects/og-2.0.2.zip",
+                "reference": "2.0.2",
+                "shasum": "99bd90ea4e9ea54ebcd5c9b3cf320b6ff73058a9"
             },
             "require": {
-                "drupal/core": "^9 || ^10 || ^11"
+                "drupal/core": "^10.3 || ^11"
             },
             "require-dev": {
                 "drupal/coder": "^8.3.16",
-                "drush/drush": "^11 || ^12.5 || ^13.3",
-                "phpunit/phpunit": "^7 || ^8 || ^9 || ^10.5"
+                "drupal/quick_node_clone": "^1.20",
+                "drush/drush": "^12.5 || ^13.3"
             },
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "8.x-1.0-alpha14",
-                    "datestamp": "1747850269",
+                    "version": "2.0.2",
+                    "datestamp": "1780911434",
                     "security-coverage": {
-                        "status": "not-covered",
-                        "message": "Alpha releases are not covered by Drupal security advisories."
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
                     }
                 },
                 "patches_applied": {
                     "allow membership lookup in hooks": "patches/og-get-memberships.patch",
                     "add word email to subscribe": "patches/add-word-email-to-og-subscribe.patch",
-                    "change word group to blog in message": "patches/change-word-group-to-blog-in-message.patch",
-                    "fix og admin selection permissions": "patches/fix_og_admin_selection.patch"
+                    "change word group to blog in message": "patches/change-word-group-to-blog-in-message.patch"
                 }
             },
             "installation-source": "dist",
@@ -4421,7 +4420,7 @@
                     "homepage": "https://www.drupal.org/user/382067"
                 },
                 {
-                    "name": "RoySegall",
+                    "name": "roysegall",
                     "homepage": "https://www.drupal.org/user/1812910"
                 },
                 {

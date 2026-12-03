@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Cache\Context;
 
+use Drupal\Core\PrivateKey;
+use Drupal\og\MembershipManagerInterface;
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Database\Connection;
 use Drupal\Core\Cache\Context\CacheContextInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -44,38 +49,28 @@ class OgRoleCacheContextTest extends KernelTestBase {
 
   /**
    * The database connection.
-   *
-   * @var \Drupal\Core\Database\Connection
    */
-  protected $database;
+  protected Connection $database;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * The OG group type manager service.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * The OG membership manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface $membershipManager;
 
   /**
    * The private key handler.
-   *
-   * @var \Drupal\Core\PrivateKey
    */
-  protected $privateKey;
+  protected PrivateKey $privateKey;
 
   /**
    * {@inheritdoc}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel;
 
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
@@ -32,24 +34,18 @@ class OgDeleteOrphansTest extends KernelTestBase {
 
   /**
    * The plugin manager for OgDeleteOrphans plugins.
-   *
-   * @var \Drupal\Component\Plugin\PluginManagerInterface
    */
-  protected $ogDeleteOrphansPluginManager;
+  protected PluginManagerInterface $ogDeleteOrphansPluginManager;
 
   /**
    * A test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $group;
+  protected EntityInterface $group;
 
   /**
    * A test group content.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $groupContent;
+  protected EntityInterface $groupContent;
 
   /**
    * {@inheritdoc}
@@ -124,7 +120,7 @@ class OgDeleteOrphansTest extends KernelTestBase {
    *
    * @dataProvider ogDeleteOrphansPluginProvider
    */
-  public function testDeleteOrphans($plugin_id, $run_cron, $run_shutdown_functions, $asynchronous, $queue_id) {
+  public function testDeleteOrphans(string $plugin_id, bool $run_cron, bool $run_shutdown_functions, bool $asynchronous, string $queue_id): void {
     // Turn on deletion of orphans in the configuration and configure the chosen
     // plugin.
     $this->config('og.settings')
@@ -179,18 +175,19 @@ class OgDeleteOrphansTest extends KernelTestBase {
    * @param string $plugin_id
    *   The machine name of the plugin under test.
    * @param bool $run_cron
-   *   Whether or not cron jobs should be run as part of the test. Unused in
-   *   this test.
+   *   Whether cron jobs should be run as part of the test. Unused in this test.
+   * @param bool $shutdown
+   *   Whether shutdown functions should run.
    * @param bool $asynchronous
-   *   Whether or not the actual deletion of the orphans happens in an
-   *   asynchronous operation (e.g. pressing the button that launches the batch
-   *   process). Unused in this test.
+   *   Whether the actual deletion of the orphans happens in an asynchronous
+   *   operation (e.g. pressing the button that launches the batch process).
+   *   Unused in this test.
    * @param string $queue_id
    *   The ID of the queue that is used by the plugin under test.
    *
    * @dataProvider ogDeleteOrphansPluginProvider
    */
-  public function testDisabled($plugin_id, $run_cron, $asynchronous, $queue_id) {
+  public function testDisabled(string $plugin_id, bool $run_cron, bool $shutdown, bool $asynchronous, string $queue_id): void {
     // Disable deletion of orphans in the configuration and configure the chosen
     // plugin.
     $this->config('og.settings')
@@ -231,8 +228,11 @@ class OgDeleteOrphansTest extends KernelTestBase {
    *
    * @param string $queue_id
    *   The ID of the queue for which to count the items.
+   *
+   * @return int
+   *   Items count.
    */
-  protected function getQueueCount($queue_id) {
+  protected function getQueueCount(string $queue_id): int {
     return $this->container->get('queue')->get($queue_id)->numberOfItems();
   }
 
@@ -244,7 +244,7 @@ class OgDeleteOrphansTest extends KernelTestBase {
    * @param int $count
    *   The expected number of items in the queue.
    */
-  protected function assertQueueCount($queue_id, $count) {
+  protected function assertQueueCount(string $queue_id, int $count): void {
     $this->assertEquals($count, $this->getQueueCount($queue_id));
   }
 
@@ -254,7 +254,7 @@ class OgDeleteOrphansTest extends KernelTestBase {
    * @param int $expected
    *   The expected number of user memberships.
    */
-  protected function assertUserMembershipCount($expected) {
+  protected function assertUserMembershipCount(int $expected): void {
     $count = \Drupal::entityQuery('og_membership')->accessCheck()->count()->execute();
     $this->assertEquals($expected, $count);
   }
@@ -267,7 +267,7 @@ class OgDeleteOrphansTest extends KernelTestBase {
    * @param string $plugin_id
    *   The ID of the plugin that is responsible for processing the queue.
    */
-  protected function process($queue_id, $plugin_id) {
+  protected function process(string $queue_id, string $plugin_id): void {
     /** @var \Drupal\og\OgDeleteOrphansInterface $plugin */
     $plugin = $this->ogDeleteOrphansPluginManager->createInstance($plugin_id, []);
     while ($this->getQueueCount($queue_id) > 0) {

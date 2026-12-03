@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\OgGroupResolver;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Attribute\OgGroupResolver;
 use Drupal\og\OgResolvedGroupCollectionInterface;
 use Drupal\og\OgRouteGroupResolverBase;
 
@@ -12,13 +14,12 @@ use Drupal\og\OgRouteGroupResolverBase;
  *
  * This plugin inspects the current route and checks if it is an entity path for
  * a group entity.
- *
- * @OgGroupResolver(
- *   id = "route_group",
- *   label = "Group entity from current route",
- *   description = @Translation("Checks if the current route is an entity path that belongs to a group entity.")
- * )
  */
+#[OgGroupResolver(
+  id: 'route_group',
+  label: new TranslatableMarkup('Group entity from current route'),
+  description: new TranslatableMarkup('Checks if the current route is an entity path that belongs to a group entity.')
+)]
 class RouteGroupResolver extends OgRouteGroupResolverBase {
 
   /**

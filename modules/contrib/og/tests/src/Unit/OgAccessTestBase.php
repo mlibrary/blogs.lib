@@ -8,22 +8,27 @@ use Drupal\Core\Cache\Context\CacheContextsManager;
 use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
-use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Tests\UnitTestCase;
+use Drupal\og\Entity\OgRole;
 use Drupal\og\GroupTypeManagerInterface;
 use Drupal\og\MembershipManagerInterface;
 use Drupal\og\OgAccess;
+use Drupal\og\OgAccessInterface;
+use Drupal\og\OgContextInterface;
 use Drupal\og\OgMembershipInterface;
+use Drupal\og\OgRoleInterface;
 use Drupal\og\PermissionManager;
 use Drupal\user\EntityOwnerInterface;
-use Drupal\user\RoleInterface;
+use Drupal\user\UserInterface;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -35,94 +40,73 @@ class OgAccessTestBase extends UnitTestCase {
 
   /**
    * The mocked config handler.
-   *
-   * @var \Drupal\Core\Config\Config|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $config;
+  protected Config|ObjectProphecy $config;
 
   /**
    * A mocked test user.
-   *
-   * @var \Drupal\user\UserInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $user;
+  protected UserInterface|ObjectProphecy $user;
 
   /**
    * The ID of the test group.
-   *
-   * @var string
    */
-  protected $groupId;
+  protected string $groupId;
 
   /**
    * The entity type ID of the test group.
-   *
-   * @var string
    */
-  protected $entityTypeId;
+  protected string $entityTypeId;
 
   /**
    * The bundle ID of the test group.
-   *
-   * @var string
    */
-  protected $bundle;
+  protected string $bundle;
 
   /**
    * The mocked test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $group;
+  protected ContentEntityInterface|ObjectProphecy $group;
 
   /**
    * The mocked group manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface|ObjectProphecy $groupTypeManager;
 
   /**
    * The mocked permission manager.
-   *
-   * @var \Drupal\og\PermissionManager|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $permissionManager;
+  protected PermissionManager|ObjectProphecy $permissionManager;
 
   /**
    * The OgAccess class, this is the system under test.
-   *
-   * @var \Drupal\og\OgAccessInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogAccess;
+  protected OgAccessInterface|ObjectProphecy $ogAccess;
 
   /**
    * The group membership manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface|ObjectProphecy $membershipManager;
 
   /**
    * The entity type manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
+
+  /**
+   * The OG context provider.
+   */
+  protected OgContextInterface|ObjectProphecy $ogContext;
 
   /**
    * The membership entity.
-   *
-   * @var \Drupal\og\OgMembershipInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $membership;
+  protected OgMembershipInterface|ObjectProphecy $membership;
 
   /**
    * The OG role.
-   *
-   * @var \Drupal\og\OgRoleInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogRole;
+  protected OgRoleInterface|ObjectProphecy $ogRole;
 
   /**
    * {@inheritdoc}
@@ -135,8 +119,8 @@ class OgAccessTestBase extends UnitTestCase {
     $this->bundle = $this->randomMachineName();
 
     $this->entityTypeManager = $this->prophesize(EntityTypeManagerInterface::class);
-    $this->membership = $this->prophesize(OgMembershipInterface::class);
-    $this->ogRole = $this->prophesize(RoleInterface::class);
+    $this->membership = $this->addCache($this->prophesize(OgMembershipInterface::class));
+    $this->ogRole = $this->addCache($this->prophesize(OgRole::class));
 
     $this->groupTypeManager = $this->prophesize(GroupTypeManagerInterface::class);
     $this->groupTypeManager->isGroup($this->entityTypeId, $this->bundle)->willReturn(TRUE);
@@ -184,9 +168,16 @@ class OgAccessTestBase extends UnitTestCase {
 
     // Mock all dependencies for the system under test.
     $account_proxy = $this->prophesize(AccountProxyInterface::class);
+    $account_proxy->getAccount()->willReturn($this->user->reveal());
+    $account_proxy->id()->willReturn($user_id);
     $module_handler = $this->prophesize(ModuleHandlerInterface::class);
     $this->permissionManager = $this->prophesize(PermissionManager::class);
     $dispatcher = $this->prophesize(EventDispatcherInterface::class);
+
+    // By default, the OG context returns the test group so that the
+    // og_permissions cache context is added for current-user access checks.
+    $this->ogContext = $this->prophesize(OgContextInterface::class);
+    $this->ogContext->getGroup()->willReturn($this->group);
 
     // Instantiate the system under test.
     $this->ogAccess = new OgAccess(
@@ -196,7 +187,8 @@ class OgAccessTestBase extends UnitTestCase {
       $this->groupTypeManager->reveal(),
       $this->permissionManager->reveal(),
       $this->membershipManager->reveal(),
-      $dispatcher->reveal()
+      $dispatcher->reveal(),
+      $this->ogContext->reveal(),
     );
 
     $container = new ContainerBuilder();
@@ -219,14 +211,14 @@ class OgAccessTestBase extends UnitTestCase {
    *   Whether or not this test group should be owned by the test user which is
    *   used in the test.
    *
-   * @return \Drupal\Core\Entity\EntityInterface|\Prophecy\Prophecy\ObjectProphecy
+   * @return \Drupal\Core\Entity\ContentEntityInterface|\Prophecy\Prophecy\ObjectProphecy
    *   The test group.
    */
-  protected function groupEntity($is_owner = FALSE) {
+  protected function groupEntity(bool $is_owner = FALSE): ContentEntityInterface|ObjectProphecy {
     $entity_type = $this->prophesize(EntityTypeInterface::class);
     $entity_type->id()->willReturn($this->entityTypeId);
 
-    $group_entity = $this->prophesize(EntityInterface::class);
+    $group_entity = $this->prophesize(ContentEntityInterface::class);
     if ($is_owner) {
       $group_entity->willImplement(EntityOwnerInterface::class);
       // Our test user is hardcoded to have UID 2.
@@ -243,7 +235,7 @@ class OgAccessTestBase extends UnitTestCase {
   /**
    * Mocks the cache methods.
    */
-  protected function addCache($prophecy) {
+  protected function addCache(ObjectProphecy $prophecy): ObjectProphecy {
     $prophecy->getCacheContexts()->willReturn([]);
     $prophecy->getCacheTags()->willReturn([]);
     $prophecy->getCacheMaxAge()->willReturn(0);

@@ -16,54 +16,21 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 abstract class OgRouteGroupResolverBase extends OgGroupResolverBase implements ContainerFactoryPluginInterface {
 
   /**
-   * The route matching service.
-   *
-   * @var \Drupal\Core\Routing\RouteMatchInterface
-   */
-  protected $routeMatch;
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
-   */
-  protected $groupTypeManager;
-
-  /**
    * A list of all the link paths of enabled content entities.
    *
-   * @var array
+   * @var array<array-key, string>
    */
-  protected $contentEntityPaths;
+  protected array $contentEntityPaths;
 
-  /**
-   * Constructor for OgGroupResolver plugins that inspect that route.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin_id for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\Core\Routing\RouteMatchInterface $route_match
-   *   The route match service.
-   * @param \Drupal\og\GroupTypeManagerInterface $group_type_manager
-   *   The group type manager.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, RouteMatchInterface $route_match, GroupTypeManagerInterface $group_type_manager, EntityTypeManagerInterface $entity_type_manager) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly RouteMatchInterface $routeMatch,
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->routeMatch = $route_match;
-    $this->groupTypeManager = $group_type_manager;
-    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**

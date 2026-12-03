@@ -5,17 +5,23 @@ declare(strict_types=1);
 namespace Drupal\og\Plugin\OgDeleteOrphans;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Attribute\OgDeleteOrphans;
 use Drupal\og\OgDeleteOrphansBase;
 
 /**
  * Performs a batch deletion of orphans.
- *
- * @OgDeleteOrphans(
- *  id = "batch",
- *  label = @Translation("Batch", context = "OgDeleteOrphans"),
- *  description = @Translation("The deletion is done in a batch operation. Good for large websites with a lot of content."),
- * )
  */
+#[OgDeleteOrphans(
+  id: 'batch',
+  label: new TranslatableMarkup(
+    'Batch',
+    options: [
+      'context' => 'OgDeleteOrphans',
+    ],
+  ),
+  description: new TranslatableMarkup('The deletion is done in a batch operation. Good for large websites with a lot of content.'),
+)]
 class Batch extends OgDeleteOrphansBase {
 
   /**

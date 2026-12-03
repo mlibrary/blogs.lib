@@ -26,7 +26,7 @@ class OgRoleTest extends UnitTestCase {
    *
    * @dataProvider booleanProvider
    */
-  public function testIsAdmin($value) {
+  public function testIsAdmin(bool $value): void {
     $role = new OgRole([]);
     $role->setIsAdmin($value);
     $this->assertEquals($value, $role->isAdmin());
@@ -35,7 +35,7 @@ class OgRoleTest extends UnitTestCase {
   /**
    * Provides boolean data.
    */
-  public static function booleanProvider() {
+  public static function booleanProvider(): array {
     return [[TRUE], [FALSE]];
   }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Cache\Context;
 
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Cache\Context\CacheContextInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -29,31 +30,23 @@ class OgRoleCacheContextTest extends OgCacheContextTestBase {
 
   /**
    * The mocked entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
 
   /**
    * The mocked OG membership manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface|ObjectProphecy $membershipManager;
 
   /**
    * The mocked database connection.
-   *
-   * @var \Drupal\Core\Database\Connection|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $database;
+  protected Connection|ObjectProphecy $database;
 
   /**
    * The mocked private key handler.
-   *
-   * @var \Drupal\Core\PrivateKey|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $privateKey;
+  protected PrivateKey|ObjectProphecy $privateKey;
 
   /**
    * {@inheritdoc}

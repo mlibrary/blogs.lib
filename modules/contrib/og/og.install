@@ -103,3 +103,95 @@ function og_update_8003(&$sandbox) {
   $config->set('auto_add_group_owner_membership', TRUE);
   $config->save(TRUE);
 }
+
+/**
+ * Replaces the missing og_complex widget with a valid alternative.
+ *
+ * Using entity_reference_autocomplete to avoid memory issues with long lists
+ * of groups.
+ */
+function og_update_10001() {
+  $displays = \Drupal::entityTypeManager()
+    ->getStorage('entity_form_display')
+    ->loadMultiple();
+
+  foreach ($displays as $display) {
+    $needs_save = FALSE;
+
+    foreach ($display->getComponents() as $field_name => $component) {
+      if (!empty($component['type']) && $component['type'] === 'og_complex') {
+        $component['type'] = 'entity_reference_autocomplete';
+        $display->setComponent($field_name, $component);
+        $needs_save = TRUE;
+
+        \Drupal::logger('og')->notice("Updated widget for @field in @display from og_complex to entity_reference_autocomplete.", [
+          '@field' => $field_name,
+          '@display' => $display->id(),
+        ]);
+      }
+    }
+
+    if ($needs_save) {
+      $display->save();
+    }
+  }
+}
+
+/**
+ * Add 'changed' base field to og_membership entity.
+ */
+function og_update_10002(&$sandbox) {
+  $storage = \Drupal::entityTypeManager()->getStorage('og_membership');
+  $database = \Drupal::database();
+
+  if (!isset($sandbox['total'])) {
+    // Install the field storage definition.
+    $storage_definition = BaseFieldDefinition::create('changed')
+      ->setLabel(new TranslatableMarkup('Changed'))
+      ->setDescription(new TranslatableMarkup('The time that the membership was last edited.'));
+
+    \Drupal::entityDefinitionUpdateManager()
+      ->installFieldStorageDefinition('changed', 'og_membership', 'og', $storage_definition);
+
+    // Initialize batch processing.
+    $sandbox['#finished'] = 0;
+    $sandbox['batch_size'] = 500;
+    $sandbox['current'] = 0;
+    $sandbox['total'] = $storage->getQuery()->accessCheck(FALSE)->count()->execute();
+
+    if (!$sandbox['total']) {
+      $sandbox['#finished'] = 1;
+      return new TranslatableMarkup('No OG memberships found.');
+    }
+  }
+
+  // Update existing memberships in batches.
+  $membership_ids = $storage->getQuery()
+    ->accessCheck(FALSE)
+    ->range($sandbox['current'], $sandbox['batch_size'])
+    ->sort('id')
+    ->execute();
+
+  if (!empty($membership_ids)) {
+    // Use direct database update for performance.
+    // Set 'changed' to the 'created' value for existing memberships.
+    $database->update('og_membership')
+      ->expression('changed', 'created')
+      ->condition('id', $membership_ids, 'IN')
+      ->execute();
+  }
+
+  $sandbox['current'] += $sandbox['batch_size'];
+  if ($sandbox['current'] >= $sandbox['total']) {
+    $sandbox['current'] = $sandbox['total'];
+  }
+  $sandbox['#finished'] = $sandbox['current'] / $sandbox['total'];
+
+  $message = new TranslatableMarkup('Processed @current of @total memberships (@percentage% complete)', [
+    '@current' => $sandbox['current'],
+    '@total' => $sandbox['total'],
+    '@percentage' => number_format($sandbox['#finished'] * 100, 2),
+  ]);
+
+  return $message;
+}

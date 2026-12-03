@@ -17,7 +17,7 @@ class DeleteOgMembershipActionTest extends ChangeOgMembershipActionTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'og_membership_delete_action';
+  protected string $pluginId = 'og_membership_delete_action';
 
   /**
    * Checks if the action can be performed correctly.
@@ -28,7 +28,7 @@ class DeleteOgMembershipActionTest extends ChangeOgMembershipActionTestBase {
    * @covers ::execute
    * @dataProvider executeProvider
    */
-  public function testExecute($membership = NULL) {
+  public function testExecute(?string $membership = NULL): void {
     $membership = $this->memberships[$membership];
     $member = $membership->getOwner();
     /** @var \Drupal\og\Plugin\Action\AddSingleOgMembershipRole $plugin */

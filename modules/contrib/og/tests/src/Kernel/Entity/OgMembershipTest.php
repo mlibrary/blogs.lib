@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityStorageException;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;
@@ -41,38 +44,28 @@ class OgMembershipTest extends KernelTestBase {
 
   /**
    * Test group.
-   *
-   * @var \Drupal\Core\Entity\ContentEntityInterface
    */
-  protected $group;
+  protected ContentEntityInterface $group;
 
   /**
    * Test group owner.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $owner;
+  protected UserInterface $owner;
 
   /**
    * Test user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $user;
+  protected UserInterface $user;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * {@inheritdoc}
@@ -128,7 +121,7 @@ class OgMembershipTest extends KernelTestBase {
    * @covers ::getOwnerId
    * @covers ::setOwner
    */
-  public function testGetSetOwner() {
+  public function testGetSetOwner(): void {
     $membership = OgMembership::create();
     $membership
       ->setOwner($this->user)
@@ -143,7 +136,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getOwner
    */
-  public function testGetOwnerOnNewMembership() {
+  public function testGetOwnerOnNewMembership(): void {
     // A brand new entity does not have an owner set yet. It should throw a
     // logic exception.
     $membership = OgMembership::create();
@@ -156,7 +149,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getOwnerId
    */
-  public function testGetOwnerIdOnNewMembership() {
+  public function testGetOwnerIdOnNewMembership(): void {
     // A brand new entity does not have an owner set yet. It should throw a
     // logic exception.
     $membership = OgMembership::create();
@@ -171,7 +164,7 @@ class OgMembershipTest extends KernelTestBase {
    * @covers ::getOwnerId
    * @covers ::setOwnerId
    */
-  public function testGetSetOwnerId() {
+  public function testGetSetOwnerId(): void {
     $membership = OgMembership::create();
     $membership
       ->setOwnerId($this->user->id())
@@ -187,7 +180,7 @@ class OgMembershipTest extends KernelTestBase {
    * @param \Drupal\og\OgMembershipInterface $membership
    *   The membership to check.
    */
-  protected function assertOwner(OgMembershipInterface $membership) {
+  protected function assertOwner(OgMembershipInterface $membership): void {
     // Check the user is returned.
     $this->assertInstanceOf(UserInterface::class, $membership->getOwner());
     $this->assertEquals($this->user->id(), $membership->getOwnerId());
@@ -203,7 +196,7 @@ class OgMembershipTest extends KernelTestBase {
   /**
    * Tests getting an ogMembership from the static cache.
    */
-  public function testMembershipStaticCache() {
+  public function testMembershipStaticCache(): void {
     // Create a second bundle and add as a group.
     $another_group = EntityTest::create([
       'type' => mb_strtolower($this->randomMachineName()),
@@ -230,7 +223,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::preSave
    */
-  public function testSetNoUserException() {
+  public function testSetNoUserException(): void {
     /** @var \Drupal\og\OgMembershipInterface $membership */
     $membership = OgMembership::create(['type' => OgMembershipInterface::TYPE_DEFAULT]);
     $this->expectException(EntityStorageException::class);
@@ -244,7 +237,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::preSave
    */
-  public function testSetNoGroupException() {
+  public function testSetNoGroupException(): void {
     /** @var \Drupal\og\OgMembershipInterface $membership */
     $membership = OgMembership::create();
     $this->expectException(EntityStorageException::class);
@@ -259,7 +252,7 @@ class OgMembershipTest extends KernelTestBase {
    * @todo This test is not related to the OgMembership entity. It should be
    *   moved to a more appropriate test class.
    */
-  public function testNoOwnerException() {
+  public function testNoOwnerException(): void {
     // Create a bundle and add as a group.
     $bundle = mb_strtolower($this->randomMachineName());
     $group = NodeType::create([
@@ -282,7 +275,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::preSave
    */
-  public function testSetNonValidGroupException() {
+  public function testSetNonValidGroupException(): void {
     $non_group = EntityTest::create([
       'type' => mb_strtolower($this->randomMachineName()),
       'name' => $this->randomString(),
@@ -301,7 +294,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::preSave
    */
-  public function testSaveExistingMembership() {
+  public function testSaveExistingMembership(): void {
     $group = EntityTest::create([
       'type' => mb_strtolower($this->randomMachineName()),
       'name' => $this->randomString(),
@@ -327,7 +320,7 @@ class OgMembershipTest extends KernelTestBase {
    * @covers ::preSave
    * @dataProvider saveRoleWithWrongGroupTypeProvider
    */
-  public function testSaveRoleWithWrongGroupType($group_entity_type_id, $group_bundle_id) {
+  public function testSaveRoleWithWrongGroupType(string $group_entity_type_id, string $group_bundle_id): void {
     $group = EntityTest::create([
       'type' => 'entity_test',
       'name' => $this->randomString(),
@@ -376,7 +369,7 @@ class OgMembershipTest extends KernelTestBase {
    * @covers ::isRoleValid
    * @dataProvider isRoleValidProvider
    */
-  public function testIsRoleValid($group_type, $group_bundle, $role_name, $expected) {
+  public function testIsRoleValid(string $group_type, string $group_bundle, string $role_name, bool $expected): void {
     $role = OgRole::create([
       'group_type' => $group_type,
       'group_bundle' => $group_bundle,
@@ -574,7 +567,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::isRoleValid
    */
-  public function testIsRoleValidException() {
+  public function testIsRoleValidException(): void {
     $role = OgRole::create([
       'group_type' => 'entity_test',
       'group_bundle' => 'entity_test',
@@ -592,7 +585,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::preSave
    */
-  public function testSaveSameMembershipTwice() {
+  public function testSaveSameMembershipTwice(): void {
     $group = EntityTest::create([
       'type' => mb_strtolower($this->randomMachineName()),
       'name' => $this->randomString(),
@@ -619,7 +612,7 @@ class OgMembershipTest extends KernelTestBase {
    * @covers ::isBlocked
    * @dataProvider statesProvider
    */
-  public function testGetSetState($state, $method) {
+  public function testGetSetState(string $state, string $method): void {
     $membership = Og::createMembership($this->group, $this->user);
     $membership->setState($state)->save();
 
@@ -634,7 +627,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroup
    */
-  public function testGetGroup() {
+  public function testGetGroup(): void {
     $membership = OgMembership::create();
 
     // Set a group.
@@ -650,7 +643,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroup
    */
-  public function testGetGroupOnNewMembership() {
+  public function testGetGroupOnNewMembership(): void {
     $membership = OgMembership::create();
 
     // When no group has been set yet, the method should throw an assertion.
@@ -663,7 +656,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroupBundle
    */
-  public function testGetGroupBundle() {
+  public function testGetGroupBundle(): void {
     $membership = OgMembership::create();
 
     // Set a group.
@@ -678,7 +671,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroupBundle
    */
-  public function testGetGroupBundleOnNewMembership() {
+  public function testGetGroupBundleOnNewMembership(): void {
     $membership = OgMembership::create();
 
     $this->expectException(\LogicException::class);
@@ -690,7 +683,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroupEntityType
    */
-  public function testGetGroupEntityType() {
+  public function testGetGroupEntityType(): void {
     $membership = OgMembership::create();
     $membership->setGroup($this->group);
     $this->assertEquals($this->group->getEntityTypeId(), $membership->getGroupEntityType());
@@ -701,7 +694,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroupEntityType
    */
-  public function testGetGroupEntityTypeOnNewMembership() {
+  public function testGetGroupEntityTypeOnNewMembership(): void {
     $membership = OgMembership::create();
 
     $this->expectException(\LogicException::class);
@@ -713,7 +706,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroupId
    */
-  public function testGetGroupId() {
+  public function testGetGroupId(): void {
     $membership = OgMembership::create();
     $membership->setGroup($this->group);
     $this->assertEquals($this->group->id(), $membership->getGroupId());
@@ -724,7 +717,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getGroupId
    */
-  public function testGetGroupIdOnNewMembership() {
+  public function testGetGroupIdOnNewMembership(): void {
     $membership = OgMembership::create();
 
     $this->expectException(\LogicException::class);
@@ -737,7 +730,7 @@ class OgMembershipTest extends KernelTestBase {
    * @covers ::getCreatedTime
    * @covers ::setCreatedTime
    */
-  public function testGetSetCreatedTime() {
+  public function testGetSetCreatedTime(): void {
     // When creating a brand new membership the request time should be set as
     // the creation time.
     // @todo Replace this with \Drupal::time()->getRequestTime() in Drupal 9.
@@ -754,11 +747,76 @@ class OgMembershipTest extends KernelTestBase {
   }
 
   /**
+   * Tests getting and setting the changed time.
+   *
+   * @covers ::getChangedTime
+   * @covers ::setChangedTime
+   */
+  public function testGetSetChangedTime(): void {
+    // When creating a brand new membership the request time should be set as
+    // the changed time.
+    $expected_time = \Drupal::time()->getRequestTime();
+    $membership = OgMembership::create();
+    $this->assertEquals($expected_time, $membership->getChangedTime());
+
+    // Try setting a custom changed time and retrieving it.
+    $custom_time = strtotime('January 1, 2020');
+    $changed_time = $membership
+      ->setChangedTime($custom_time)
+      ->getChangedTime();
+    $this->assertEquals($custom_time, $changed_time);
+  }
+
+  /**
+   * Tests that the changed field can be updated.
+   *
+   * @covers ::setChangedTime
+   */
+  public function testChangedTimeCanBeUpdated(): void {
+    // Create and save a membership.
+    $membership = OgMembership::create();
+    $membership
+      ->setOwner($this->user)
+      ->setGroup($this->group)
+      ->save();
+
+    $initial_changed_time = $membership->getChangedTime();
+
+    // Manually set a different changed time.
+    $new_changed_time = $initial_changed_time + 3600;
+    $membership->setChangedTime($new_changed_time);
+    $membership->save();
+
+    // Reload the membership and verify the changed time was updated.
+    $membership = $this->entityTypeManager->getStorage('og_membership')->loadUnchanged($membership->id());
+    $this->assertEquals($new_changed_time, $membership->getChangedTime());
+    $this->assertNotEquals($initial_changed_time, $membership->getChangedTime());
+  }
+
+  /**
+   * Tests that changed time is set to created time on initial save.
+   *
+   * @covers ::preSave
+   */
+  public function testChangedTimeEqualsCreatedTimeOnCreate(): void {
+    // Create and save a membership.
+    $membership = OgMembership::create();
+    $membership
+      ->setOwner($this->user)
+      ->setGroup($this->group)
+      ->save();
+
+    // Reload the membership and verify changed time equals created time.
+    $membership = $this->entityTypeManager->getStorage('og_membership')->loadUnchanged($membership->id());
+    $this->assertEquals($membership->getCreatedTime(), $membership->getChangedTime());
+  }
+
+  /**
    * Tests that membership has "member" role when roles are retrieved.
    *
    * @covers ::getRoles
    */
-  public function testMemberRole() {
+  public function testMemberRole(): void {
     $membership = Og::createMembership($this->group, $this->user);
     $membership->setState(OgMembershipInterface::STATE_ACTIVE)->save();
 
@@ -780,7 +838,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getRoles
    */
-  public function testGetRolesFromMembershipWithoutGroup() {
+  public function testGetRolesFromMembershipWithoutGroup(): void {
     $membership = OgMembership::create();
     $roles = $membership->getRoles();
     $this->assertEquals([], $roles);
@@ -791,7 +849,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::getRolesIds
    */
-  public function testGetRolesIdsFromMembership() {
+  public function testGetRolesIdsFromMembership(): void {
     $entity_type_id = $this->group->getEntityTypeId();
     $bundle = $this->group->bundle();
 
@@ -826,7 +884,7 @@ class OgMembershipTest extends KernelTestBase {
    *
    * @covers ::isOwner
    */
-  public function testIsOwner() {
+  public function testIsOwner(): void {
     // Check the membership of the group owner.
     $membership = Og::createMembership($this->group, $this->owner);
     $this->assertTrue($membership->isOwner());
@@ -834,6 +892,32 @@ class OgMembershipTest extends KernelTestBase {
     // Check the membership of a normal user.
     $membership = Og::createMembership($this->group, $this->user);
     $this->assertFalse($membership->isOwner());
+  }
+
+  /**
+   * Tests that the label returns the owner's display name.
+   *
+   * @covers ::label
+   */
+  public function testLabel(): void {
+    $membership = Og::createMembership($this->group, $this->user);
+    $membership->save();
+    $this->assertEquals($this->user->getDisplayName(), $membership->label());
+  }
+
+  /**
+   * Tests that the label falls back to the membership ID when owner is missing.
+   *
+   * @covers ::label
+   */
+  public function testLabelFallback(): void {
+    $membership = Og::createMembership($this->group, $this->user);
+    $membership->save();
+    $membership_id = $membership->id();
+
+    // Point the membership to a non-existent user.
+    $membership->set('uid', 9999);
+    $this->assertEquals((string) $membership_id, $membership->label());
   }
 
   /**

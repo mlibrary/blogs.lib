@@ -5,43 +5,29 @@ declare(strict_types=1);
 namespace Drupal\og\Plugin\QueueWorker;
 
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\Queue\Attribute\QueueWorker;
 use Drupal\Core\Queue\QueueWorkerBase;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\OgDeleteOrphansPluginManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Deletes orphaned group content.
- *
- * @QueueWorker(
- *   id = "og_orphaned_group_content_cron",
- *   title = @Translation("Delete orphaned group content"),
- *   cron = {"time" = 60}
- * )
  */
+#[QueueWorker(
+  id: 'og_orphaned_group_content_cron',
+  title: new TranslatableMarkup('Delete orphaned group content'),
+  cron: ['time' => 60],
+)]
 class DeleteOrphan extends QueueWorkerBase implements ContainerFactoryPluginInterface {
 
-  /**
-   * The plugin manager for OgDeleteOrphans plugins.
-   *
-   * @var \Drupal\og\OgDeleteOrphansPluginManager
-   */
-  protected $ogDeleteOrphansPluginManager;
-
-  /**
-   * Constructs a DeleteOrphan object.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin_id for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\og\OgDeleteOrphansPluginManager $og_delete_orphans_plugin_manager
-   *   The plugin manager for OgDeleteOrphans plugins.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, OgDeleteOrphansPluginManager $og_delete_orphans_plugin_manager) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly OgDeleteOrphansPluginManager $ogDeleteOrphansPluginManager,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->ogDeleteOrphansPluginManager = $og_delete_orphans_plugin_manager;
   }
 
   /**

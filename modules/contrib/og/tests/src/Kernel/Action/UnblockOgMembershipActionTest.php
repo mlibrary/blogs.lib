@@ -17,7 +17,7 @@ class UnblockOgMembershipActionTest extends ActionTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'og_membership_unblock_action';
+  protected string $pluginId = 'og_membership_unblock_action';
 
   /**
    * Checks if the action can be performed correctly.
@@ -28,7 +28,7 @@ class UnblockOgMembershipActionTest extends ActionTestBase {
    * @covers ::execute
    * @dataProvider executeProvider
    */
-  public function testExecute($membership = NULL) {
+  public function testExecute(?string $membership = NULL): void {
     $membership = $this->memberships[$membership];
     /** @var \Drupal\og\Plugin\Action\AddSingleOgMembershipRole $plugin */
     $plugin = $this->getPlugin();

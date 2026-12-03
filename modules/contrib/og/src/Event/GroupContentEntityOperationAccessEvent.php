@@ -13,20 +13,6 @@ use Drupal\Core\Session\AccountInterface;
 class GroupContentEntityOperationAccessEvent extends AccessEventBase implements GroupContentEntityOperationAccessEventInterface {
 
   /**
-   * The entity operation being performed.
-   *
-   * @var string
-   */
-  protected $operation;
-
-  /**
-   * The group content entity upon which the operation is being performed.
-   *
-   * @var \Drupal\Core\Entity\ContentEntityInterface
-   */
-  protected $groupContent;
-
-  /**
    * Constructs a GroupContentEntityOperationAccessEvent.
    *
    * @param string $operation
@@ -38,10 +24,13 @@ class GroupContentEntityOperationAccessEvent extends AccessEventBase implements 
    * @param \Drupal\Core\Session\AccountInterface $user
    *   The user for which to check access.
    */
-  public function __construct(string $operation, ContentEntityInterface $group, ContentEntityInterface $groupContent, AccountInterface $user) {
+  public function __construct(
+    protected readonly string $operation,
+    ContentEntityInterface $group,
+    protected readonly ContentEntityInterface $groupContent,
+    AccountInterface $user,
+  ) {
     parent::__construct($group, $user);
-    $this->operation = $operation;
-    $this->groupContent = $groupContent;
   }
 
   /**

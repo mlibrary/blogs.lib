@@ -12,9 +12,12 @@ use Drupal\og\Event\DefaultRoleEvent;
 use Drupal\og\Event\DefaultRoleEventInterface;
 use Drupal\og\OgRoleInterface;
 use Drupal\og\OgRoleManager;
+use Drupal\og\OgRoleManagerInterface;
+use Drupal\og\OgRoleStorage;
 use Drupal\og\PermissionManagerInterface;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -29,59 +32,43 @@ class OgRoleManagerTest extends UnitTestCase {
 
   /**
    * The entity type ID of the test group.
-   *
-   * @var string
    */
-  protected $entityTypeId;
+  protected string $entityTypeId;
 
   /**
    * The bundle ID of the test group.
-   *
-   * @var string
    */
-  protected $bundle;
+  protected string $bundle;
 
   /**
    * The entity type manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
 
   /**
    * The entity storage service.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityStorage;
+  protected EntityStorageInterface|ObjectProphecy $entityStorage;
 
   /**
    * The event dispatcher service.
-   *
-   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $eventDispatcher;
+  protected EventDispatcherInterface|ObjectProphecy $eventDispatcher;
 
   /**
    * The created OG role.
-   *
-   * @var \Drupal\og\Entity\OgRole|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogRole;
+  protected OgRole|ObjectProphecy $ogRole;
 
   /**
    * The entity storage for OgRole entities.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
    */
-  protected $ogRoleStorage;
+  protected EntityStorageInterface|ObjectProphecy $ogRoleStorage;
 
   /**
    * The permissions manager service.
-   *
-   * @var \Drupal\og\PermissionManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $permissionManager;
+  protected PermissionManagerInterface|ObjectProphecy $permissionManager;
 
   /**
    * {@inheritdoc}
@@ -96,7 +83,7 @@ class OgRoleManagerTest extends UnitTestCase {
     $this->entityStorage = $this->prophesize(EntityStorageInterface::class);
     $this->eventDispatcher = $this->prophesize(EventDispatcherInterface::class);
     $this->ogRole = $this->prophesize(OgRole::class);
-    $this->ogRoleStorage = $this->prophesize(EntityStorageInterface::class);
+    $this->ogRoleStorage = $this->prophesize(OgRoleStorage::class);
     $this->permissionManager = $this->prophesize(PermissionManagerInterface::class);
 
     $this
@@ -108,14 +95,11 @@ class OgRoleManagerTest extends UnitTestCase {
   /**
    * Tests creation of per bundle roles.
    *
-   * @param string $role_name
-   *   The name of the role being created.
-   *
    * @covers ::createPerBundleRoles
    *
    * @dataProvider bundleRolesProvider
    */
-  public function testCreatePerBundleRoles($role_name) {
+  public function testCreatePerBundleRoles(string $role_name): void {
     $entity_type_id = $this->entityTypeId;
     $bundle = $this->bundle;
     // The Prophecy mocking framework uses 'promises' for dynamically generating
@@ -149,8 +133,12 @@ class OgRoleManagerTest extends UnitTestCase {
 
           // The group type, bundle and permissions will have to be set on the
           // new role.
-          $og_role->setGroupType($entity_type_id)->shouldBeCalled();
-          $og_role->setGroupBundle($bundle)->shouldBeCalled();
+          $og_role->setGroupType($entity_type_id)
+            ->willReturn($og_role->reveal())
+            ->shouldBeCalled();
+          $og_role->setGroupBundle($bundle)
+            ->willReturn($og_role->reveal())
+            ->shouldBeCalled();
           return $og_role->reveal();
         })
         ->shouldBeCalled();
@@ -162,6 +150,11 @@ class OgRoleManagerTest extends UnitTestCase {
     }
 
     $og_role_manager = $this->getOgRoleManager();
+
+    $this->ogRoleStorage->load(Argument::any())
+      ->willReturn(NULL)
+      ->shouldBeCalledTimes(2);
+
     $og_roles = $og_role_manager->createPerBundleRoles($this->entityTypeId, $this->bundle);
     $this->assertCount(2, $og_roles);
   }
@@ -172,7 +165,7 @@ class OgRoleManagerTest extends UnitTestCase {
    * @return array
    *   Array with the OG Role machine names.
    */
-  public static function bundleRolesProvider() {
+  public static function bundleRolesProvider(): array {
     return [
       [OgRoleInterface::ANONYMOUS],
       [OgRoleInterface::AUTHENTICATED],
@@ -185,7 +178,7 @@ class OgRoleManagerTest extends UnitTestCase {
    * @return array
    *   The default properties.
    */
-  protected function getDefaultRoleProperties() {
+  protected function getDefaultRoleProperties(): array {
     return [
       OgRoleInterface::ANONYMOUS => [
         'role_type' => OgRoleInterface::ROLE_TYPE_REQUIRED,
@@ -205,7 +198,7 @@ class OgRoleManagerTest extends UnitTestCase {
    *
    * @covers ::removeRoles
    */
-  public function testRoleRemoval() {
+  public function testRoleRemoval(): void {
     $properties = [
       'group_type' => $this->entityTypeId,
       'group_bundle' => $this->bundle,
@@ -229,11 +222,8 @@ class OgRoleManagerTest extends UnitTestCase {
 
   /**
    * Return a new OG role manager object.
-   *
-   * @return \Drupal\og\OgRoleManagerInterface
-   *   The initialized OG role manager.
    */
-  protected function getOgRoleManager() {
+  protected function getOgRoleManager(): OgRoleManagerInterface {
     $this->eventDispatcher
       ->dispatch(
         Argument::type(DefaultRoleEvent::class),

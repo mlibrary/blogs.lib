@@ -25,8 +25,8 @@
     ],
     "require-dev": {
         "drupal/coder": "^8.3.16",
-        "drush/drush": "^11 || ^12.5 || ^13.3",
-        "phpunit/phpunit": "^7 || ^8 || ^9 || ^10.5"
+        "drupal/quick_node_clone": "^1.20",
+        "drush/drush": "^12.5 || ^13.3"
     },
     "minimum-stability": "dev",
     "config": {

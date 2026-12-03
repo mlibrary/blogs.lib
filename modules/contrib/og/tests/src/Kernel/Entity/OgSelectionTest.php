@@ -4,27 +4,32 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginManagerInterface;
+use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Entity\EntityReferenceSelection\SelectionInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupal\og\Entity\OgRole;
 use Drupal\og\Og;
 use Drupal\og\OgGroupAudienceHelperInterface;
+use Drupal\og\OgRoleInterface;
+use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
+use Drupal\user\UserInterface;
 
 /**
  * Tests entity reference selection plugins.
  *
  * @group og
  */
-class SelectionHandlerTest extends KernelTestBase {
+class OgSelectionTest extends KernelTestBase {
 
   /**
    * The selection handler.
-   *
-   * @var \Drupal\Core\Entity\EntityReferenceSelection\SelectionInterface|false|object
    */
-  protected $selectionHandler;
+  protected SelectionInterface $selectionHandler;
 
   /**
    * {@inheritdoc}
@@ -39,46 +44,44 @@ class SelectionHandlerTest extends KernelTestBase {
   ];
 
   /**
-   * A user object.
-   *
-   * @var \Drupal\user\Entity\User
+   * A site-wide group administrator.
    */
-  protected $user1;
+  protected UserInterface $groupAdmin;
 
   /**
-   * A user object.
-   *
-   * @var \Drupal\user\Entity\User
+   * A group manager.
    */
-  protected $user2;
+  protected UserInterface $groupManager;
+
+  /**
+   * A regular group member.
+   */
+  protected UserInterface $groupMember;
+
+  /**
+   * A user with 'bypass node access' permission.
+   */
+  protected UserInterface $nodeBypassUser;
 
   /**
    * The machine name of the group node type.
-   *
-   * @var string
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * The machine name of the group content node type.
-   *
-   * @var string
    */
-  protected $groupContentBundle;
+  protected string $groupContentBundle;
 
   /**
    * The field definition used in this test.
-   *
-   * @var \Drupal\Core\Field\FieldDefinitionInterface
    */
-  protected $fieldDefinition;
+  protected FieldDefinitionInterface $fieldDefinition;
 
   /**
    * Selection plugin manager.
-   *
-   * @var \Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginManager
    */
-  protected $selectionPluginManager;
+  protected SelectionPluginManagerInterface $selectionPluginManager;
 
   /**
    * {@inheritdoc}
@@ -92,6 +95,7 @@ class SelectionHandlerTest extends KernelTestBase {
     $this->installEntitySchema('user');
     $this->installEntitySchema('node');
     $this->installSchema('system', 'sequences');
+    $this->installSchema('node', 'node_access');
 
     // Setting up variables.
     $this->groupBundle = mb_strtolower($this->randomMachineName());
@@ -110,27 +114,67 @@ class SelectionHandlerTest extends KernelTestBase {
       'name' => $this->randomString(),
     ])->save();
 
-    // Define the group content as group.
+    // Define bundle as group.
     Og::groupTypeManager()->addGroup('node', $this->groupBundle);
 
     // Add og audience field to group content.
     $this->fieldDefinition = Og::createField(OgGroupAudienceHelperInterface::DEFAULT_FIELD, 'node', $this->groupContentBundle);
 
+    // The selection handler for the field.
     // Get the storage of the field.
     $options = [
       'target_type' => $this->fieldDefinition->getFieldStorageDefinition()->getSetting('target_type'),
       'handler' => $this->fieldDefinition->getSetting('handler'),
-      'field_mode' => 'admin',
     ];
     $this->selectionPluginManager->getInstance($options);
     $this->selectionHandler = $this->selectionPluginManager->getSelectionHandler($this->fieldDefinition);
 
-    // Create two users.
-    $this->user1 = User::create(['name' => $this->randomString()]);
-    $this->user1->save();
+    // Create users.
+    $this->groupAdmin = User::create(['name' => $this->randomString()]);
+    $this->groupAdmin->save();
 
-    $this->user2 = User::create(['name' => $this->randomString()]);
-    $this->user2->save();
+    $this->groupManager = User::create(['name' => $this->randomString()]);
+    $this->groupManager->save();
+
+    $this->groupMember = User::create(['name' => $this->randomString()]);
+    $this->groupMember->save();
+
+    $this->nodeBypassUser = User::create(['name' => $this->randomString()]);
+    $this->nodeBypassUser->save();
+
+    // Assign administer-group permission to admin.
+    $role = Role::create([
+      'id' => $this->randomMachineName(),
+      'label' => $this->randomMachineName(),
+    ]);
+
+    $role
+      ->grantPermission('administer organic groups')
+      ->save();
+
+    $this
+      ->groupAdmin
+      ->addRole($role->id());
+
+    $node_bypass_role = Role::create([
+      'id' => $this->randomMachineName(),
+      'label' => $this->randomMachineName(),
+    ]);
+    $node_bypass_role
+      ->grantPermission('bypass node access')
+      ->save();
+    $this->nodeBypassUser->addRole($node_bypass_role->id());
+
+    // Set the group content entity stub on the selection handler's config.
+    $group_content = Node::create([
+      'type' => $this->groupContentBundle,
+      'title' => $this->randomString(),
+    ]);
+
+    $this->selectionHandler->setConfiguration([
+      'target_type' => 'node',
+      'entity' => $group_content,
+    ]);
   }
 
   /**
@@ -142,7 +186,7 @@ class SelectionHandlerTest extends KernelTestBase {
    * i.e: When the field referencing to node, we need verify we got the default
    * node selection handler.
    */
-  public function testSelectionHandler() {
+  public function testSelectionHandler(): void {
     $this->assertEquals(get_class($this->selectionHandler->getSelectionHandler()), 'Drupal\node\Plugin\EntityReferenceSelection\NodeSelection');
   }
 
@@ -153,33 +197,47 @@ class SelectionHandlerTest extends KernelTestBase {
    * widget and the other users' groups in the other groups widget and vice
    * versa.
    */
-  public function testSelectionHandlerResults() {
-    $user1_groups = $this->createGroups(2, $this->user1);
-    $user2_groups = $this->createGroups(2, $this->user2);
+  public function testSelectionHandlerResults(): void {
+    $user1_groups = $this->createGroups(5, $this->groupAdmin);
+    $user2_groups = $this->createGroups(5, $this->groupManager);
 
-    // Check that users get the groups they manage.
-    $this->setCurrentAccount($this->user1);
+    $all_groups_ids = array_merge($user1_groups, $user2_groups);
+
+    // Admin user can create content on all groups.
+    $this->setCurrentAccount($this->groupAdmin);
     $groups = $this->selectionHandler->getReferenceableEntities();
-    $this->assertEquals($user1_groups, array_keys($groups[$this->groupBundle]));
+    $this->assertEquals($all_groups_ids, array_keys($groups[$this->groupBundle]));
 
-    $this->setCurrentAccount($this->user2);
-    $groups = $this->selectionHandler->getReferenceableEntities();
-    $this->assertEquals($user2_groups, array_keys($groups[$this->groupBundle]));
-
-    // Check the other groups.
-    $options = [
-      'target_type' => $this->fieldDefinition->getFieldStorageDefinition()->getSetting('target_type'),
-      'handler' => $this->fieldDefinition->getSetting('handler'),
-      'field_mode' => 'admin',
-    ];
-    $this->selectionHandler = $this->selectionPluginManager->getInstance($options);
-
-    $this->setCurrentAccount($this->user1);
+    // Group manager can create content in their groups.
+    $this->setCurrentAccount($this->groupManager);
     $groups = $this->selectionHandler->getReferenceableEntities();
     $this->assertEquals($user2_groups, array_keys($groups[$this->groupBundle]));
-    $this->setCurrentAccount($this->user2);
+
+    // Non-group member.
+    $this->setCurrentAccount($this->groupMember);
     $groups = $this->selectionHandler->getReferenceableEntities();
-    $this->assertEquals($user1_groups, array_keys($groups[$this->groupBundle]));
+    $this->assertArrayNotHasKey($this->groupBundle, $groups);
+
+    // Add group member to first group from group admin's groups to
+    // create content.
+    $group_id = $user1_groups[0];
+    $group = Node::load($group_id);
+    $membership = Og::createMembership($group, $this->groupMember);
+    $membership->save();
+
+    // Group member cannot create content in their groups when they don't have
+    // access to.
+    $groups = $this->selectionHandler->getReferenceableEntities();
+    $this->assertArrayNotHasKey($this->groupBundle, $groups);
+
+    // Grant OG permission.
+    $og_role = OgRole::getRole('node', $this->groupBundle, OgRoleInterface::AUTHENTICATED);
+    $og_role
+      ->grantPermission("create {$this->groupContentBundle} content")
+      ->save();
+
+    $groups = $this->selectionHandler->getReferenceableEntities();
+    $this->assertEquals([$group_id], array_keys($groups[$this->groupBundle]));
   }
 
   /**
@@ -190,10 +248,10 @@ class SelectionHandlerTest extends KernelTestBase {
    * @param \Drupal\user\Entity\User $user
    *   The user object which owns the groups.
    *
-   * @return ContentEntityBase[]
+   * @return \Drupal\Core\Entity\ContentEntityBase[]
    *   An array of group entities.
    */
-  protected function createGroups($amount, User $user) {
+  protected function createGroups(int $amount, User $user): array {
     $groups = [];
 
     for ($i = 0; $i <= $amount; $i++) {
@@ -216,7 +274,7 @@ class SelectionHandlerTest extends KernelTestBase {
    * @param \Drupal\Core\Session\AccountInterface $account
    *   The account to switch to.
    */
-  protected function setCurrentAccount(AccountInterface $account) {
+  protected function setCurrentAccount(AccountInterface $account): void {
     $this->container->get('account_switcher')->switchTo($account);
   }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Access;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityStorageException;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
@@ -46,24 +47,22 @@ class AccessByOgMembershipTest extends KernelTestBase {
 
   /**
    * A test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $group;
+  protected EntityInterface $group;
 
   /**
    * Test group content entities.
    *
    * @var \Drupal\Core\Entity\EntityInterface[]
    */
-  protected $groupContent;
+  protected array $groupContent;
 
   /**
    * Test users.
    *
    * @var \Drupal\Core\Session\AccountInterface[]
    */
-  protected $users;
+  protected array $users;
 
   /**
    * {@inheritdoc}
@@ -176,7 +175,7 @@ class AccessByOgMembershipTest extends KernelTestBase {
    *
    * @dataProvider entityOperationAccessProvider
    */
-  public function testEntityOperationAccess($user, array $expected_results) {
+  public function testEntityOperationAccess(string $user, array $expected_results): void {
     foreach ($expected_results as $group_content => $expected_result) {
       /** @var \Drupal\Core\Access\AccessResult $result */
       $result = og_entity_access($this->groupContent[$group_content], 'update', $this->users[$user]);
@@ -187,7 +186,7 @@ class AccessByOgMembershipTest extends KernelTestBase {
   /**
    * Tests exception is thrown when trying to save non-member role.
    */
-  public function testNonMemberRoleMembershipSave() {
+  public function testNonMemberRoleMembershipSave(): void {
     /** @var \Drupal\og\Entity\OgRole $role */
     $role = OgRole::getRole('block_content', 'group', OgRoleInterface::ANONYMOUS);
 

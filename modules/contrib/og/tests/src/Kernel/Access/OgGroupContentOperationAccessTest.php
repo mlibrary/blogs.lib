@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Access;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\og\Traits\OgMembershipCreationTrait;
 use Drupal\comment\Entity\CommentType;
@@ -44,42 +45,36 @@ class OgGroupContentOperationAccessTest extends KernelTestBase {
    *
    * @var \Drupal\user\Entity\User[]
    */
-  protected $users;
+  protected array $users;
 
   /**
    * A test group.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $group;
+  protected EntityTest $group;
 
   /**
    * The bundle ID of the test group.
-   *
-   * @var string
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * An array of test roles.
    *
    * @var \Drupal\og\OgRoleInterface[]
    */
-  protected $roles;
+  protected array $roles;
 
   /**
    * An array of test group content, keyed by bundle ID and user ID.
    *
    * @var \Drupal\Core\Entity\ContentEntityInterface[][]
    */
-  protected $groupContent;
+  protected array $groupContent;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * {@inheritdoc}
@@ -256,7 +251,7 @@ class OgGroupContentOperationAccessTest extends KernelTestBase {
    *
    * @dataProvider accessProvider
    */
-  public function testAccess($group_content_bundle_id, $expected_access_matrix) {
+  public function testAccess(string $group_content_bundle_id, array $expected_access_matrix): void {
     /** @var \Drupal\og\OgAccessInterface $og_access */
     $og_access = $this->container->get('og.access');
 

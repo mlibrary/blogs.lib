@@ -13,7 +13,3 @@ change word group to blog in message
 Source: patches/change-word-group-to-blog-in-message.patch
 
 
-fix og admin selection permissions
-Source: patches/fix_og_admin_selection.patch
-
-

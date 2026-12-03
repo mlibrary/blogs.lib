@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Tests\UnitTestCase;
@@ -24,17 +25,13 @@ class DefaultRoleEventTest extends UnitTestCase {
 
   /**
    * The DefaultRoleEvent class, which is the system under test.
-   *
-   * @var \Drupal\og\Event\DefaultRoleEvent
    */
-  protected $defaultRoleEvent;
+  protected DefaultRoleEvent $defaultRoleEvent;
 
   /**
    * The mocked OgRole entity storage.
-   *
-   * @var \Drupal\core\Entity\EntityStorageInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogRoleStorage;
+  protected EntityStorageInterface|ObjectProphecy $ogRoleStorage;
 
   /**
    * {@inheritdoc}
@@ -58,7 +55,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testGetRole(array $roles) {
+  public function testGetRole(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     $this->defaultRoleEvent->setRoles($roles);
@@ -79,7 +76,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testGetRoles(array $roles) {
+  public function testGetRoles(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     $this->defaultRoleEvent->setRoles($roles);
@@ -102,7 +99,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testAddRole(array $roles) {
+  public function testAddRole(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     foreach ($roles as $name => $role) {
@@ -131,7 +128,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testAddRoles(array $roles) {
+  public function testAddRoles(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     $this->defaultRoleEvent->addRoles($roles);
@@ -154,7 +151,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testSetRole(array $roles) {
+  public function testSetRole(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     foreach ($roles as $name => $role) {
@@ -178,7 +175,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testDeleteRole(array $roles) {
+  public function testDeleteRole(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     $this->defaultRoleEvent->setRoles($roles);
@@ -200,7 +197,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testHasRole(array $roles) {
+  public function testHasRole(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     foreach ($roles as $name => $role) {
@@ -220,7 +217,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testOffsetGet(array $roles) {
+  public function testOffsetGet(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     $this->defaultRoleEvent->setRoles($roles);
@@ -240,7 +237,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testOffsetSet(array $roles) {
+  public function testOffsetSet(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     foreach ($roles as $name => $role) {
@@ -260,7 +257,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testOffsetUnset(array $roles) {
+  public function testOffsetUnset(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     $this->defaultRoleEvent->setRoles($roles);
@@ -282,7 +279,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testOffsetExists(array $roles) {
+  public function testOffsetExists(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     foreach ($roles as $name => $role) {
@@ -302,7 +299,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider defaultRoleProvider
    */
-  public function testIteratorAggregate(array $roles) {
+  public function testIteratorAggregate(array $roles): void {
     $this->expectOgRoleCreation($roles);
 
     $this->defaultRoleEvent->setRoles($roles);
@@ -326,7 +323,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider invalidDefaultRoleProvider
    */
-  public function testAddInvalidRole(array $invalid_roles) {
+  public function testAddInvalidRole(array $invalid_roles): void {
     $this->expectOgRoleCreation($invalid_roles);
 
     try {
@@ -352,7 +349,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider invalidDefaultRoleProvider
    */
-  public function testAddInvalidRoles(array $invalid_roles) {
+  public function testAddInvalidRoles(array $invalid_roles): void {
     $this->expectOgRoleCreation($invalid_roles);
 
     $this->expectException(\InvalidArgumentException::class);
@@ -370,7 +367,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider invalidDefaultRoleProvider
    */
-  public function testSetInvalidRole(array $invalid_roles) {
+  public function testSetInvalidRole(array $invalid_roles): void {
     $this->expectOgRoleCreation($invalid_roles);
 
     $this->expectException(\InvalidArgumentException::class);
@@ -389,7 +386,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider invalidDefaultRoleProvider
    */
-  public function testSetInvalidRoles(array $invalid_roles) {
+  public function testSetInvalidRoles(array $invalid_roles): void {
     $this->expectOgRoleCreation($invalid_roles);
 
     $this->expectException(\InvalidArgumentException::class);
@@ -406,7 +403,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *
    * @dataProvider invalidDefaultRoleProvider
    */
-  public function testInvalidOffsetSet(array $invalid_roles) {
+  public function testInvalidOffsetSet(array $invalid_roles): void {
     $this->expectOgRoleCreation($invalid_roles);
 
     foreach ($invalid_roles as $name => $invalid_role) {
@@ -422,7 +419,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *   An array of test data arrays, each test data array containing an array of
    *   test default roles, keyed by default role name.
    */
-  public static function defaultRoleProvider() {
+  public static function defaultRoleProvider(): array {
     return [
       // Test adding a single administrator role with only the required
       // properties.
@@ -430,7 +427,7 @@ class DefaultRoleEventTest extends UnitTestCase {
         [
           OgRoleInterface::ADMINISTRATOR => [
             'name' => OgRoleInterface::ADMINISTRATOR,
-            'label' => t('Administrator'),
+            'label' => 'Administrator',
           ],
         ],
       ],
@@ -439,7 +436,7 @@ class DefaultRoleEventTest extends UnitTestCase {
         [
           OgRoleInterface::ADMINISTRATOR => [
             'name' => OgRoleInterface::ADMINISTRATOR,
-            'label' => t('Administrator'),
+            'label' => 'Administrator',
             'role_type' => OgRoleInterface::ROLE_TYPE_REQUIRED,
           ],
         ],
@@ -449,17 +446,17 @@ class DefaultRoleEventTest extends UnitTestCase {
         [
           OgRoleInterface::ADMINISTRATOR => [
             'name' => OgRoleInterface::ADMINISTRATOR,
-            'label' => t('Administrator'),
+            'label' => 'Administrator',
             'role_type' => OgRoleInterface::ROLE_TYPE_REQUIRED,
           ],
           'moderator' => [
             'name' => 'moderator',
-            'label' => t('Moderator'),
+            'label' => 'Moderator',
             'role_type' => OgRoleInterface::ROLE_TYPE_STANDARD,
           ],
           'contributor' => [
             'name' => 'contributor',
-            'label' => t('Contributor'),
+            'label' => 'Contributor',
           ],
         ],
       ],
@@ -473,12 +470,12 @@ class DefaultRoleEventTest extends UnitTestCase {
    *   An array of test data arrays, each test data array containing an array of
    *   invalid test default roles, keyed by default role name.
    */
-  public static function invalidDefaultRoleProvider() {
+  public static function invalidDefaultRoleProvider(): array {
     return [
       // A role with a missing name.
       [
         [
-          '' => ['label' => t('Administrator')],
+          '' => ['label' => 'Administrator'],
         ],
       ],
       // An array of multiple correct roles, with one invalid role type sneaked
@@ -487,34 +484,20 @@ class DefaultRoleEventTest extends UnitTestCase {
         [
           OgRoleInterface::ADMINISTRATOR => [
             'name' => OgRoleInterface::ADMINISTRATOR,
-            'label' => t('Administrator'),
+            'label' => 'Administrator',
             'role_type' => OgRoleInterface::ROLE_TYPE_REQUIRED,
           ],
           'moderator' => [
             'name' => 'moderator',
-            'label' => t('Moderator'),
+            'label' => 'Moderator',
             'role_type' => OgRoleInterface::ROLE_TYPE_STANDARD,
           ],
           'role with missing name' => [
-            'label' => t('Invalid role'),
+            'label' => 'Invalid role',
           ],
         ],
       ],
     ];
-  }
-
-  /**
-   * Mock translation method.
-   *
-   * @param string $string
-   *   The string to translate.
-   *
-   * @return string
-   *   The translated string.
-   */
-  protected function t($string) {
-    // Actually translating the strings is not important for this test.
-    return $string;
   }
 
   /**
@@ -528,7 +511,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *   Note that we are not specifying the OgRoleInterface type because of a PHP
    *   5 class inheritance limitation.
    */
-  protected function assertRoleEquals(OgRole $expected, OgRole $actual) {
+  protected function assertRoleEquals(OgRole $expected, OgRole $actual): void {
     foreach (['name', 'label', 'role_type', 'is_admin'] as $property) {
       $this->assertEquals($expected->get($property), $actual->get($property));
     }
@@ -541,7 +524,7 @@ class DefaultRoleEventTest extends UnitTestCase {
    *   An array of role properties that are expected to be passed to the roles
    *   that should be created.
    */
-  protected function expectOgRoleCreation(array &$roles) {
+  protected function expectOgRoleCreation(array &$roles): void {
     foreach ($roles as &$properties) {
       $role = new OgRole($properties);
       $properties = $role;

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Field\FieldType;
 
+use Drupal\Core\Field\Attribute\FieldType;
 use Drupal\Core\Field\FieldItemBase;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TypedData\DataDefinition;
 
 /**
@@ -14,16 +16,15 @@ use Drupal\Core\TypedData\DataDefinition;
  * This field type is used simply as a placeholder for a field formatter that
  * would allow non-groups members, members, and group managers to join, request
  * or leave a group.
- *
- * @FieldType(
- *   id = "og_group",
- *   label = @Translation("OG Group"),
- *   description = @Translation("allow non-groups members, members, and group managers to join, request or leave a group"),
- *   category = @Translation("OG"),
- *   no_ui = TRUE,
- *   default_formatter = "og_group_subscribe",
- * )
  */
+#[FieldType(
+  id: 'og_group',
+  label: new TranslatableMarkup('OG Group'),
+  description: new TranslatableMarkup('Allow non-groups members, members, and group managers to join, request or leave a group'),
+  category: 'general',
+  default_formatter: 'og_group_subscribe',
+  no_ui: TRUE,
+)]
 class OgGroupItem extends FieldItemBase {
 
   /**

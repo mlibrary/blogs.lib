@@ -42,68 +42,27 @@ class OgRoleCacheContext extends UserCacheContextBase implements CacheContextInt
   const NO_CONTEXT = 'none';
 
   /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The membership manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
-   */
-  protected $membershipManager;
-
-  /**
-   * The active database connection.
-   *
-   * @var \Drupal\Core\Database\Connection
-   */
-  protected $database;
-
-  /**
-   * The private key service.
-   *
-   * @var \Drupal\Core\PrivateKey
-   */
-  protected $privateKey;
-
-  /**
    * An array of cached cache context key hashes.
    *
    * @var string[]
    */
-  protected $hashes = [];
+  protected array $hashes = [];
+
+  public function __construct(
+    AccountInterface $user,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly MembershipManagerInterface $membershipManager,
+    protected readonly Connection $database,
+    protected readonly PrivateKey $privateKey,
+  ) {
+    parent::__construct($user);
+  }
 
   /**
    * {@inheritdoc}
    */
   public static function getLabel() {
     return new TranslatableMarkup('OG role');
-  }
-
-  /**
-   * Constructs a new UserCacheContextBase class.
-   *
-   * @param \Drupal\Core\Session\AccountInterface $user
-   *   The current user.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager.
-   * @param \Drupal\og\MembershipManagerInterface $membershipManager
-   *   The membership manager service.
-   * @param \Drupal\Core\Database\Connection $database
-   *   The active database connection.
-   * @param \Drupal\Core\PrivateKey $privateKey
-   *   The private key service.
-   */
-  public function __construct(AccountInterface $user, EntityTypeManagerInterface $entityTypeManager, MembershipManagerInterface $membershipManager, Connection $database, PrivateKey $privateKey) {
-    parent::__construct($user);
-
-    $this->entityTypeManager = $entityTypeManager;
-    $this->membershipManager = $membershipManager;
-    $this->database = $database;
-    $this->privateKey = $privateKey;
   }
 
   /**

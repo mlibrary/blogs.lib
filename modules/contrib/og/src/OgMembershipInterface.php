@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Drupal\og;
 
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityChangedInterface;
 use Drupal\user\EntityOwnerInterface;
 
 /**
  * Provides an interface for OG memberships.
  */
-interface OgMembershipInterface extends ContentEntityInterface, EntityOwnerInterface {
+interface OgMembershipInterface extends ContentEntityInterface, EntityOwnerInterface, EntityChangedInterface {
 
   /**
    * Define active group content states.

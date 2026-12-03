@@ -12,7 +12,7 @@
     <!-- Deprecation versions are allowed to include beta versions. -->
   </rule>
 
-  <rule ref="./vendor/drupal/coder/coder_sniffer/DrupalPractice"></rule>
+  <rule ref="./vendor/drupal/coder/coder_sniffer/DrupalPractice"/>
 
   <!-- Require the strict types declaration in every PHP file. -->
   <rule ref="SlevomatCodingStandard.TypeHints.DeclareStrictTypes">
@@ -21,4 +21,15 @@
     </properties>
     <severity>5</severity>
   </rule>
+
+  <rule ref="SlevomatCodingStandard.TypeHints.ReturnTypeHint">
+    <include-pattern>*/tests/*</include-pattern>
+    <exclude name="SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingTraversableTypeHintSpecification" />
+  </rule>
+  <rule ref="SlevomatCodingStandard.TypeHints.ParameterTypeHint">
+    <include-pattern>*/tests/*</include-pattern>
+    <exclude name="SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingTraversableTypeHintSpecification" />
+  </rule>
+  <rule ref="SlevomatCodingStandard.TypeHints.PropertyTypeHint"/>
+
 </ruleset>

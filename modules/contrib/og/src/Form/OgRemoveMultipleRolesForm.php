@@ -17,7 +17,7 @@ class OgRemoveMultipleRolesForm extends OgChangeMultipleRolesFormBase {
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'og_membership_remove_multiple_roles_action';
+  protected string $pluginId = 'og_membership_remove_multiple_roles_action';
 
   /**
    * {@inheritdoc}

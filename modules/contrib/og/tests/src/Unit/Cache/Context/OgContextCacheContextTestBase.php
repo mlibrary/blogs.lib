@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Cache\Context;
 
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\og\OgContextInterface;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -22,17 +23,13 @@ abstract class OgContextCacheContextTestBase extends OgCacheContextTestBase {
 
   /**
    * The mocked OG context service.
-   *
-   * @var \Drupal\og\OgContextInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogContext;
+  protected OgContextInterface|ObjectProphecy $ogContext;
 
   /**
    * A mocked group entity.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $group;
+  protected EntityInterface|ObjectProphecy $group;
 
   /**
    * {@inheritdoc}
@@ -62,7 +59,7 @@ abstract class OgContextCacheContextTestBase extends OgCacheContextTestBase {
    * @covers \Drupal\og\Cache\Context\OgGroupContextCacheContext::getContext
    * @dataProvider contextProvider
    */
-  public function testWithContext($context, $expected_result) {
+  public function testWithContext(mixed $context, string $expected_result): void {
     $this->setupExpectedContext($context);
 
     $result = $this->getContextResult();
@@ -74,7 +71,7 @@ abstract class OgContextCacheContextTestBase extends OgCacheContextTestBase {
    *
    * @doesNotPerformAssertions
    */
-  abstract public function testWithoutContext();
+  abstract public function testWithoutContext(): void;
 
   /**
    * Provides test data for the test with active context objects.
@@ -87,7 +84,7 @@ abstract class OgContextCacheContextTestBase extends OgCacheContextTestBase {
    *
    * @see ::testWithContext()
    */
-  abstract public static function contextProvider();
+  abstract public static function contextProvider(): array;
 
   /**
    * Set up expectations for tests that have an active context object.
@@ -97,7 +94,7 @@ abstract class OgContextCacheContextTestBase extends OgCacheContextTestBase {
    *
    * @see ::contextProvider()
    */
-  abstract protected function setupExpectedContext($context);
+  abstract protected function setupExpectedContext(mixed $context): void;
 
   /**
    * Sets an expectation that OgContext will return the given group.
@@ -106,7 +103,7 @@ abstract class OgContextCacheContextTestBase extends OgCacheContextTestBase {
    *   The group to return, or NULL if no group is expected to be returned by
    *   OgContext.
    */
-  protected function expectGroupContext(?EntityInterface $group = NULL) {
+  protected function expectGroupContext(?EntityInterface $group = NULL): void {
     $this->ogContext->getGroup()->willReturn($group);
   }
 

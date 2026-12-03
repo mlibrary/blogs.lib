@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Block;
 
+use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\MembershipManagerInterface;
 use Drupal\og\OgContextInterface;
 use Drupal\og\OgMembershipInterface;
@@ -20,47 +22,21 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * This block is mainly intended to demonstrate the group membership list cache
  * tag but can also be used to show the number of members on group pages. The
  * way the text is displayed can be changed by overriding the Twig template.
- *
- * @Block(
- *   id = "og_member_count",
- *   admin_label = @Translation("Group member count")
- * )
  */
+#[Block(
+  id: 'og_member_count',
+  admin_label: new TranslatableMarkup('Group member count'),
+)]
 class MemberCountBlock extends BlockBase implements ContainerFactoryPluginInterface {
 
-  /**
-   * The OG context provider.
-   *
-   * @var \Drupal\og\OgContextInterface
-   */
-  protected $ogContext;
-
-  /**
-   * The membership manager.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
-   */
-  protected $membershipManager;
-
-  /**
-   * Constructs a MemberCountBlock object.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin ID for the plugin instance.
-   * @param string $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\og\OgContextInterface $og_context
-   *   The OG context provider.
-   * @param \Drupal\og\MembershipManagerInterface $membership_manager
-   *   The membership manager.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, OgContextInterface $og_context, MembershipManagerInterface $membership_manager) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly OgContextInterface $ogContext,
+    protected readonly MembershipManagerInterface $membershipManager,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-
-    $this->ogContext = $og_context;
-    $this->membershipManager = $membership_manager;
   }
 
   /**

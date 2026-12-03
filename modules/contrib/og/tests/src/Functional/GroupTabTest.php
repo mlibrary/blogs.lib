@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Functional;
 
+use Drupal\user\UserInterface;
+use Drupal\node\NodeInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Url;
 use Drupal\Tests\BrowserTestBase;
@@ -38,17 +40,13 @@ class GroupTabTest extends BrowserTestBase {
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $groupNode;
+  protected NodeInterface $groupNode;
 
   /**
    * Test non-group entity.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $nonGroup;
+  protected NodeInterface $nonGroup;
 
   /**
    * A group bundle name.
@@ -62,59 +60,43 @@ class GroupTabTest extends BrowserTestBase {
 
   /**
    * The group author user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $authorUser;
+  protected UserInterface $authorUser;
 
   /**
    * The group administrator user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $groupAdminUser;
+  protected UserInterface $groupAdminUser;
 
   /**
    * A group user with 'manage members' permission.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $groupManagerUser;
+  protected UserInterface $groupManagerUser;
 
   /**
    * The node group membership for another user.
-   *
-   * @var \Drupal\og\OgMembershipInterface
    */
-  protected $anotherNodeMembership;
+  protected OgMembershipInterface $anotherNodeMembership;
 
   /**
    * A group that is of type entity_test.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $groupTestEntity;
+  protected EntityTest $groupTestEntity;
 
   /**
    * The entity_test group membership for another user.
-   *
-   * @var \Drupal\og\OgMembershipInterface
    */
-  protected $anotherTestEntityMembership;
+  protected OgMembershipInterface $anotherTestEntityMembership;
 
   /**
    * A administrative user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $user1;
+  protected UserInterface $user1;
 
   /**
    * A non-author user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $user2;
+  protected UserInterface $user2;
 
   /**
    * {@inheritdoc}
@@ -200,7 +182,7 @@ class GroupTabTest extends BrowserTestBase {
   /**
    * Tests access to the group tab and pages.
    */
-  public function testMembershipAdd() {
+  public function testMembershipAdd(): void {
     $loop = 0;
     $random_name = $this->randomMachineName();
     /** @var \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manger */
@@ -275,7 +257,7 @@ class GroupTabTest extends BrowserTestBase {
   /**
    * Test adding a group-blocked user and a site-wide blocked user.
    */
-  public function testBlockedUserAdd() {
+  public function testBlockedUserAdd(): void {
     $this->drupalLogin($this->groupAdminUser);
     $blocked_user = $this->drupalCreateUser([], 'bbblocked', FALSE, ['status' => 0]);
     /** @var \Drupal\og\MembershipManager $membership_manager */
@@ -384,7 +366,7 @@ class GroupTabTest extends BrowserTestBase {
   /**
    * Tests access to the group tab and pages.
    */
-  public function testGroupTabAccess() {
+  public function testGroupTabAccess(): void {
     foreach ($this->groupTabScenarios() as $scenario) {
       [$account, $code] = $scenario;
       if (!$account->isAnonymous()) {

@@ -14,7 +14,7 @@ class OgResolvedGroupCollection implements OgResolvedGroupCollectionInterface {
   /**
    * A collection of groups that were resolved by OgGroupResolver plugins.
    *
-   * @var array
+   * @var array<array-key, array{entity: \Drupal\Core\Entity\EntityInterface, votes: list<int>, cache_contexts: array<string, string>}>
    *   An array of group information. Each item will be an associative array
    *   with the following keys:
    *   - entity: the group entity.
@@ -22,14 +22,12 @@ class OgResolvedGroupCollection implements OgResolvedGroupCollectionInterface {
    *   - cache_contexts: an array of cache contexts that were used to discover
    *     this group.
    */
-  protected $groupInfo = [];
+  protected array $groupInfo = [];
 
   /**
    * The default weight of votes cast by plugins.
-   *
-   * @var int
    */
-  protected $voteWeight = 0;
+  protected int $voteWeight = 0;
 
   /**
    * {@inheritdoc}

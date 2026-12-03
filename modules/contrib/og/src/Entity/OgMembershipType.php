@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace Drupal\og\Entity;
 
 use Drupal\Core\Config\Entity\ConfigEntityBase;
+use Drupal\Core\Entity\Attribute\ConfigEntityType;
+use Drupal\Core\Entity\EntityAccessControlHandler;
+use Drupal\Core\Entity\EntityDeleteForm;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\field\Entity\FieldConfig;
+use Drupal\og\Form\OgMembershipTypeForm;
 use Drupal\og\OgMembershipInterface;
 use Drupal\og\OgMembershipTypeInterface;
+use Drupal\og\OgMembershipTypeListBuilder;
 
 /**
  * The membership type entity.
@@ -52,14 +58,42 @@ use Drupal\og\OgMembershipTypeInterface;
  *   }
  * )
  */
+#[ConfigEntityType(
+  id: 'og_membership_type',
+  label: new TranslatableMarkup('OG membership type'),
+  config_prefix: 'og_membership_type',
+  entity_keys: [
+    'id' => 'type',
+    'label' => 'name',
+  ],
+  handlers: [
+    'access' => EntityAccessControlHandler::class,
+    'form' => [
+      'add' => OgMembershipTypeForm::class,
+      'edit' => OgMembershipTypeForm::class,
+      'delete' => EntityDeleteForm::class,
+    ],
+    'list_builder' => OgMembershipTypeListBuilder::class,
+  ],
+  links: [
+    'edit-form' => '/admin/structure/membership-types/manage/{og_membership_type}',
+    'delete-form' => '/admin/structure/membership-types/manage/{og_membership_type}/delete',
+    'collection' => '/admin/structure/membership-types',
+  ],
+  admin_permission: 'administer organic groups',
+  bundle_of: 'og_membership',
+  config_export: [
+    'type',
+    'name',
+    'description',
+  ],
+)]
 class OgMembershipType extends ConfigEntityBase implements OgMembershipTypeInterface {
 
   /**
    * The membership type.
-   *
-   * @var string
    */
-  protected $type;
+  protected ?string $type = NULL;
 
   /**
    * Return the ID of the entity.
@@ -79,7 +113,7 @@ class OgMembershipType extends ConfigEntityBase implements OgMembershipTypeInter
 
     if ($this->isSyncing()) {
       // Do not create config while config import is in progress.
-      return;
+      return $status;
     }
 
     if ($status === SAVED_NEW) {
@@ -102,7 +136,7 @@ class OgMembershipType extends ConfigEntityBase implements OgMembershipTypeInter
    */
   public function delete() {
     if ($this->id() === OgMembershipInterface::TYPE_DEFAULT) {
-      // Remove the default OG membership type only if there no other types.
+      // Remove the default OG membership type only if there are no other types.
       $query = $this->entityTypeManager()
         ->getStorage('og_membership_type')
         ->getQuery()

@@ -9,6 +9,7 @@ use Drupal\Core\Entity\BundleEntityFormBase;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Link;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\og\GroupTypeManagerInterface;
@@ -19,42 +20,11 @@ use Drupal\og\OgGroupAudienceHelperInterface;
  */
 class BundleEntityFormAlter {
 
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected EntityTypeManagerInterface $entityTypeManager;
-
-  /**
-   * The entity type bundle info service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected EntityTypeBundleInfoInterface $entityTypeBundleInfo;
-
-  /**
-   * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
-   */
-  protected GroupTypeManagerInterface $groupTypeManager;
-
-  /**
-   * Constructs a new BundleEntityFormAlter service.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entityTypeBundleInfo
-   *   The entity type bundle info service.
-   * @param \Drupal\og\GroupTypeManagerInterface $groupTypeManager
-   *   The group type manager.
-   */
-  public function __construct(EntityTypeManagerInterface $entityTypeManager, EntityTypeBundleInfoInterface $entityTypeBundleInfo, GroupTypeManagerInterface $groupTypeManager) {
-    $this->entityTypeManager = $entityTypeManager;
-    $this->entityTypeBundleInfo = $entityTypeBundleInfo;
-    $this->groupTypeManager = $groupTypeManager;
-  }
+  public function __construct(
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly EntityTypeBundleInfoInterface $entityTypeBundleInfo,
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+  ) {}
 
   /**
    * Alters bundle entity forms.
@@ -118,6 +88,27 @@ class BundleEntityFormAlter {
       '#title' => new TranslatableMarkup('Group'),
       '#default_value' => $default_value,
       '#description' => $description,
+    ];
+
+    $membership_types = $this->entityTypeManager->getStorage('og_membership_type')->loadMultiple();
+    $membership_type_options = [];
+    foreach ($membership_types as $id => $type) {
+      $membership_type_options[$id] = $type->label();
+    }
+
+    $form['og']['og_membership_type'] = [
+      '#type' => 'select',
+      '#title' => new TranslatableMarkup('Membership type'),
+      '#description' => new TranslatableMarkup('The @membership_collection to use when creating memberships in groups of this type.', [
+        '@membership_collection' => Link::createFromRoute('type of membership', 'entity.og_membership_type.collection')->toString(),
+      ]),
+      '#options' => $membership_type_options,
+      '#default_value' => $this->groupTypeManager->getGroupDefaultMembershipType($bundle->getEntityType()->getBundleOf(), $bundle->id()),
+      '#states' => [
+        'visible' => [
+          ':input[name="og_is_group"]' => ['checked' => TRUE],
+        ],
+      ],
     ];
   }
 

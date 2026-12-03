@@ -8,6 +8,7 @@ use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -16,7 +17,7 @@ use Drupal\og\Entity\OgRole;
 use Drupal\og\Event\GroupContentEntityOperationAccessEvent;
 use Drupal\user\EntityOwnerInterface;
 use Drupal\user\UserInterface;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The service that determines if users have access to groups and group content.
@@ -49,82 +50,16 @@ class OgAccess implements OgAccessInterface {
     'update' => self::UPDATE_GROUP_PERMISSION,
   ];
 
-  /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * The service that contains the current active user.
-   *
-   * @var \Drupal\Core\Session\AccountProxyInterface
-   */
-  protected $accountProxy;
-
-  /**
-   * The module handler.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected $moduleHandler;
-
-  /**
-   * The group manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
-   */
-  protected $groupTypeManager;
-
-  /**
-   * The OG permission manager.
-   *
-   * @var \Drupal\og\PermissionManagerInterface
-   */
-  protected $permissionManager;
-
-  /**
-   * The group membership manager.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
-   */
-  protected $membershipManager;
-
-  /**
-   * The event dispatcher.
-   *
-   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface
-   */
-  protected $dispatcher;
-
-  /**
-   * Constructs the OgAccess service.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The config factory.
-   * @param \Drupal\Core\Session\AccountProxyInterface $account_proxy
-   *   The service that contains the current active user.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
-   *   The module handler.
-   * @param \Drupal\og\GroupTypeManagerInterface $group_manager
-   *   The group manager.
-   * @param \Drupal\og\PermissionManagerInterface $permission_manager
-   *   The permission manager.
-   * @param \Drupal\og\MembershipManagerInterface $membership_manager
-   *   The group membership manager.
-   * @param \Symfony\Component\EventDispatcher\EventDispatcherInterface $dispatcher
-   *   The event dispatcher.
-   */
-  public function __construct(ConfigFactoryInterface $config_factory, AccountProxyInterface $account_proxy, ModuleHandlerInterface $module_handler, GroupTypeManagerInterface $group_manager, PermissionManagerInterface $permission_manager, MembershipManagerInterface $membership_manager, EventDispatcherInterface $dispatcher) {
-    $this->configFactory = $config_factory;
-    $this->accountProxy = $account_proxy;
-    $this->moduleHandler = $module_handler;
-    $this->groupTypeManager = $group_manager;
-    $this->permissionManager = $permission_manager;
-    $this->membershipManager = $membership_manager;
-    $this->dispatcher = $dispatcher;
-  }
+  public function __construct(
+    protected readonly ConfigFactoryInterface $configFactory,
+    protected readonly AccountProxyInterface $accountProxy,
+    protected readonly ModuleHandlerInterface $moduleHandler,
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    protected readonly PermissionManagerInterface $permissionManager,
+    protected readonly MembershipManagerInterface $membershipManager,
+    protected readonly EventDispatcherInterface $dispatcher,
+    protected readonly OgContextInterface $ogContext,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -147,13 +82,13 @@ class OgAccess implements OgAccessInterface {
       $user = $this->accountProxy->getAccount();
     }
 
-    // From this point on, every result also depends on the user so check
-    // whether it is the current. See https://www.drupal.org/node/2628870
-    // @todo This doesn't really vary by user but by the user's roles inside of
-    //   the group. We should create a cache context for OgRole entities.
-    // @see https://github.com/amitaibu/og/issues/219
-    if ($user->id() == $this->accountProxy->id()) {
-      $cacheable_metadata->addCacheContexts(['user']);
+    // The og_permissions cache context is computed from the current session
+    // user and the active OG context group. Only add it when both match.
+    // When the user or group does not match, we skip it to avoid caching
+    // results under an unrelated context (cross-user or cross-group
+    // pollution).
+    if ($this->isCurrentUserAndGroup($user, $group)) {
+      $cacheable_metadata->addCacheContexts(['og_permissions']);
     }
 
     // User ID 1 has all privileges.
@@ -178,7 +113,9 @@ class OgAccess implements OgAccessInterface {
     $permissions = [];
     $user_is_group_admin = FALSE;
     if ($membership = $this->membershipManager->getMembership($group, $user->id())) {
+      $cacheable_metadata->addCacheableDependency($membership);
       foreach ($membership->getRoles() as $role) {
+        $cacheable_metadata->addCacheableDependency($role);
         // Check for the is_admin flag.
         if ($role->isAdmin()) {
           $user_is_group_admin = TRUE;
@@ -190,9 +127,9 @@ class OgAccess implements OgAccessInterface {
     }
     elseif (!$this->membershipManager->isMember($group, $user->id(), [OgMembershipInterface::STATE_BLOCKED])) {
       // User is a non-member or has a pending membership.
-      /** @var \Drupal\og\Entity\OgRole $role */
       $role = OgRole::loadByGroupAndName($group, OgRoleInterface::ANONYMOUS);
       if ($role) {
+        $cacheable_metadata->addCacheableDependency($role);
         $permissions = $role->getPermissions();
       }
     }
@@ -209,13 +146,11 @@ class OgAccess implements OgAccessInterface {
       $this->moduleHandler->alter('og_user_access', $permissions, $cacheable_metadata, $context);
     }
 
-    // Check if the user is a group admin and who has access to all the group
-    // permissions.
+    // Grant access if the user has the admin role (which grants all group
+    // permissions) or has the specific requested permission.
     // @todo It should be possible for modules to alter the permissions even if
     //   the user is a group admin, UID 1 or has 'administer group' permission.
     if ($user_is_group_admin || in_array($permission, $permissions)) {
-      // User is a group admin, and we do not ignore this special permission
-      // that grants access to all the group permissions.
       return AccessResult::allowed()->addCacheableDependency($cacheable_metadata);
     }
 
@@ -315,12 +250,9 @@ class OgAccess implements OgAccessInterface {
 
     $event = new GroupContentEntityOperationAccessEvent($operation, $group_entity, $group_content_entity, $user);
 
-    // @todo This doesn't really vary by user but by the user's roles inside of
-    //   the group. We should create a cache context for OgRole entities.
-    // @see https://github.com/amitaibu/og/issues/219
     $event->addCacheableDependency($group_content_entity);
-    if ($user->id() == $this->accountProxy->id()) {
-      $event->addCacheContexts(['user']);
+    if ($this->isCurrentUserAndGroup($user, $group_entity)) {
+      $event->addCacheContexts(['og_permissions']);
     }
 
     $this->dispatcher->dispatch($event, GroupContentEntityOperationAccessEvent::EVENT_NAME);
@@ -329,10 +261,33 @@ class OgAccess implements OgAccessInterface {
   }
 
   /**
-   * {@inheritdoc}
+   * Checks if the access check is for the current user and current OG context.
+   *
+   * The og_permissions cache context is computed from the current session user
+   * and the active OG context group. Adding it when the access check targets a
+   * different user or group would cause cached results to be keyed under an
+   * unrelated context, leading to cross-user or cross-group cache pollution.
+   *
+   * @param \Drupal\Core\Session\AccountInterface $user
+   *   The user being checked.
+   * @param \Drupal\Core\Entity\EntityInterface $group
+   *   The group being checked.
+   *
+   * @return bool
+   *   TRUE if $user is the current user and $group matches the OG context.
    */
-  public function reset(): void {
-    @trigger_error('OgAccessInterface::reset() is deprecated in og:8.1.0-alpha6 and is removed from og:8.1.0-beta1. The static cache has been removed and this method no longer serves any purpose. Any calls to this method can safely be removed. See https://github.com/Gizra/og/issues/654', E_USER_DEPRECATED);
+  protected function isCurrentUserAndGroup(AccountInterface $user, EntityInterface $group): bool {
+    if ($user->id() != $this->accountProxy->id()) {
+      return FALSE;
+    }
+
+    $og_group = $this->ogContext->getGroup();
+    if (!$og_group instanceof ContentEntityInterface) {
+      return FALSE;
+    }
+
+    return $og_group->getEntityTypeId() === $group->getEntityTypeId()
+      && $og_group->id() == $group->id();
   }
 
 }

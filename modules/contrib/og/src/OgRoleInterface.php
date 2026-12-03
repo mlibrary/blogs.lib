@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\og;
 
-use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\user\RoleInterface;
 
 /**
@@ -42,67 +42,38 @@ interface OgRoleInterface extends RoleInterface {
 
   /**
    * Sets the ID of the role.
-   *
-   * @param string $id
-   *   The machine name of the role.
-   *
-   * @return $this
    */
-  public function setId($id);
+  public function setId(string $id): static;
 
   /**
    * Returns the label.
-   *
-   * @return string
-   *   The label.
    */
-  public function getLabel();
+  public function getLabel(): string;
 
   /**
    * Sets the label.
-   *
-   * @param string $label
-   *   The label to set.
-   *
-   * @return $this
    */
-  public function setLabel($label);
+  public function setLabel(string $label): static;
 
   /**
    * Returns the group type.
-   *
-   * @return string
-   *   The group type.
    */
-  public function getGroupType();
+  public function getGroupType(): ?string;
 
   /**
    * Sets the group type.
-   *
-   * @param string $group_type
-   *   The group type to set.
-   *
-   * @return $this
    */
-  public function setGroupType($group_type);
+  public function setGroupType(string $group_type): static;
 
   /**
    * Returns the group bundle.
-   *
-   * @return string
-   *   The group bundle.
    */
-  public function getGroupBundle();
+  public function getGroupBundle(): string;
 
   /**
    * Sets the group bundle.
-   *
-   * @param string $group_bundle
-   *   The group bundle to set.
-   *
-   * @return $this
    */
-  public function setGroupBundle($group_bundle);
+  public function setGroupBundle(string $group_bundle): static;
 
   /**
    * Returns the role type.
@@ -111,7 +82,7 @@ interface OgRoleInterface extends RoleInterface {
    *   The role type. One of OgRoleInterface::ROLE_TYPE_REQUIRED or
    *   OgRoleInterface::ROLE_TYPE_STANDARD.
    */
-  public function getRoleType();
+  public function getRoleType(): string;
 
   /**
    * Sets the role type.
@@ -125,87 +96,47 @@ interface OgRoleInterface extends RoleInterface {
    * @throws \InvalidArgumentException
    *   Thrown when an invalid role type is given.
    */
-  public function setRoleType($role_type);
+  public function setRoleType(string $role_type): static;
 
   /**
    * Returns whether or not a role can be changed.
    *
    * This will return FALSE for all roles except the default roles 'non-member'
    * and 'member'.
-   *
-   * @return bool
-   *   Whether or not the role is locked.
    */
-  public function isLocked();
+  public function isLocked(): bool;
 
   /**
    * Returns the role name.
    *
    * A role's name consists of the portion of the ID after the group entity type
    * ID and the group bundle ID.
-   *
-   * @return string
-   *   The role name.
    */
-  public function getName();
+  public function getName(): ?string;
 
   /**
    * Sets the role name.
-   *
-   * @param string $name
-   *   The role name.
-   *
-   * @return $this
    */
-  public function setName($name);
+  public function setName(string $name): static;
 
   /**
    * Returns the role represented by the given group and role name.
-   *
-   * @param \Drupal\Core\Entity\EntityInterface $group
-   *   The group for which to return the role.
-   * @param string $name
-   *   The role name for which to return the role.
-   *
-   * @return \Drupal\og\OgRoleInterface
-   *   The role.
    */
-  public static function loadByGroupAndName(EntityInterface $group, $name);
+  public static function loadByGroupAndName(ContentEntityInterface $group, string $name): ?static;
 
   /**
    * Returns the roles that are associated with the given group type and bundle.
-   *
-   * @param string $group_entity_type_id
-   *   The group entity type ID.
-   * @param string $group_bundle_id_id
-   *   The group bundle ID.
-   *
-   * @return \Drupal\og\OgRoleInterface[]
-   *   The roles.
    */
-  public static function loadByGroupType($group_entity_type_id, $group_bundle_id_id);
+  public static function loadByGroupType(string $group_entity_type_id, string $group_bundle_id): array;
 
   /**
    * Get a role by the group's bundle and role name.
-   *
-   * @param string $entity_type_id
-   *   The group entity type ID.
-   * @param string $bundle
-   *   The group bundle name.
-   * @param string $role_name
-   *   The role name.
-   *
-   * @return \Drupal\og\OgRoleInterface|null
-   *   The OG role object, or NULL if a matching role was not found.
    */
-  public static function getRole($entity_type_id, $bundle, $role_name);
+  public static function getRole(string $entity_type_id, string $bundle, string $role_name): ?static;
 
   /**
    * Returns if this is a default role which is required and cannot be deleted.
-   *
-   * @return bool
-   *   True if this is a default role. False otherwise.
    */
-  public function isRequired();
+  public function isRequired(): bool;
 
 }

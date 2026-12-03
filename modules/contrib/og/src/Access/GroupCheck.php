@@ -21,32 +21,10 @@ use Symfony\Component\Routing\Route;
  */
 class GroupCheck implements AccessInterface {
 
-  /**
-   * The entity type manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The OG access service.
-   *
-   * @var \Drupal\og\OgAccess
-   */
-  protected $ogAccess;
-
-  /**
-   * Constructs a GroupCheck object.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager service.
-   * @param \Drupal\og\OgAccessInterface $og_access
-   *   The OG access service.
-   */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, OgAccessInterface $og_access) {
-    $this->entityTypeManager = $entity_type_manager;
-    $this->ogAccess = $og_access;
-  }
+  public function __construct(
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly OgAccessInterface $ogAccess,
+  ) {}
 
   /**
    * Checks if the user has group related permissions.

@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace Drupal\og\Plugin\OgFields;
 
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Attribute\OgFields;
 use Drupal\og\OgFieldBase;
 use Drupal\og\OgFieldsInterface;
 
 /**
  * Determine if group should use default roles and permissions.
- *
- * @OgFields(
- *  id = "og_access",
- *  type = "group",
- *  description = @Translation("Determine if group should use default roles and permissions.")
- * )
  */
+#[OgFields(
+  id: 'og_access',
+  type: 'group',
+  description: new TranslatableMarkup('Determine if group should use default roles and permissions.'),
+)]
 class AccessField extends OgFieldBase implements OgFieldsInterface {
 
   /**
@@ -27,7 +28,7 @@ class AccessField extends OgFieldBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getFieldStorageBaseDefinition(array $values = []) {
+  public function getFieldStorageBaseDefinition(array $values = []): array {
     $values += [
       'cardinality' => FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED,
       'settings' => [
@@ -46,7 +47,7 @@ class AccessField extends OgFieldBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getFieldBaseDefinition(array $values = []) {
+  public function getFieldBaseDefinition(array $values = []): array {
     $values += [
       'default_value' => [0 => ['value' => 0]],
       'description' => $this->t('Determine if group should use default roles and permissions.'),
@@ -61,7 +62,7 @@ class AccessField extends OgFieldBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getFormDisplayDefinition(array $values = []) {
+  public function getFormDisplayDefinition(array $values = []): array {
     $values += [
       'type' => 'options_select',
       'settings' => [],
@@ -73,7 +74,7 @@ class AccessField extends OgFieldBase implements OgFieldsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getViewDisplayDefinition(array $values = []) {
+  public function getViewDisplayDefinition(array $values = []): array {
     $values += [
       'type' => 'list_default',
       'label' => 'above',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Action;
 
+use Drupal\Core\TempStore\PrivateTempStore;
 use Drupal\Core\Action\ActionBase;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -18,37 +19,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 abstract class ChangeMultipleOgMembershipRolesBase extends ActionBase implements ContainerFactoryPluginInterface {
 
   /**
-   * The OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface
-   */
-  protected $ogAccess;
-
-  /**
    * The private temporary storage.
-   *
-   * @var \Drupal\Core\TempStore\PrivateTempStore
    */
-  protected $tempStore;
+  protected PrivateTempStore $tempStore;
 
-  /**
-   * Constructs a new RemoveMultipleOgMembershipRoles object.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin_id for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\og\OgAccessInterface $og_access
-   *   The OG access service.
-   * @param \Drupal\Core\TempStore\PrivateTempStoreFactory $temp_store_factory
-   *   The private temporary storage factory.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, OgAccessInterface $og_access, PrivateTempStoreFactory $temp_store_factory) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly OgAccessInterface $ogAccess,
+    PrivateTempStoreFactory $tempStoreFactory,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->ogAccess = $og_access;
-    $this->tempStore = $temp_store_factory->get($plugin_id);
+    $this->tempStore = $tempStoreFactory->get($plugin_id);
   }
 
   /**

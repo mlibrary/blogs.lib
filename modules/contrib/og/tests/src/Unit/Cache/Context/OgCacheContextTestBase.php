@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Cache\Context;
 
+use Drupal\Core\Cache\Context\CacheContextInterface;
 use Drupal\Tests\UnitTestCase;
 
 /**
@@ -17,7 +18,7 @@ abstract class OgCacheContextTestBase extends UnitTestCase {
    * @return \Drupal\Core\Cache\Context\CacheContextInterface
    *   The instantiated cache context service.
    */
-  abstract protected function getCacheContext();
+  abstract protected function getCacheContext(): CacheContextInterface;
 
   /**
    * Return the context result.
@@ -25,7 +26,7 @@ abstract class OgCacheContextTestBase extends UnitTestCase {
    * @return string
    *   The context result.
    */
-  protected function getContextResult() {
+  protected function getContextResult(): string {
     return $this->getCacheContext()->getContext();
   }
 

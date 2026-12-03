@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\og;
 
+use Drupal\Component\Render\MarkupInterface;
+
 /**
  * Base class for OG permissions.
  */
@@ -11,48 +13,38 @@ abstract class Permission implements PermissionInterface {
 
   /**
    * The name of the permission.
-   *
-   * @var string
    */
-  protected $name;
+  protected ?string $name = NULL;
 
   /**
-   * The human readable permission title.
-   *
-   * @var string
+   * The human-readable permission title.
    */
-  protected $title;
+  protected MarkupInterface|string|null $title = NULL;
 
   /**
    * A short description of the permission.
-   *
-   * @var string
    */
-  protected $description = '';
+  protected MarkupInterface|string $description = '';
 
   /**
    * The default roles to which this permission applies.
    *
-   * @var array
+   * @var list<string>
    */
-  protected $defaultRoles = [];
+  protected array $defaultRoles = [];
 
   /**
    * Permission provider.
    *
    * Defaults to 'Group' for GroupPermission and
    * 'Group content' for GroupContentOperationPermission.
-   *
-   * @var string
    */
-  protected $provider = '';
+  protected string $provider = '';
 
   /**
    * If the permission is security sensitive and should be limited to admins.
-   *
-   * @var bool
    */
-  protected $restrictAccess = FALSE;
+  protected bool $restrictAccess = FALSE;
 
   /**
    * Constructs a Permission object.

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og_ui\Functional;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\Core\Url;
 use Drupal\Tests\BrowserTestBase;
+use Drupal\user\UserInterface;
 
 /**
  * Test making a bundle a group and a group content.
@@ -27,17 +28,13 @@ class BundleEntityFormAlterTest extends BrowserTestBase {
 
   /**
    * An administrator user.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $adminUser;
+  protected UserInterface $adminUser;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * {@inheritdoc}
@@ -46,12 +43,10 @@ class BundleEntityFormAlterTest extends BrowserTestBase {
     parent::setUp();
 
     $this->entityTypeManager = \Drupal::entityTypeManager();
-    $available_perms = \Drupal::service('user.permissions')->getPermissions();
-    // Permission 'administer block types' was added in Drupal 10.
-    $block_perm = isset($available_perms['administer block types']) ? 'administer block types' : 'administer blocks';
+
     // Log in as an administrator that can manage blocks and content types.
     $this->adminUser = $this->drupalCreateUser([
-      $block_perm,
+      'administer block types',
       'administer content types',
       'bypass node access',
     ]);
@@ -61,7 +56,7 @@ class BundleEntityFormAlterTest extends BrowserTestBase {
   /**
    * Test that group and group content bundles can be created through the UI.
    */
-  public function testCreate() {
+  public function testCreate(): void {
     // Create a custom block and define it as a group type. We make sure the
     // group and group content are of different entity types so we can test that
     // the correct entity type is referenced.
@@ -70,7 +65,7 @@ class BundleEntityFormAlterTest extends BrowserTestBase {
       'id' => 'school',
       'og_is_group' => 1,
     ];
-    $this->drupalGet(Url::fromRoute('block_content.type_add'));
+    $this->drupalGet('/admin/structure/block-content/add');
     $this->submitForm($edit, 'Save');
 
     $edit = [
@@ -120,7 +115,7 @@ class BundleEntityFormAlterTest extends BrowserTestBase {
    * @param string $message
    *   The message to display with the assertion.
    */
-  protected function assertTargetBundles($expected, $message) {
+  protected function assertTargetBundles(?array $expected, string $message): void {
     /** @var \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager */
     $entity_field_manager = $this->container->get('entity_field.manager');
     $entity_field_manager->clearCachedFieldDefinitions();
@@ -137,7 +132,7 @@ class BundleEntityFormAlterTest extends BrowserTestBase {
    * @param string $message
    *   The message to display with the assertion.
    */
-  protected function assertTargetType($expected, $message) {
+  protected function assertTargetType(string $expected, string $message): void {
     /** @var \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager */
     $entity_field_manager = $this->container->get('entity_field.manager');
     $entity_field_manager->clearCachedFieldDefinitions();

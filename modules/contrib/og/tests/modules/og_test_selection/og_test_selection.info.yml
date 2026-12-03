@@ -1,0 +1,12 @@
+name: 'OG test selection'
+type: module
+description: 'Provides a custom OG selection handler for testing.'
+package: Testing
+core_version_requirement: ^10.3 || ^11
+dependencies:
+  - drupal:og
+
+# Information added by Drupal.org packaging script on 2026-06-08
+version: '2.0.2'
+project: 'og'
+datestamp: 1780911438

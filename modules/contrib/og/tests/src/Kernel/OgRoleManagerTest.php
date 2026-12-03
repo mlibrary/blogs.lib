@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\NodeType;
 use Drupal\og\Entity\OgRole;
 use Drupal\og\Og;
 use Drupal\og\OgAccess;
+use Drupal\og\OgRoleManagerInterface;
 
 /**
  * Kernel tests for the OG role manager service.
@@ -33,24 +35,18 @@ class OgRoleManagerTest extends KernelTestBase {
 
   /**
    * A test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $group;
+  protected EntityInterface $group;
 
   /**
    * A test OG role name.
-   *
-   * @var string
    */
-  protected $roleName;
+  protected string $roleName;
 
   /**
    * The OG role manager.
-   *
-   * @var \Drupal\og\OgRoleManagerInterface
    */
-  protected $ogRoleManager;
+  protected OgRoleManagerInterface $ogRoleManager;
 
   /**
    * {@inheritdoc}
@@ -94,7 +90,7 @@ class OgRoleManagerTest extends KernelTestBase {
    *
    * @covers ::getRolesByBundle
    */
-  public function testGetRolesByBundle() {
+  public function testGetRolesByBundle(): void {
     $expected_role_ids = [
       'node-node_group_type-administrator',
       'node-node_group_type-member',
@@ -114,7 +110,7 @@ class OgRoleManagerTest extends KernelTestBase {
    *
    * @covers ::getRolesByPermissions
    */
-  public function testLoadRoleByPermissions() {
+  public function testLoadRoleByPermissions(): void {
     OgRole::create()
       ->setName(mb_strtolower($this->randomMachineName()))
       ->setLabel($this->randomString())

@@ -26,7 +26,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testGetRoles(array $values) {
+  public function testGetRoles(array $values): void {
     $permission = new GroupPermission($values);
     $this->assertEquals($values['roles'], $permission->getApplicableRoles());
   }
@@ -41,7 +41,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testSetRoles(array $values) {
+  public function testSetRoles(array $values): void {
     $permission = new GroupPermission();
     $permission->setApplicableRoles($values['roles']);
     $this->assertEquals($values['roles'], $permission->get('roles'));
@@ -57,7 +57,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testGet(array $values) {
+  public function testGet(array $values): void {
     $permission = new GroupPermission($values);
     foreach ($values as $property => $value) {
       $this->assertEquals($value, $permission->get($property));
@@ -74,7 +74,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testSet(array $values) {
+  public function testSet(array $values): void {
     $permission = new GroupPermission();
     foreach ($values as $property => $value) {
       $permission->set($property, $value);
@@ -92,7 +92,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testGetName(array $values) {
+  public function testGetName(array $values): void {
     $permission = new GroupPermission($values);
     $this->assertEquals($values['name'], $permission->getName());
   }
@@ -107,7 +107,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testSetName(array $values) {
+  public function testSetName(array $values): void {
     $permission = new GroupPermission();
     $permission->setName($values['name']);
     $this->assertEquals($values['name'], $permission->get('name'));
@@ -123,7 +123,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testGetTitle(array $values) {
+  public function testGetTitle(array $values): void {
     $permission = new GroupPermission($values);
     $this->assertEquals($values['title'], $permission->getTitle());
   }
@@ -138,7 +138,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testSetTitle(array $values) {
+  public function testSetTitle(array $values): void {
     $permission = new GroupPermission();
     $permission->setTitle($values['title']);
     $this->assertEquals($values['title'], $permission->get('title'));
@@ -154,7 +154,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testGetDescription(array $values) {
+  public function testGetDescription(array $values): void {
     $permission = new GroupPermission($values);
     $this->assertEquals($values['description'], $permission->getDescription());
   }
@@ -169,7 +169,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testSetDescription(array $values) {
+  public function testSetDescription(array $values): void {
     $permission = new GroupPermission();
     $permission->setDescription($values['description']);
     $this->assertEquals($values['description'], $permission->get('description'));
@@ -185,7 +185,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testGetDefaultRoles(array $values) {
+  public function testGetDefaultRoles(array $values): void {
     $permission = new GroupPermission($values);
     $this->assertEquals($values['default roles'], $permission->getDefaultRoles());
   }
@@ -200,7 +200,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testSetDefaultRoles(array $values) {
+  public function testSetDefaultRoles(array $values): void {
     $permission = new GroupPermission();
     $permission->setDefaultRoles($values['default roles']);
     $this->assertEquals($values['default roles'], $permission->get('default roles'));
@@ -216,7 +216,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testGetRestrictAccess(array $values) {
+  public function testGetRestrictAccess(array $values): void {
     $permission = new GroupPermission($values);
     $this->assertEquals($values['restrict access'], $permission->getRestrictAccess());
   }
@@ -231,7 +231,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupPermissionProvider
    */
-  public function testSetRestrictAccess(array $values) {
+  public function testSetRestrictAccess(array $values): void {
     $permission = new GroupPermission();
     $permission->setRestrictAccess($values['restrict access']);
     $this->assertEquals($values['restrict access'], $permission->get('restrict access'));
@@ -242,7 +242,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @covers ::get
    */
-  public function testGetInvalidProperty() {
+  public function testGetInvalidProperty(): void {
     $permission = new GroupPermission();
 
     $this->expectException(\InvalidArgumentException::class);
@@ -254,7 +254,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @covers ::set
    */
-  public function testSetInvalidProperty() {
+  public function testSetInvalidProperty(): void {
     $permission = new GroupPermission();
 
     $this->expectException(\InvalidArgumentException::class);
@@ -266,7 +266,7 @@ class GroupPermissionTest extends UnitTestCase {
    *
    * @covers ::set
    */
-  public function testSetInvalidRestrictAccessValue() {
+  public function testSetInvalidRestrictAccessValue(): void {
     $permission = new GroupPermission();
 
     $this->expectException(\InvalidArgumentException::class);
@@ -280,7 +280,7 @@ class GroupPermissionTest extends UnitTestCase {
    *   An array of test data, each data set consisting of an associative array
    *   of permission values, keyed by property name.
    */
-  public static function groupPermissionProvider() {
+  public static function groupPermissionProvider(): array {
     return [
       [
         [
@@ -305,7 +305,7 @@ class GroupPermissionTest extends UnitTestCase {
    *   The same string. For this test it is not important whether the string is
    *   correctly translated or not.
    */
-  protected function t($string) {
+  protected function t(string $string): string {
     return $string;
   }
 

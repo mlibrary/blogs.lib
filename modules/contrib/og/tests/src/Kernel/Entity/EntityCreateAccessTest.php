@@ -15,6 +15,7 @@ use Drupal\og\Og;
 use Drupal\og\OgGroupAudienceHelperInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
+use Drupal\user\RoleInterface;
 
 /**
  * Tests access to the create entity form through the user interface.
@@ -35,6 +36,7 @@ class EntityCreateAccessTest extends KernelTestBase {
     'field',
     'node',
     'og',
+    'og_entity_create_access_test',
     'options',
     'system',
     'user',
@@ -42,17 +44,13 @@ class EntityCreateAccessTest extends KernelTestBase {
 
   /**
    * The group type.
-   *
-   * @var \Drupal\node\Entity\NodeType
    */
-  public $groupType;
+  public NodeType $groupType;
 
   /**
    * The group content type.
-   *
-   * @var \Drupal\node\Entity\NodeType
    */
-  public $groupContentType;
+  public NodeType $groupContentType;
 
   /**
    * {@inheritdoc}
@@ -87,7 +85,7 @@ class EntityCreateAccessTest extends KernelTestBase {
   /**
    * Tests that users that can only view cannot access the entity creation form.
    */
-  public function testViewPermissionDoesNotGrantCreateAccess() {
+  public function testViewPermissionDoesNotGrantCreateAccess(): void {
     // Create test user.
     $user = User::create(['name' => $this->randomString()]);
     $user->save();
@@ -110,7 +108,7 @@ class EntityCreateAccessTest extends KernelTestBase {
     // Grant the anonymous user permission to view published content.
     /** @var \Drupal\user\Entity\Role $role */
     $role = Role::create([
-      'id' => Role::ANONYMOUS_ID,
+      'id' => RoleInterface::ANONYMOUS_ID,
       'label' => 'anonymous user',
     ])->grantPermission('access content');
     $role->save();
@@ -124,8 +122,24 @@ class EntityCreateAccessTest extends KernelTestBase {
     // to create group content is granted. Note that node access control is
     // cached, so we need to reset it when we change permissions.
     $this->container->get('entity_type.manager')->getAccessControlHandler('node')->resetCache();
-    $role->grantPermission('create post content')->trustData()->save();
+    $role->grantPermission('create post content')->save();
     $this->assertInstanceOf('\Drupal\Core\Access\AccessResultAllowed', $url->access(User::getAnonymousUser(), TRUE));
+  }
+
+  /**
+   * Tests that og_entity_create_access() handles a NULL bundle without error.
+   *
+   * @see \Drupal\Core\Entity\EntityAccessControlHandlerInterface::createAccess()
+   * @see https://www.drupal.org/project/og/issues/3577326
+   */
+  public function testEntityCreateAccessWithNullBundle(): void {
+    // For bundle-less entity types, Drupal passes NULL as the $bundle argument
+    // to hook_entity_create_access().
+    // Ensure createAccess() completes without error.
+    $this->assertFalse(\Drupal::entityTypeManager()->getAccessControlHandler('user')->createAccess());
+
+    // Verify that the normal case with an explicit bundle still works.
+    $this->assertFalse(\Drupal::entityTypeManager()->getAccessControlHandler('node')->createAccess('post'));
   }
 
 }

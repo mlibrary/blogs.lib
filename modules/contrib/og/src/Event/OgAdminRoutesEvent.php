@@ -16,28 +16,28 @@ class OgAdminRoutesEvent extends Event implements OgAdminRoutesEventInterface {
   /**
    * The routes info array.
    *
-   * @var array
+   * @var array<array-key, array<array-key, mixed>>
    */
-  protected $routesInfo = [];
+  protected array $routesInfo = [];
 
   /**
    * {@inheritdoc}
    */
-  public function setRoutesInfo(array $routes_info) {
+  public function setRoutesInfo(array $routes_info): void {
     $this->routesInfo = $routes_info;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getRoutesInfo() {
+  public function getRoutesInfo(): array {
     return $this->routesInfo;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getRoutes($entity_type_id) {
+  public function getRoutes($entity_type_id): array {
     $routes_info = [];
 
     foreach ($this->routesInfo as $name => $route_info) {
@@ -69,7 +69,7 @@ class OgAdminRoutesEvent extends Event implements OgAdminRoutesEventInterface {
         // Move the title and controller under the "defaults" key.
         'defaults' => [
           '_controller' => $route_info['controller'],
-          '_title' => $route_info['title'],
+          '_title' => $route_info['title']->getUntranslatedString(),
         ],
       ];
 

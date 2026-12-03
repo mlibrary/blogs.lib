@@ -18,7 +18,7 @@ class OgAccessEntityTest extends OgAccessEntityTestBase {
    * @coversDefaultmethod ::userAccessEntity
    * @dataProvider permissionsProvider
    */
-  public function testAccessByPermission($permission) {
+  public function testAccessByPermission(string $permission): void {
     $this->membershipManager->getGroups($this->groupContentEntity->reveal())->willReturn([$this->entityTypeId => [$this->group]]);
 
     $user_access = $this->ogAccess->userAccessEntity($permission, $this->groupContentEntity->reveal(), $this->user->reveal());
@@ -35,7 +35,7 @@ class OgAccessEntityTest extends OgAccessEntityTestBase {
    * @coversDefaultmethod ::userAccessEntity
    * @dataProvider permissionsProvider
    */
-  public function testAccessByPermissionAdmin($permission) {
+  public function testAccessByPermissionAdmin(string $permission): void {
     $this->membershipManager->getGroups($this->groupContentEntity->reveal())->willReturn([$this->entityTypeId => [$this->group]]);
 
     $this->user->hasPermission('administer organic groups')->willReturn(TRUE);

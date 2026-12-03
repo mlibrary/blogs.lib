@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
+use Drupal\Core\Routing\RouteProvider;
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Access\AccessManagerInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityInterface;
@@ -16,6 +18,7 @@ use Drupal\og\Event\OgAdminRoutesEventInterface;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Routing\Route;
 
 /**
@@ -30,80 +33,60 @@ class OgAdminRoutesControllerTest extends UnitTestCase {
 
   /**
    * The access manager service.
-   *
-   * @var \Drupal\Core\Access\AccessManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $accessManager;
+  protected AccessManagerInterface|ObjectProphecy $accessManager;
 
   /**
    * Route provider object.
-   *
-   * @var \Drupal\Core\Routing\RouteProvider|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $routeProvider;
+  protected RouteProvider|ObjectProphecy $routeProvider;
 
   /**
    * The route service.
-   *
-   * @var \Symfony\Component\Routing\Route|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $route;
+  protected Route|ObjectProphecy $route;
 
   /**
    * The route match service.
-   *
-   * @var \Drupal\Core\Routing\RouteMatchInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $routeMatch;
+  protected RouteMatchInterface|ObjectProphecy $routeMatch;
 
   /**
    * The event dispatcher service.
-   *
-   * @var \Drupal\Component\EventDispatcher\ContainerAwareEventDispatcher|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $eventDispatcher;
+  protected EventDispatcherInterface|ObjectProphecy $eventDispatcher;
 
   /**
    * The group entity.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $group;
+  protected EntityInterface|ObjectProphecy $group;
 
   /**
    * The OG admin route event.
-   *
-   * @var \Drupal\og\Event\OgAdminRoutesEvent
    */
-  protected $event;
+  protected OgAdminRoutesEvent|ObjectProphecy $event;
 
   /**
    * The entity type ID of the group entity.
-   *
-   * @var string
    */
-  protected $entityTypeId;
+  protected string $entityTypeId;
 
   /**
    * The routes info as returned from the event subscribers.
    *
-   * @var array
+   * @var array<array-key, non-empty-array<array-key, string>>
    */
-  protected $routesInfo;
+  protected array $routesInfo;
 
   /**
    * The Url object.
-   *
-   * @var \Drupal\Core\Url
    */
-  protected $url;
+  protected Url|ObjectProphecy $url;
 
   /**
    * The entity ID.
-   *
-   * @var int
    */
-  protected $entityId;
+  protected int $entityId;
 
   /**
    * {@inheritdoc}
@@ -186,7 +169,7 @@ class OgAdminRoutesControllerTest extends UnitTestCase {
    *
    * @covers ::overview
    */
-  public function testRoutesWithNoAccess() {
+  public function testRoutesWithNoAccess(): void {
     $result = $this->getRenderElementResult(FALSE);
     $this->assertEquals('You do not have any administrative items.', $result['#markup']);
   }
@@ -196,7 +179,7 @@ class OgAdminRoutesControllerTest extends UnitTestCase {
    *
    * @covers ::overview
    */
-  public function testRoutesWithAccess() {
+  public function testRoutesWithAccess(): void {
     $result = $this->getRenderElementResult(TRUE);
 
     foreach ($result['og_admin_routes']['#content'] as $key => $value) {
@@ -215,7 +198,7 @@ class OgAdminRoutesControllerTest extends UnitTestCase {
    * @return array
    *   The render array.
    */
-  protected function getRenderElementResult($allow_access) {
+  protected function getRenderElementResult(bool $allow_access): array {
     $parameters = [$this->entityTypeId => $this->entityId];
     foreach (array_keys($this->routesInfo) as $name) {
       $route_name = "entity.{$this->entityTypeId}.og_admin_routes.$name";

@@ -6,7 +6,6 @@ namespace Drupal\og\Plugin\views\argument_default;
 
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheableDependencyInterface;
-use Drupal\Core\Plugin\Context\ContextProviderInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\views\Attribute\ViewsArgumentDefault;
 use Drupal\views\Plugin\views\argument_default\ArgumentDefaultPluginBase;
@@ -23,41 +22,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 )]
 class Membership extends ArgumentDefaultPluginBase implements CacheableDependencyInterface {
 
-  /**
-   * The OG context provider.
-   *
-   * @var \Drupal\Core\Plugin\Context\ContextProviderInterface
-   */
-  protected ContextProviderInterface $ogContext;
-
-  /**
-   * The OG membership manager.
-   */
-  protected MembershipManagerInterface $ogMembership;
-
-  /**
-   * The user to be evaluated.
-   */
-  protected AccountInterface $ogUser;
-
-  /**
-   * Constructs a new Membership instance.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin_id for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\og\MembershipManagerInterface $og_membership
-   *   The OG membership manager.
-   * @param \Drupal\Core\Session\AccountInterface $og_user
-   *   The user to be evaluated.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, MembershipManagerInterface $og_membership, AccountInterface $og_user) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly MembershipManagerInterface $ogMembership,
+    protected readonly AccountInterface $ogUser,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->ogMembership = $og_membership;
-    $this->ogUser = $og_user;
   }
 
   /**

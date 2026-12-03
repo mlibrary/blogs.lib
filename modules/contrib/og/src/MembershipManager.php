@@ -13,48 +13,22 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\field\FieldStorageConfigInterface;
 use Drupal\og\Entity\OgMembership;
 use Drupal\user\UserInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Service for managing memberships and group content.
  */
 class MembershipManager implements MembershipManagerInterface {
 
-  /**
-   * The static cache backend.
-   *
-   * @var \Drupal\Core\Cache\CacheBackendInterface
-   */
-  protected $staticCache;
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The OG group audience helper.
-   *
-   * @var \Drupal\og\OgGroupAudienceHelperInterface
-   */
-  protected $groupAudienceHelper;
-
-  /**
-   * Constructs a MembershipManager object.
-   *
-   * @param \Drupal\core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\og\OgGroupAudienceHelperInterface $group_audience_helper
-   *   The OG group audience helper.
-   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
-   *   The static cache backend.
-   */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, OgGroupAudienceHelperInterface $group_audience_helper, CacheBackendInterface $cache) {
-    $this->entityTypeManager = $entity_type_manager;
-    $this->groupAudienceHelper = $group_audience_helper;
-    $this->staticCache = $cache;
-  }
+  public function __construct(
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly OgGroupAudienceHelperInterface $groupAudienceHelper,
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    // @todo Replace with correct cache memory backend in #3503948.
+    // @see https://www.drupal.org/i/3503948
+    #[Autowire(service: 'cache.static')]
+    protected CacheBackendInterface $staticCache,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -109,7 +83,8 @@ class MembershipManager implements MembershipManagerInterface {
     $cid = implode(':', $cid);
 
     // Use cached result if it exists.
-    if (!$membership_ids = $this->staticCache->get($cid)->data ?? []) {
+    $cached = $this->staticCache->get($cid);
+    if ($cached === FALSE) {
       $query = $this->entityTypeManager
         ->getStorage('og_membership')
         ->getQuery()
@@ -119,6 +94,9 @@ class MembershipManager implements MembershipManagerInterface {
 
       $membership_ids = $query->execute();
       $this->cacheMembershipIds($cid, $membership_ids);
+    }
+    else {
+      $membership_ids = $cached->data;
     }
 
     return $this->loadMemberships($membership_ids);
@@ -151,8 +129,8 @@ class MembershipManager implements MembershipManagerInterface {
     $cid = implode(':', $cid);
 
     // Use cached result if it exists.
-    $membership_ids = $this->staticCache->get($cid)->data ?? [];
-    if (!$membership_ids) {
+    $cached = $this->staticCache->get($cid);
+    if ($cached === FALSE) {
       $query = $this->entityTypeManager
         ->getStorage('og_membership')
         ->getQuery()
@@ -165,6 +143,10 @@ class MembershipManager implements MembershipManagerInterface {
       $membership_ids = $query->execute();
       $this->cacheMembershipIds($cid, $membership_ids);
     }
+    else {
+      $membership_ids = $cached->data;
+    }
+
     if ($memberships = $this->loadMemberships($membership_ids)) {
       return reset($memberships);
     }
@@ -265,7 +247,8 @@ class MembershipManager implements MembershipManagerInterface {
     $cid = implode(':', $cid);
 
     // Only query the database if no cached result exists.
-    if (!$membership_ids = $this->staticCache->get($cid)->data ?? []) {
+    $cached = $this->staticCache->get($cid);
+    if ($cached === FALSE) {
       $entity_type_id = $group->getEntityTypeId();
 
       $query = $this->entityTypeManager
@@ -288,6 +271,9 @@ class MembershipManager implements MembershipManagerInterface {
       $membership_ids = $query->execute();
       $this->cacheMembershipIds($cid, $membership_ids);
     }
+    else {
+      $membership_ids = $cached->data;
+    }
 
     return $membership_ids;
   }
@@ -303,7 +289,12 @@ class MembershipManager implements MembershipManagerInterface {
   /**
    * {@inheritdoc}
    */
-  public function createMembership(EntityInterface $group, UserInterface $user, $membership_type = OgMembershipInterface::TYPE_DEFAULT) {
+  public function createMembership(EntityInterface $group, UserInterface $user, $membership_type = NULL) {
+
+    if (empty($membership_type)) {
+      $membership_type = $this->groupTypeManager->getGroupDefaultMembershipType($group->getEntityTypeId(), $group->bundle());
+    }
+
     /** @var \Drupal\user\UserInterface $user */
     /** @var \Drupal\og\OgMembershipInterface $membership */
     $membership = OgMembership::create(['type' => $membership_type]);
@@ -338,9 +329,9 @@ class MembershipManager implements MembershipManagerInterface {
 
     $cid = implode(':', $cid);
 
-    if ($group_ids = $this->staticCache->get($cid)->data ?? []) {
-      // Return cached values.
-      return $group_ids;
+    $cached = $this->staticCache->get($cid);
+    if ($cached !== FALSE) {
+      return $cached->data;
     }
 
     $group_ids = [];

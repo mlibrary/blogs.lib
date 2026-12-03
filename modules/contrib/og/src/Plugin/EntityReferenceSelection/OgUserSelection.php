@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\og\Plugin\EntityReferenceSelection;
 
 use Drupal\Core\Database\Query\SelectInterface;
+use Drupal\Core\Entity\Attribute\EntityReferenceSelection;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityReferenceSelection\SelectionInterface;
 use Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginManagerInterface;
@@ -14,20 +15,20 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Plugin\EntityReferenceSelection\DefaultSelection;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\MembershipManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provide OG User selection handler for memberships.
- *
- * @EntityReferenceSelection(
- *   id = "og:user",
- *   label = @Translation("OG Membership user selection"),
- *   group = "og",
- *   entity_types = {"user"},
- *   weight = 0
- * )
  */
+#[EntityReferenceSelection(
+  id: 'og:user',
+  label: new TranslatableMarkup('OG Membership user selection'),
+  group: 'og',
+  weight: 0,
+  entity_types: ['user'],
+)]
 class OgUserSelection extends DefaultSelection {
 
   public function __construct(
@@ -71,7 +72,7 @@ class OgUserSelection extends DefaultSelection {
    * @return \Drupal\Core\Entity\EntityReferenceSelection\SelectionInterface
    *   Returns the selection handler.
    */
-  public function getSelectionHandler() {
+  public function getSelectionHandler(): SelectionInterface {
     $plugin = $this->selectionManager->getInstance(['target_type' => 'user']);
     assert($plugin instanceof SelectionInterface);
     return $plugin;

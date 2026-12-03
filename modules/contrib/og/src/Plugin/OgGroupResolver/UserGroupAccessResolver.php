@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\OgGroupResolver;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Attribute\OgGroupResolver;
 use Drupal\og\OgGroupResolverBase;
 use Drupal\og\OgResolvedGroupCollectionInterface;
 
@@ -13,13 +15,12 @@ use Drupal\og\OgResolvedGroupCollectionInterface;
  * This plugin loops over all groups that were found by previous plugins and
  * removes the ones that are not accessible by the current user. It is
  * recommended to place this plugin at the end of the list of plugins.
- *
- * @OgGroupResolver(
- *   id = "user_access",
- *   label = "Current user has access to group",
- *   description = @Translation("Filters the resolved groups, keeping the ones the current user has access to.")
- * )
  */
+#[OgGroupResolver(
+  id: 'user_access',
+  label: new TranslatableMarkup('Current user has access to group'),
+  description: new TranslatableMarkup('Filters the resolved groups, keeping the ones the current user has access to.')
+)]
 class UserGroupAccessResolver extends OgGroupResolverBase {
 
   /**

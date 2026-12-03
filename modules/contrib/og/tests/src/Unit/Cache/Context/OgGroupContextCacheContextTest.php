@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Cache\Context;
 
+use Drupal\Core\Cache\Context\CacheContextInterface;
 use Drupal\og\Cache\Context\OgGroupContextCacheContext;
 
 /**
@@ -19,7 +20,7 @@ class OgGroupContextCacheContextTest extends OgContextCacheContextTestBase {
    *
    * @covers ::getContext
    */
-  public function testWithoutContext() {
+  public function testWithoutContext(): void {
     $this->expectGroupContext();
 
     $result = $this->getContextResult();
@@ -29,7 +30,7 @@ class OgGroupContextCacheContextTest extends OgContextCacheContextTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setupExpectedContext($context) {
+  protected function setupExpectedContext($context): void {
     if ($context) {
       $this->group->getEntityTypeId()
         ->willReturn($context['entity_type'])
@@ -47,14 +48,14 @@ class OgGroupContextCacheContextTest extends OgContextCacheContextTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getCacheContext() {
+  protected function getCacheContext(): CacheContextInterface {
     return new OgGroupContextCacheContext($this->ogContext->reveal());
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function contextProvider() {
+  public static function contextProvider(): array {
     return [
       // Test the expected result if no valid group exists in the active
       // context.

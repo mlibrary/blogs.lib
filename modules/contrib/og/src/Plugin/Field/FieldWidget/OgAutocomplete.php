@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Field\FieldWidget;
 
+use Drupal\Core\Field\Attribute\FieldWidget;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\Plugin\Field\FieldWidget\EntityReferenceAutocompleteWidget;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 
 /**
  * Plugin implementation of the 'og_autocomplete' widget.
- *
- * @FieldWidget(
- *   id = "og_autocomplete",
- *   label = @Translation("OG context autocomplete"),
- *   description = @Translation("An autocomplete widget that takes OG group context into account"),
- *   field_types = {
- *     "entity_reference"
- *   }
- * )
  */
+#[FieldWidget(
+  id: 'og_autocomplete',
+  label: new TranslatableMarkup('OG context autocomplete'),
+  description: new TranslatableMarkup('An autocomplete widget that takes OG group context into account'),
+  field_types: [
+    'entity_reference',
+  ],
+)]
 class OgAutocomplete extends EntityReferenceAutocompleteWidget {
 
   /**

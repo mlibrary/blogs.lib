@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Access;
 
+use Drupal\comment\CommentInterface;
+use Drupal\user\UserInterface;
+use Drupal\og\OgAccessInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\comment\Entity\Comment;
@@ -39,31 +42,23 @@ class GroupContentOperationAccessAlterTest extends KernelTestBase {
 
   /**
    * The OG access service. This is the system under test.
-   *
-   * @var \Drupal\og\OgAccessInterface
    */
-  protected $ogAccess;
+  protected OgAccessInterface $ogAccess;
 
   /**
    * A test user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $user;
+  protected UserInterface $user;
 
   /**
    * A test group.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $group;
+  protected EntityTest $group;
 
   /**
    * A test group content entity.
-   *
-   * @var \Drupal\comment\CommentInterface
    */
-  protected $groupContent;
+  protected CommentInterface $groupContent;
 
   /**
    * {@inheritdoc}

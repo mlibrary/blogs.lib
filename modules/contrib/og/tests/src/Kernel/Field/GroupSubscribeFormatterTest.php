@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Field;
 
+use Drupal\node\NodeInterface;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
@@ -11,6 +12,7 @@ use Drupal\og\Entity\OgRole;
 use Drupal\og\Og;
 use Drupal\og\OgMembershipInterface;
 use Drupal\og\OgRoleInterface;
+use Drupal\user\UserInterface;
 
 /**
  * Tests the OG group formatter.
@@ -22,24 +24,18 @@ class GroupSubscribeFormatterTest extends EntityKernelTestBase {
 
   /**
    * The owner of the group.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $user;
+  protected UserInterface $user;
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $group;
+  protected NodeInterface $group;
 
   /**
    * The bundle ID of the test group.
-   *
-   * @var string
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * {@inheritdoc}
@@ -77,7 +73,7 @@ class GroupSubscribeFormatterTest extends EntityKernelTestBase {
   /**
    * Tests the formatter for a group owner.
    */
-  public function testGroupOwner() {
+  public function testGroupOwner(): void {
     $this->drupalSetCurrentUser($this->user);
     $elements = $this->getElements();
     $this->assertEquals('You are the group manager', $elements[0]['#value']);
@@ -86,7 +82,7 @@ class GroupSubscribeFormatterTest extends EntityKernelTestBase {
   /**
    * Tests the formatter for an "anonymous" group member.
    */
-  public function testGroupNonMember() {
+  public function testGroupNonMember(): void {
     $user1 = $this->createUser();
     $this->drupalSetCurrentUser($user1);
 
@@ -104,7 +100,7 @@ class GroupSubscribeFormatterTest extends EntityKernelTestBase {
   /**
    * Tests the formatter for no subscribe permission.
    */
-  public function testNoSubscribePermission() {
+  public function testNoSubscribePermission(): void {
     $user1 = $this->createUser();
     $this->drupalSetCurrentUser($user1);
     $role = OgRole::getRole('node', $this->groupBundle, OgRoleInterface::ANONYMOUS);
@@ -119,7 +115,7 @@ class GroupSubscribeFormatterTest extends EntityKernelTestBase {
   /**
    * Tests the formatter for an active, pending, or blocked member.
    */
-  public function testMember() {
+  public function testMember(): void {
     $user1 = $this->createUser();
     $this->drupalSetCurrentUser($user1);
 
@@ -150,7 +146,7 @@ class GroupSubscribeFormatterTest extends EntityKernelTestBase {
    * @return array
    *   The renderable array.
    */
-  protected function getElements() {
+  protected function getElements(): array {
     return $this->group->get('og_group')->view();
   }
 

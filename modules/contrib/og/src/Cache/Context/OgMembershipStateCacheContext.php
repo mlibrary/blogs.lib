@@ -24,42 +24,11 @@ class OgMembershipStateCacheContext implements CacheContextInterface {
    */
   const NO_CONTEXT = 'none';
 
-  /**
-   * The membership manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
-   */
-  protected $membershipManager;
-
-  /**
-   * The OG context provider.
-   *
-   * @var \Drupal\og\OgContextInterface
-   */
-  protected $ogContext;
-
-  /**
-   * The current user.
-   *
-   * @var \Drupal\Core\Session\AccountInterface
-   */
-  protected $user;
-
-  /**
-   * Constructs a new UserCacheContextBase class.
-   *
-   * @param \Drupal\Core\Session\AccountInterface $user
-   *   The current user.
-   * @param \Drupal\og\OgContextInterface $og_context
-   *   The OG context provider.
-   * @param \Drupal\og\MembershipManagerInterface $membership_manager
-   *   The membership manager service.
-   */
-  public function __construct(AccountInterface $user, OgContextInterface $og_context, MembershipManagerInterface $membership_manager) {
-    $this->user = $user;
-    $this->ogContext = $og_context;
-    $this->membershipManager = $membership_manager;
-  }
+  public function __construct(
+    protected readonly AccountInterface $user,
+    protected readonly OgContextInterface $ogContext,
+    protected readonly MembershipManagerInterface $membershipManager,
+  ) {}
 
   /**
    * {@inheritdoc}

@@ -10,8 +10,7 @@ use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\og\Event\OgAdminRoutesEvent;
 use Drupal\og\Event\OgAdminRoutesEventInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The OG admin routes controller.
@@ -22,16 +21,6 @@ class OgAdminRoutesController extends ControllerBase {
     protected readonly EventDispatcherInterface $eventDispatcher,
     protected readonly AccessManagerInterface $accessManager,
   ) {}
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('event_dispatcher'),
-      $container->get('access_manager')
-    );
-  }
 
   /**
    * Show all the available admin routes.

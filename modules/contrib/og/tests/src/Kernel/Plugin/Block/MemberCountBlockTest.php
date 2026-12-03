@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Plugin\Block;
 
+use Drupal\block\BlockInterface;
+use Drupal\Core\Render\PlaceholderingRenderCache;
+use Drupal\Core\Render\RendererInterface;
+use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
+use Drupal\Core\Entity\EntityViewBuilderInterface;
+use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\KernelTests\KernelTestBase;
@@ -42,75 +51,57 @@ class MemberCountBlockTest extends KernelTestBase {
 
   /**
    * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * The block storage handler.
-   *
-   * @var \Drupal\Core\Config\Entity\ConfigEntityStorageInterface
    */
-  protected $blockStorage;
+  protected ConfigEntityStorageInterface $blockStorage;
 
   /**
    * The block view builder.
-   *
-   * @var \Drupal\Core\Entity\EntityViewBuilderInterface
    */
-  protected $blockViewBuilder;
+  protected EntityViewBuilderInterface $blockViewBuilder;
 
   /**
    * The cache tags invalidator.
-   *
-   * @var \Drupal\Core\Cache\CacheTagsInvalidatorInterface
    */
-  protected $cacheTagsInvalidator;
+  protected CacheTagsInvalidatorInterface $cacheTagsInvalidator;
 
   /**
    * The renderer.
-   *
-   * @var \Drupal\Core\Render\RendererInterface
    */
-  protected $renderer;
+  protected RendererInterface $renderer;
 
   /**
    * The render cache.
-   *
-   * @var \Drupal\Core\Render\PlaceholderingRenderCache
    */
-  protected $renderCache;
+  protected PlaceholderingRenderCache $renderCache;
 
   /**
    * Test groups.
    *
    * @var \Drupal\entity_test\Entity\EntityTest[]
    */
-  protected $groups;
+  protected array $groups;
 
   /**
    * A test block. This is the system under test.
-   *
-   * @var \Drupal\block\BlockInterface
    */
-  protected $block;
+  protected BlockInterface $block;
 
   /**
    * The group that is considered to be "currently active" in the test.
    *
    * This group will be returned by the mocked OgContext service.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $activeGroup;
+  protected ?EntityTest $activeGroup = NULL;
 
   /**
    * {@inheritdoc}
@@ -167,7 +158,7 @@ class MemberCountBlockTest extends KernelTestBase {
   /**
    * Tests the member count block.
    */
-  public function testMemberCountBlock() {
+  public function testMemberCountBlock(): void {
     // Before the blocks are rendered for the first time, no cache entries
     // should exist for them. We have two groups, so let's test both blocks.
     $this->assertNotCached(0);
@@ -246,10 +237,10 @@ class MemberCountBlockTest extends KernelTestBase {
    * @param int $group_key
    *   The key of the group to set as active group.
    *
-   * @return string
+   * @return \Drupal\Component\Render\MarkupInterface|string
    *   The content of the block rendered as HTML.
    */
-  protected function renderBlock($group_key) {
+  protected function renderBlock(int $group_key): MarkupInterface|string {
     // Clear the static caches of the cache tags invalidators. The invalidators
     // will only invalidate cache tags once per request to improve performance.
     // Unfortunately they can not distinguish between an actual Drupal page
@@ -276,7 +267,7 @@ class MemberCountBlockTest extends KernelTestBase {
    * @param int $expected_count
    *   The number of members that are expected to be shown in the block.
    */
-  protected function assertMemberCount($group_key, $expected_count) {
+  protected function assertMemberCount(int $group_key, int $expected_count): void {
     $expected_string = (string) $this->formatPlural($expected_count, '@label has 1 member.', '@label has @count members', ['@label' => $this->groups[$group_key]->label()]);
     // @todo Use assertStringContainsString() once we are on PHPUnit 9.
     $this->assertTrue(strpos((string) $this->renderBlock($group_key), $expected_string) !== FALSE);
@@ -293,7 +284,7 @@ class MemberCountBlockTest extends KernelTestBase {
    * @return \Drupal\og\OgMembershipInterface
    *   The membership entity for the newly added member.
    */
-  protected function addMember($group_key, $state) {
+  protected function addMember(int $group_key, string $state): OgMembershipInterface {
     $user = $this->createUser();
     return $this->createOgMembership($this->groups[$group_key], $user, NULL, $state);
   }
@@ -309,7 +300,7 @@ class MemberCountBlockTest extends KernelTestBase {
    * @throws \Drupal\Core\Entity\EntityStorageException
    *   Thrown when the updated block cannot be saved.
    */
-  protected function updateBlockSetting($setting, $value) {
+  protected function updateBlockSetting(string $setting, mixed $value): void {
     $settings = $this->block->get('settings');
     $settings[$setting] = $value;
     $this->block->set('settings', $settings)->save();
@@ -321,7 +312,7 @@ class MemberCountBlockTest extends KernelTestBase {
    * @param int $group_key
    *   The key of the group for which to check the block cache status.
    */
-  protected function assertCached($group_key) {
+  protected function assertCached(int $group_key): void {
     $this->doAssertCached('assertNotEmpty', $group_key);
   }
 
@@ -331,7 +322,7 @@ class MemberCountBlockTest extends KernelTestBase {
    * @param int $group_key
    *   The key of the group for which to check the block cache status.
    */
-  protected function assertNotCached($group_key) {
+  protected function assertNotCached(int $group_key): void {
     $this->doAssertCached('assertEmpty', $group_key);
   }
 
@@ -343,7 +334,7 @@ class MemberCountBlockTest extends KernelTestBase {
    * @param int $group_key
    *   The key of the group for which to check the block cache status.
    */
-  protected function doAssertCached($assert_method, $group_key) {
+  protected function doAssertCached(string $assert_method, int $group_key): void {
     // We will switch the currently active context so that the right cache
     // contexts are available for the render cache. Keep track of the currently
     // active group so we can restore it after checking the cache status.
@@ -371,7 +362,7 @@ class MemberCountBlockTest extends KernelTestBase {
    * @return \Drupal\entity_test\Entity\EntityTest
    *   The active group.
    */
-  public function getActiveGroup() {
+  public function getActiveGroup(): EntityTest {
     return $this->activeGroup;
   }
 

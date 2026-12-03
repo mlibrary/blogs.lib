@@ -17,17 +17,17 @@ class RouteGroupContentResolverTest extends OgRouteGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $className = RouteGroupContentResolver::class;
+  protected string $className = RouteGroupContentResolver::class;
 
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'route_group_content';
+  protected string $pluginId = 'route_group_content';
 
   /**
    * {@inheritdoc}
    */
-  protected function getInjectedDependencies($path = NULL, $route_object_id = NULL) {
+  protected function getInjectedDependencies($path = NULL, $route_object_id = NULL): array {
     return [
       $this->routeMatch->reveal(),
       $this->groupTypeManager->reveal(),
@@ -40,7 +40,7 @@ class RouteGroupContentResolverTest extends OgRouteGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getTestEntityProperties() {
+  protected function getTestEntityProperties(): array {
     return [
       // A 'normal' test group.
       'group-0' => [
@@ -83,7 +83,7 @@ class RouteGroupContentResolverTest extends OgRouteGroupResolverTestBase {
    *
    * @see ::testResolve()
    */
-  public static function resolveProvider() {
+  public static function resolveProvider(): array {
     return [
       // Test that no groups are found on a path that is not associated with any
       // entities.

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Views;
 
+use Drupal\node\NodeInterface;
+use Drupal\user\UserInterface;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\Tests\views\Kernel\ViewsKernelTestBase;
 use Drupal\node\Entity\Node;
@@ -36,16 +38,18 @@ class OgAdminMembersViewTest extends ViewsKernelTestBase {
   /**
    * Views used by this test.
    *
-   * @var array
+   * @var list<string>
+   *
+   * @phpcsSuppress SlevomatCodingStandard.TypeHints.PropertyTypeHint
    */
   public static $testViews = ['og_members_overview'];
 
   /**
    * Properties that should be stored in the configuration.
    *
-   * @var array
+   * @var list<string>
    */
-  protected $configProperties = [
+  protected array $configProperties = [
     'disabled',
     'name',
     'description',
@@ -59,9 +63,9 @@ class OgAdminMembersViewTest extends ViewsKernelTestBase {
   /**
    * Properties that should be stored in the executable.
    *
-   * @var array
+   * @var list<string>
    */
-  protected $executableProperties = [
+  protected array $executableProperties = [
     'storage',
     'built',
     'executed',
@@ -78,17 +82,13 @@ class OgAdminMembersViewTest extends ViewsKernelTestBase {
 
   /**
    * The user entity.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $user;
+  protected UserInterface $user;
 
   /**
    * The group entity.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $group;
+  protected NodeInterface $group;
 
   /**
    * {@inheritdoc}
@@ -125,7 +125,7 @@ class OgAdminMembersViewTest extends ViewsKernelTestBase {
   /**
    * Tests the Members table.
    */
-  public function testMembersTable() {
+  public function testMembersTable(): void {
     /** @var \Drupal\Core\Render\RendererInterface $renderer */
     $renderer = $this->container->get('renderer');
 

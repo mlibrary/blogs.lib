@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
+use Drupal\user\UserInterface;
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityFormBuilderInterface;
@@ -32,73 +34,53 @@ class SubscriptionControllerTest extends UnitTestCase {
 
   /**
    * The entity for builder object.
-   *
-   * @var \Drupal\Core\Entity\EntityFormBuilderInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityFormBuilder;
+  protected EntityFormBuilderInterface|ObjectProphecy $entityFormBuilder;
 
   /**
    * The group entity.
-   *
-   * @var \Drupal\Core\Entity\ContentEntityInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $group;
+  protected ContentEntityInterface|ObjectProphecy $group;
 
   /**
    * The membership manager service.
-   *
-   * @var \Drupal\og\MembershipManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface|ObjectProphecy $membershipManager;
 
   /**
    * OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogAccess;
+  protected OgAccessInterface|ObjectProphecy $ogAccess;
 
   /**
    * The mocked messenger service.
-   *
-   * @var \Drupal\Core\Messenger\MessengerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $messenger;
+  protected MessengerInterface|ObjectProphecy $messenger;
 
   /**
    * The OG membership entity.
-   *
-   * @var \Drupal\og\OgMembershipInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogMembership;
+  protected OgMembershipInterface|ObjectProphecy $ogMembership;
 
   /**
    * The URL object.
-   *
-   * @var \Drupal\Core\Url|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $url;
+  protected Url|ObjectProphecy $url;
 
   /**
    * The user entity.
-   *
-   * @var \Drupal\user\UserInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $user;
+  protected UserInterface|ObjectProphecy $user;
 
   /**
    * A user ID to use in the test.
-   *
-   * @var int
    */
-  protected $userId;
+  protected int $userId;
 
   /**
    * The mocked entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
 
   /**
    * {@inheritdoc}
@@ -126,8 +108,8 @@ class SubscriptionControllerTest extends UnitTestCase {
     $container->set('og.membership_manager', $this->membershipManager->reveal());
     $container->set('string_translation', $this->getStringTranslationStub());
     $container->set('entity_type.manager', $this->entityTypeManager->reveal());
+    $container->set('messenger', $this->messenger->reveal());
     \Drupal::setContainer($container);
-
   }
 
   /**
@@ -135,7 +117,7 @@ class SubscriptionControllerTest extends UnitTestCase {
    *
    * @covers ::unsubscribe
    */
-  public function testNotMember() {
+  public function testNotMember(): void {
     $states = [
       OgMembershipInterface::STATE_ACTIVE,
       OgMembershipInterface::STATE_PENDING,
@@ -156,7 +138,7 @@ class SubscriptionControllerTest extends UnitTestCase {
    *
    * @covers ::unsubscribe
    */
-  public function testBlockedMember() {
+  public function testBlockedMember(): void {
     $states = [
       OgMembershipInterface::STATE_ACTIVE,
       OgMembershipInterface::STATE_PENDING,
@@ -183,7 +165,7 @@ class SubscriptionControllerTest extends UnitTestCase {
    * @covers ::unsubscribe
    * @dataProvider memberProvider
    */
-  public function testMember($state) {
+  public function testMember(string $state): void {
     $states = [
       OgMembershipInterface::STATE_ACTIVE,
       OgMembershipInterface::STATE_PENDING,
@@ -214,7 +196,7 @@ class SubscriptionControllerTest extends UnitTestCase {
    * @return array
    *   Array with the membership state.
    */
-  public static function memberProvider() {
+  public static function memberProvider(): array {
     return [
       [OgMembershipInterface::STATE_ACTIVE],
       [OgMembershipInterface::STATE_PENDING],
@@ -227,7 +209,7 @@ class SubscriptionControllerTest extends UnitTestCase {
    * @covers ::unsubscribe
    * @dataProvider memberProvider
    */
-  public function testGroupManager($state) {
+  public function testGroupManager(string $state): void {
     $states = [
       OgMembershipInterface::STATE_ACTIVE,
       OgMembershipInterface::STATE_PENDING,
@@ -284,8 +266,8 @@ class SubscriptionControllerTest extends UnitTestCase {
   /**
    * Invoke the unsubscribe method.
    */
-  protected function unsubscribe() {
-    $controller = new SubscriptionController($this->ogAccess->reveal(), $this->messenger->reveal(), $this->entityTypeManager->reveal());
+  protected function unsubscribe(): void {
+    $controller = new SubscriptionController($this->ogAccess->reveal());
     $controller->unsubscribe($this->group->reveal());
   }
 

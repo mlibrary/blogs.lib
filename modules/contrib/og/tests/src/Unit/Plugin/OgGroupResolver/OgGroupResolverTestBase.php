@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Plugin\OgGroupResolver;
 
+use Prophecy\Prophecy\ObjectProphecy;
+use Drupal\og\OgGroupResolverInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Tests\UnitTestCase;
@@ -24,52 +26,40 @@ abstract class OgGroupResolverTestBase extends UnitTestCase {
 
   /**
    * The fully qualified class name of the plugin under test.
-   *
-   * @var string
    */
-  protected $className;
+  protected string $className;
 
   /**
    * The ID of the plugin under test.
-   *
-   * @var string
    */
-  protected $pluginId;
+  protected string $pluginId;
 
   /**
    * Mocked test entities.
    *
    * @var \Drupal\Core\Entity\ContentEntityInterface[]
    */
-  protected $testEntities;
+  protected array $testEntities;
 
   /**
    * The mocked entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
 
   /**
    * The OG group audience helper.
-   *
-   * @var \Drupal\og\OgGroupAudienceHelperInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupAudienceHelper;
+  protected OgGroupAudienceHelperInterface|ObjectProphecy $groupAudienceHelper;
 
   /**
    * The mocked OG group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface|ObjectProphecy $groupTypeManager;
 
   /**
    * The OG membership manager.
-   *
-   * @var \Drupal\og\MembershipManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface|ObjectProphecy $membershipManager;
 
   /**
    * {@inheritdoc}
@@ -122,7 +112,7 @@ abstract class OgGroupResolverTestBase extends UnitTestCase {
    *
    * @doesNotPerformAssertions
    */
-  abstract public function testResolve();
+  abstract public function testResolve(): void;
 
   /**
    * Tests if the plugin is able to stop the group resolving process.
@@ -130,7 +120,7 @@ abstract class OgGroupResolverTestBase extends UnitTestCase {
    * @covers ::isPropagationStopped
    * @covers ::stopPropagation
    */
-  public function testStopPropagation() {
+  public function testStopPropagation(): void {
     $plugin = $this->getPluginInstance();
 
     // Initially propagation should not be stopped.
@@ -161,7 +151,7 @@ abstract class OgGroupResolverTestBase extends UnitTestCase {
    *   - group_content (optional): An array containing IDs of groups this group
    *     content belongs to.
    */
-  abstract protected function getTestEntityProperties();
+  abstract protected function getTestEntityProperties(): array;
 
   /**
    * Returns an instance of the plugin under test.
@@ -169,7 +159,7 @@ abstract class OgGroupResolverTestBase extends UnitTestCase {
    * @return \Drupal\og\OgGroupResolverInterface
    *   The plugin under test.
    */
-  protected function getPluginInstance() {
+  protected function getPluginInstance(): OgGroupResolverInterface {
     $args = array_merge([
       [],
       $this->pluginId,
@@ -188,7 +178,7 @@ abstract class OgGroupResolverTestBase extends UnitTestCase {
    * @return array
    *   The mocked dependencies.
    */
-  protected function getInjectedDependencies() {
+  protected function getInjectedDependencies(): array {
     return [];
   }
 
@@ -206,7 +196,7 @@ abstract class OgGroupResolverTestBase extends UnitTestCase {
    * @return \Drupal\Core\Entity\ContentEntityInterface|\Prophecy\Prophecy\ObjectProphecy
    *   The mocked entity.
    */
-  protected function createMockedEntity($id, array $properties) {
+  protected function createMockedEntity(string $id, array $properties): ContentEntityInterface|ObjectProphecy {
     /** @var \Drupal\Core\Entity\ContentEntityInterface|\Prophecy\Prophecy\ObjectProphecy $entity */
     $entity = $this->prophesize(ContentEntityInterface::class);
 

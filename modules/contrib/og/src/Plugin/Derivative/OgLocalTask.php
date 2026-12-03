@@ -18,32 +18,10 @@ class OgLocalTask extends DeriverBase implements ContainerDeriverInterface {
 
   use StringTranslationTrait;
 
-  /**
-   * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
-   */
-  protected $groupTypeManager;
-
-  /**
-   * Route provider object.
-   *
-   * @var \Drupal\Core\Routing\RouteProviderInterface
-   */
-  protected $routeProvider;
-
-  /**
-   * Creates an OgLocalTask object.
-   *
-   * @param \Drupal\og\GroupTypeManagerInterface $group_type_manager
-   *   The group type manager.
-   * @param \Drupal\Core\Routing\RouteProviderInterface $route_provider
-   *   The route provider services.
-   */
-  public function __construct(GroupTypeManagerInterface $group_type_manager, RouteProviderInterface $route_provider) {
-    $this->groupTypeManager = $group_type_manager;
-    $this->routeProvider = $route_provider;
-  }
+  public function __construct(
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    protected readonly RouteProviderInterface $routeProvider,
+  ) {}
 
   /**
    * {@inheritdoc}

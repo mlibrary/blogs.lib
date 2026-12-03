@@ -14,6 +14,7 @@ use Drupal\og\Og;
 use Drupal\og\OgRoleInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
+use Drupal\user\UserInterface;
 
 /**
  * Tests access to the create entity form through the user interface.
@@ -37,31 +38,23 @@ class GroupSubscribeFormTest extends KernelTestBase {
 
   /**
    * A user object.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $user1;
+  protected UserInterface $user1;
 
   /**
    * A group entity.
-   *
-   * @var \Drupal\node\Entity\Node
    */
-  protected $group1;
+  protected Node $group1;
 
   /**
    * A group entity.
-   *
-   * @var \Drupal\node\Entity\Node
    */
-  protected $group2;
+  protected Node $group2;
 
   /**
    * A group entity.
-   *
-   * @var \Drupal\node\Entity\Node
    */
-  protected $group3;
+  protected Node $group3;
 
   /**
    * {@inheritdoc}
@@ -138,7 +131,7 @@ class GroupSubscribeFormTest extends KernelTestBase {
    *
    * @covers ::isStateActive
    */
-  public function testIsStateActive() {
+  public function testIsStateActive(): void {
     $user = $this->createUser(['access content']);
 
     /** @var \Drupal\og\Form\GroupSubscribeForm $form */
@@ -194,7 +187,7 @@ class GroupSubscribeFormTest extends KernelTestBase {
    * @return \Drupal\user\Entity\User
    *   The created user entity.
    */
-  protected function createUser(array $permissions = []) {
+  protected function createUser(array $permissions = []): User {
     $values = [];
     if ($permissions) {
       // Create a new role and apply permissions to it.

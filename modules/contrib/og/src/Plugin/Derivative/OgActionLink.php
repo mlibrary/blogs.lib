@@ -6,9 +6,9 @@ namespace Drupal\og\Plugin\Derivative;
 
 use Drupal\Component\Plugin\Derivative\DeriverBase;
 use Drupal\Core\Plugin\Discovery\ContainerDeriverInterface;
-use Drupal\Core\Routing\RouteProvider;
+use Drupal\Core\Routing\RouteProviderInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
-use Drupal\og\GroupTypeManager;
+use Drupal\og\GroupTypeManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -18,32 +18,10 @@ class OgActionLink extends DeriverBase implements ContainerDeriverInterface {
 
   use StringTranslationTrait;
 
-  /**
-   * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManager
-   */
-  protected $groupTypeManager;
-
-  /**
-   * Route provider object.
-   *
-   * @var \Drupal\Core\Routing\RouteProvider
-   */
-  protected $routeProvider;
-
-  /**
-   * Creates an OgLocalTask object.
-   *
-   * @param \Drupal\og\GroupTypeManager $group_type_manager
-   *   The group type manager.
-   * @param \Drupal\Core\Routing\RouteProvider $route_provider
-   *   The route provider services.
-   */
-  public function __construct(GroupTypeManager $group_type_manager, RouteProvider $route_provider) {
-    $this->groupTypeManager = $group_type_manager;
-    $this->routeProvider = $route_provider;
-  }
+  public function __construct(
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    protected readonly RouteProviderInterface $routeProvider,
+  ) {}
 
   /**
    * {@inheritdoc}

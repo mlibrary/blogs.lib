@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Action;
 
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\og\MembershipManagerInterface;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Action\ActionInterface;
 use Drupal\Core\Access\AccessResultAllowed;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
@@ -25,10 +29,8 @@ abstract class ActionTestBase extends KernelTestBase {
 
   /**
    * The ID of the plugin under test.
-   *
-   * @var string
    */
-  protected $pluginId;
+  protected string $pluginId;
 
   /**
    * {@inheritdoc}
@@ -40,42 +42,36 @@ abstract class ActionTestBase extends KernelTestBase {
    *
    * @var \Drupal\Core\Session\AccountInterface[]
    */
-  protected $users;
+  protected array $users;
 
   /**
    * An array of test memberships.
    *
    * @var \Drupal\og\OgMembershipInterface[]
    */
-  protected $memberships;
+  protected array $memberships;
 
   /**
    * A test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $group;
+  protected EntityInterface $group;
 
   /**
    * An array of test OG roles.
    *
    * @var \Drupal\og\OgRoleInterface[]
    */
-  protected $roles;
+  protected array $roles;
 
   /**
    * The OG membership manager.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface $membershipManager;
 
   /**
    * The OG group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * {@inheritdoc}
@@ -144,7 +140,7 @@ abstract class ActionTestBase extends KernelTestBase {
   /**
    * Creates test users.
    */
-  protected function createUsers() {
+  protected function createUsers(): void {
     // An anonymous user.
     $this->users['anonymous'] = new AnonymousUserSession();
 
@@ -191,7 +187,7 @@ abstract class ActionTestBase extends KernelTestBase {
    * @return \Drupal\Core\Action\ActionInterface
    *   The plugin instance.
    */
-  public function getPlugin($configuration = []) {
+  public function getPlugin(array $configuration = []): ActionInterface {
     /** @var \Drupal\Core\Action\ActionManager $plugin_manager */
     $plugin_manager = $this->container->get('plugin.manager.action');
     return $plugin_manager->createInstance($this->pluginId, $configuration);
@@ -206,12 +202,12 @@ abstract class ActionTestBase extends KernelTestBase {
    * @dataProvider executeProvider
    * @doesNotPerformAssertions
    */
-  abstract public function testExecute($membership);
+  abstract public function testExecute(string $membership): void;
 
   /**
    * Checks that the user can perform the action on the membership.
    */
-  public function testAccess() {
+  public function testAccess(): void {
     // Dramatically improve testing speed by looping over all test cases in a
     // single test, so that the expensive setup is not executed over and over.
     $test_cases = $this->accessProvider();
@@ -228,7 +224,7 @@ abstract class ActionTestBase extends KernelTestBase {
       $access_as_object = $plugin->access($this->memberships[$membership], $this->users[$user], TRUE);
       $this->assertTrue($access_as_object instanceof AccessResultAllowed, "$user $membership");
 
-      $access_as_boolean = $plugin->access($this->memberships[$membership], $this->users[$user], FALSE);
+      $access_as_boolean = $plugin->access($this->memberships[$membership], $this->users[$user]);
       $this->assertTrue($access_as_boolean);
     }
   }
@@ -236,7 +232,7 @@ abstract class ActionTestBase extends KernelTestBase {
   /**
    * Checks that the user cannot perform the action on the membership.
    */
-  public function testNoAccess() {
+  public function testNoAccess(): void {
     // Dramatically improve testing speed by looping over all test cases in a
     // single test, so that the expensive setup is not executed over and over.
     $test_cases = $this->noAccessProvider();

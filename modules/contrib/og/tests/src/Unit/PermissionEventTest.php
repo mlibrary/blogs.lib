@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
-use Drupal\Component\Utility\Random;
+use Drupal\TestTools\Random;
 use Drupal\Tests\UnitTestCase;
 use Drupal\og\Event\PermissionEvent;
 use Drupal\og\GroupContentOperationPermission;
@@ -19,34 +19,6 @@ use Drupal\og\OgRoleInterface;
  * @coversDefaultClass \Drupal\og\Event\PermissionEvent
  */
 class PermissionEventTest extends UnitTestCase {
-
-  /**
-   * An instance of the Random class.
-   *
-   * @var \Drupal\Component\Utility\Random
-   */
-  protected static Random $myRandomGenerator;
-
-  /**
-   * Generates a unique random string containing letters and numbers.
-   *
-   * We can't use the method and object from \Drupal\Tests\UnitTestCase
-   * because we need it for static data provider methods.
-   *
-   * @param int $length
-   *   Length of random string to generate.
-   *
-   * @return string
-   *   Randomly generated unique string.
-   *
-   * @see \Drupal\Component\Utility\Random::name()
-   */
-  protected static function myRandomMachineName($length = 8): string {
-    if (!isset(self::$myRandomGenerator)) {
-      self::$myRandomGenerator = new Random();
-    }
-    return self::$myRandomGenerator->name($length, TRUE);
-  }
 
   /**
    * Tests getting a single group permission.
@@ -65,7 +37,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testGetPermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testGetPermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
 
     // An exception should be thrown when trying to get a permission that
@@ -105,7 +77,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionsProvider
    */
-  public function testGetGroupContentOperationPermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testGetGroupContentOperationPermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
 
     // An exception should be thrown if the permission doesn't exist yet.
@@ -145,7 +117,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testGetPermissions(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testGetPermissions(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $event->setPermissions($permissions);
 
@@ -169,7 +141,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testSetPermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testSetPermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
 
     foreach ($permissions as $permission) {
@@ -196,7 +168,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider invalidPermissionsProvider
    */
-  public function testSetInvalidPermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testSetInvalidPermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     foreach ($permissions as $permission) {
       $this->expectException(\InvalidArgumentException::class);
@@ -221,7 +193,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testDeletePermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testDeletePermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $event->setPermissions($permissions);
 
@@ -252,7 +224,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionsProvider
    */
-  public function testDeleteGroupContentOperationPermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testDeleteGroupContentOperationPermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $event->setPermissions($permissions);
 
@@ -290,7 +262,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testHasPermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testHasPermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
 
     foreach ($permissions as $name => $permission) {
@@ -317,7 +289,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionsProvider
    */
-  public function testHasGroupContentOperationPermission(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testHasGroupContentOperationPermission(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
 
     foreach ($permissions as $permission) {
@@ -349,7 +321,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testGetEntityTypeId(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testGetEntityTypeId(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $this->assertEquals($entity_type_id, $event->getGroupEntityTypeId());
   }
@@ -371,7 +343,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testGetBundleId(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testGetBundleId(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $this->assertEquals($bundle_id, $event->getGroupBundleId());
   }
@@ -393,7 +365,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testGetGroupContentBundleIds(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testGetGroupContentBundleIds(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $this->assertEquals($group_content_bundle_ids, $event->getGroupContentBundleIds());
   }
@@ -415,7 +387,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testOffsetGet(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testOffsetGet(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $event->setPermissions($permissions);
 
@@ -451,7 +423,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testOffsetSet(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testOffsetSet(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
 
     foreach ($permissions as $name => $permission) {
@@ -471,7 +443,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider offsetSetInvalidPermissionProvider
    */
-  public function testOffsetSetInvalidPermission($key, $permission) {
+  public function testOffsetSetInvalidPermission(string $key, mixed $permission): void {
     $this->expectException(\InvalidArgumentException::class);
 
     // phpcs:disable DrupalPractice.CodeAnalysis.VariableAnalysis.UnusedVariable
@@ -488,7 +460,7 @@ class PermissionEventTest extends UnitTestCase {
    *   - The array key to use when setting the permission though ArrayAccess.
    *   - The permission to set.
    */
-  public static function offsetSetInvalidPermissionProvider() {
+  public static function offsetSetInvalidPermissionProvider(): array {
     return [
       // Test that an exception is thrown when setting a nameless permission.
       [
@@ -541,7 +513,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testOffsetUnset(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testOffsetUnset(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $event->setPermissions($permissions);
 
@@ -573,7 +545,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testOffsetExists(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testOffsetExists(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
 
     foreach ($permissions as $name => $permission) {
@@ -600,7 +572,7 @@ class PermissionEventTest extends UnitTestCase {
    *
    * @dataProvider permissionsProvider
    */
-  public function testIteratorAggregate(array $permissions, $entity_type_id, $bundle_id, array $group_content_bundle_ids) {
+  public function testIteratorAggregate(array $permissions, string $entity_type_id, string $bundle_id, array $group_content_bundle_ids): void {
     $event = new PermissionEvent($entity_type_id, $bundle_id, $group_content_bundle_ids);
     $event->setPermissions($permissions);
 
@@ -619,7 +591,7 @@ class PermissionEventTest extends UnitTestCase {
   /**
    * Tests creation of an invalid operation permission.
    */
-  public function testInvalidGroupContentOperationPermissionCreation() {
+  public function testInvalidGroupContentOperationPermissionCreation(): void {
     // An exception should be thrown when a group content operation permission
     // is created with an invalid owner type.
     $this->expectException(\InvalidArgumentException::class);
@@ -640,7 +612,7 @@ class PermissionEventTest extends UnitTestCase {
    * unique combination of entity type, bundle, operation and ownership. It
    * should be possible to change the name, title and other properties.
    */
-  public function testOverwritingGroupContentOperationPermission() {
+  public function testOverwritingGroupContentOperationPermission(): void {
     $event = new PermissionEvent($this->randomMachineName(), $this->randomMachineName(), []);
 
     $entity_type_id = $this->randomMachineName();
@@ -774,9 +746,9 @@ class PermissionEventTest extends UnitTestCase {
     // Supply a random entity type ID, bundle ID and array of group content
     // bundle IDs for each data set.
     foreach ($permissions as &$item) {
-      $item[] = self::myRandomMachineName();
-      $item[] = self::myRandomMachineName();
-      $item[] = [self::myRandomMachineName() => [self::myRandomMachineName()]];
+      $item[] = Random::machineName();
+      $item[] = Random::machineName();
+      $item[] = [Random::machineName() => [Random::machineName()]];
     }
 
     return $permissions;
@@ -893,9 +865,9 @@ class PermissionEventTest extends UnitTestCase {
     // Supply a random entity type ID, bundle ID and array of group content
     // bundle IDs for each data set.
     foreach ($permissions as &$item) {
-      $item[] = self::myRandomMachineName();
-      $item[] = self::myRandomMachineName();
-      $item[] = [self::myRandomMachineName() => [self::myRandomMachineName()]];
+      $item[] = Random::machineName();
+      $item[] = Random::machineName();
+      $item[] = [Random::machineName() => [Random::machineName()]];
     }
 
     return $permissions;
@@ -992,9 +964,9 @@ class PermissionEventTest extends UnitTestCase {
     // Supply a random entity type ID, bundle ID and array of group content
     // bundle IDs for each data set.
     foreach ($permissions as &$item) {
-      $item[] = self::myRandomMachineName();
-      $item[] = self::myRandomMachineName();
-      $item[] = [self::myRandomMachineName() => [self::myRandomMachineName()]];
+      $item[] = Random::machineName();
+      $item[] = Random::machineName();
+      $item[] = [Random::machineName() => [Random::machineName()]];
     }
 
     return $permissions;
@@ -1009,7 +981,7 @@ class PermissionEventTest extends UnitTestCase {
    * @return string
    *   The translated string.
    */
-  protected function t($string) {
+  protected function t(string $string): string {
     // Actually translating the strings is not important for this test.
     return $string;
   }

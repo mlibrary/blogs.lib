@@ -20,53 +20,29 @@ use Symfony\Contracts\EventDispatcher\Event;
 class PermissionEvent extends Event implements PermissionEventInterface {
 
   /**
-   * The list of permissions.
+   * Associative array of permission arrays, keyed by permission name.
    *
-   * @var array
-   *   Associative array of permission arrays, keyed by permission name.
+   * @var array<array-key, \Drupal\og\PermissionInterface>
    */
-  protected $permissions = [];
-
-  /**
-   * The entity type ID of the group type to which the permissions apply.
-   *
-   * @var string
-   */
-  protected $groupEntityTypeId;
-
-  /**
-   * The bundle ID of the group type to which the permissions apply.
-   *
-   * @var string
-   */
-  protected $groupBundleId;
-
-  /**
-   * The bundle IDs of the group content types to which the permissions apply.
-   *
-   * @var array
-   *   An array of group content bundle IDs, keyed by group content entity type
-   *   ID.
-   */
-  protected $groupContentBundleIds;
+  protected array $permissions = [];
 
   /**
    * Constructs a PermissionEvent object.
    *
-   * @param string $group_entity_type_id
+   * @param string $groupEntityTypeId
    *   The entity type ID of the group type for which the permissions are
    *   collected.
-   * @param string $group_bundle_id
+   * @param string $groupBundleId
    *   The bundle ID of the group type for which the permissions are collected.
-   * @param array $group_content_bundle_ids
+   * @param array $groupContentBundleIds
    *   An array of group content bundle IDs, keyed by group content entity type
    *   ID.
    */
-  public function __construct($group_entity_type_id, $group_bundle_id, array $group_content_bundle_ids) {
-    $this->groupEntityTypeId = $group_entity_type_id;
-    $this->groupBundleId = $group_bundle_id;
-    $this->groupContentBundleIds = $group_content_bundle_ids;
-  }
+  public function __construct(
+    protected readonly string $groupEntityTypeId,
+    protected readonly string $groupBundleId,
+    protected readonly array $groupContentBundleIds,
+  ) {}
 
   /**
    * {@inheritdoc}

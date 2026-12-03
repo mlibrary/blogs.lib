@@ -91,3 +91,11 @@ function og_post_update_og_membership_state_field(&$sandbox) {
   }
   return new TranslatableMarkup('State field on OG Membership entity was updated.');
 }
+
+/**
+ * Add composite index on og_membership (entity_id, entity_type, state).
+ */
+function og_post_update_add_index_og_membership_entity_state(): void {
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('og_membership');
+  \Drupal::entityDefinitionUpdateManager()->updateEntityType($entity_type);
+}

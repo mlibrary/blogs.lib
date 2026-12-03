@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\og;
 
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\og\Event\DefaultRoleEvent;
 use Drupal\og\Event\DefaultRoleEventInterface;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Defines a manager of an OG role.
@@ -15,57 +16,32 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 class OgRoleManager implements OgRoleManagerInterface {
 
   /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
    * The entity storage for OgRole entities.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
    */
-  protected $ogRoleStorage;
+  protected EntityStorageInterface $ogRoleStorage;
 
-  /**
-   * The event dispatcher.
-   *
-   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface
-   */
-  protected $eventDispatcher;
-
-  /**
-   * The OG permission manager.
-   *
-   * @var \Drupal\og\PermissionManagerInterface
-   */
-  protected $permissionManager;
-
-  /**
-   * Constructs an OgRoleManager object.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Symfony\Component\EventDispatcher\EventDispatcherInterface $event_dispatcher
-   *   The event dispatcher.
-   * @param \Drupal\og\PermissionManagerInterface $permission_manager
-   *   The OG permission manager.
-   */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, EventDispatcherInterface $event_dispatcher, PermissionManagerInterface $permission_manager) {
-    $this->entityTypeManager = $entity_type_manager;
-    $this->eventDispatcher = $event_dispatcher;
-    $this->permissionManager = $permission_manager;
+  public function __construct(
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected EventDispatcherInterface $eventDispatcher,
+    protected PermissionManagerInterface $permissionManager,
+  ) {
+    $this->ogRoleStorage = $this->entityTypeManager->getStorage('og_role');
   }
 
   /**
    * {@inheritdoc}
    */
-  public function createPerBundleRoles($entity_type_id, $bundle_id) {
+  public function createPerBundleRoles(string $entity_type_id, string $bundle_id): array {
     $roles = [];
     foreach ($this->getDefaultRoles() as $role) {
       $role->setGroupType($entity_type_id);
       $role->setGroupBundle($bundle_id);
+
+      // Check if a role already exists.
+      $role_id = $entity_type_id . '-' . $bundle_id . '-' . $role->getName();
+      if ($this->ogRoleStorage->load($role_id)) {
+        continue;
+      }
 
       // Populate the default roles with a set of default permissions.
       $permissions = $this->permissionManager->getDefaultGroupPermissions($entity_type_id, $bundle_id, $role->getName());
@@ -83,7 +59,7 @@ class OgRoleManager implements OgRoleManagerInterface {
   /**
    * {@inheritdoc}
    */
-  public function getDefaultRoles() {
+  public function getDefaultRoles(): array {
     // Provide the required default roles: 'member' and 'non-member'.
     $roles = $this->getRequiredDefaultRoles();
 
@@ -100,7 +76,7 @@ class OgRoleManager implements OgRoleManagerInterface {
   /**
    * {@inheritdoc}
    */
-  public function getRequiredDefaultRoles() {
+  public function getRequiredDefaultRoles(): array {
     $roles = [];
 
     $role_properties = [
@@ -117,7 +93,7 @@ class OgRoleManager implements OgRoleManagerInterface {
     ];
 
     foreach ($role_properties as $properties) {
-      $roles[$properties['name']] = $this->ogRoleStorage()->create($properties);
+      $roles[$properties['name']] = $this->ogRoleStorage->create($properties);
     }
 
     return $roles;
@@ -126,19 +102,19 @@ class OgRoleManager implements OgRoleManagerInterface {
   /**
    * {@inheritdoc}
    */
-  public function getRolesByBundle($entity_type_id, $bundle) {
+  public function getRolesByBundle(string $entity_type_id, string $bundle): array {
     $properties = [
       'group_type' => $entity_type_id,
       'group_bundle' => $bundle,
     ];
-    return $this->ogRoleStorage()->loadByProperties($properties);
+    return $this->ogRoleStorage->loadByProperties($properties);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getRolesByPermissions(array $permissions, $entity_type_id = NULL, $bundle = NULL, $require_all = TRUE): array {
-    $role_storage = $this->ogRoleStorage();
+  public function getRolesByPermissions(array $permissions, ?string $entity_type_id = NULL, ?string $bundle = NULL, bool $require_all = TRUE): array {
+    $role_storage = $this->ogRoleStorage;
     $query = $role_storage->getQuery()->accessCheck();
     if ($require_all) {
       // If all permissions are requested, we need to add an AND condition for
@@ -166,28 +142,14 @@ class OgRoleManager implements OgRoleManagerInterface {
   /**
    * {@inheritdoc}
    */
-  public function removeRoles($entity_type_id, $bundle_id) {
+  public function removeRoles(string $entity_type_id, string $bundle_id): void {
     $properties = [
       'group_type' => $entity_type_id,
       'group_bundle' => $bundle_id,
     ];
-    foreach ($this->ogRoleStorage()->loadByProperties($properties) as $role) {
+    foreach ($this->ogRoleStorage->loadByProperties($properties) as $role) {
       $role->delete();
     }
-  }
-
-  /**
-   * Retrieves the OG Role storage.
-   *
-   * @return \Drupal\Core\Entity\EntityStorageInterface
-   *   The OG Role storage
-   */
-  protected function ogRoleStorage() {
-    if (!$this->ogRoleStorage) {
-      $this->ogRoleStorage = $this->entityTypeManager->getStorage('og_role');
-    }
-
-    return $this->ogRoleStorage;
   }
 
 }

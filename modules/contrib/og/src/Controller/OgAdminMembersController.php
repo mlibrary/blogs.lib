@@ -6,45 +6,17 @@ namespace Drupal\og\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Link;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\og\Entity\OgMembership;
 use Drupal\og\OgMembershipInterface;
 use Drupal\og\OgMembershipTypeInterface;
 use Drupal\views\Views;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Displays the members administration page.
  */
 class OgAdminMembersController extends ControllerBase {
-
-  /**
-   * The entity manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * Constructs a new EntityController.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager) {
-    $this->entityTypeManager = $entity_type_manager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('entity_type.manager')
-    );
-  }
 
   /**
    * Display list of members that belong to the group.
@@ -83,7 +55,7 @@ class OgAdminMembersController extends ControllerBase {
 
     $group = $route_match->getParameter($entity_type_id);
 
-    $membership_types = $this->entityTypeManager
+    $membership_types = $this->entityTypeManager()
       ->getStorage('og_membership_type')
       ->loadMultiple();
 
@@ -96,7 +68,7 @@ class OgAdminMembersController extends ControllerBase {
       '#bundles' => [],
     ];
 
-    $build['#cache']['tags'] = $this->entityTypeManager
+    $build['#cache']['tags'] = $this->entityTypeManager()
       ->getDefinition('og_membership_type')
       ->getListCacheTags();
 

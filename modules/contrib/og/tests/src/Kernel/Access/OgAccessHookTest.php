@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Access;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\og\Traits\OgMembershipCreationTrait;
 use Drupal\block_content\Entity\BlockContent;
@@ -42,38 +43,34 @@ class OgAccessHookTest extends KernelTestBase {
 
   /**
    * A test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $group;
+  protected EntityInterface $group;
 
   /**
    * Test group content entities.
    *
    * @var \Drupal\Core\Entity\EntityInterface[]
    */
-  protected $groupContent;
+  protected array $groupContent;
 
   /**
    * Test non group content entity.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $nonGroupContent;
+  protected EntityInterface $nonGroupContent;
 
   /**
    * Test users.
    *
    * @var \Drupal\Core\Session\AccountInterface[]
    */
-  protected $users;
+  protected array $users;
 
   /**
    * Test roles.
    *
    * @var \Drupal\user\Entity\Role[]
    */
-  protected $roles;
+  protected array $roles;
 
   /**
    * {@inheritdoc}
@@ -203,7 +200,7 @@ class OgAccessHookTest extends KernelTestBase {
    *
    * @dataProvider entityOperationAccessProvider
    */
-  public function testEntityOperationAccess($user, array $expected_results) {
+  public function testEntityOperationAccess(string $user, array $expected_results): void {
     foreach ($expected_results as $group_content => $expected_result) {
       /** @var \Drupal\Core\Access\AccessResult $result */
       $result = og_entity_access($this->groupContent[$group_content], 'update', $this->users[$user]);

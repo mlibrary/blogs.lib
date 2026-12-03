@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
+use Drupal\user\UserInterface;
+use Drupal\og\OgAccess;
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityInterface;
@@ -31,94 +34,68 @@ class GroupCheckTest extends UnitTestCase {
 
   /**
    * The entity type manager prophecy used in the test.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
 
   /**
    * The entity type prophecy used in the test.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityType;
+  protected EntityTypeInterface|ObjectProphecy $entityType;
 
   /**
    * The entity storage prophecy used in the test.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityStorage;
+  protected EntityStorageInterface|ObjectProphecy $entityStorage;
 
   /**
    * The OG access service prophecy used in the test.
-   *
-   * @var \Drupal\og\OgAccess|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $ogAccess;
+  protected OgAccess|ObjectProphecy $ogAccess;
 
   /**
    * The route service prophecy used in the test.
-   *
-   * @var \Symfony\Component\Routing\Route|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $route;
+  protected Route|ObjectProphecy $route;
 
   /**
    * A user used in the test.
-   *
-   * @var \Drupal\user\UserInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $user;
+  protected UserInterface|ObjectProphecy $user;
 
   /**
    * The entity type ID of the test group.
-   *
-   * @var string
    */
-  protected $entityTypeId;
+  protected string $entityTypeId;
 
   /**
    * The bundle ID of the test group.
-   *
-   * @var string
    */
-  protected $bundle;
+  protected string $bundle;
 
   /**
-   * The test group entity used in the test..
-   *
-   * @var \Drupal\Core\Entity\EntityInterface|\Prophecy\Prophecy\ObjectProphecy
+   * The test group entity used in the test.
    */
-  protected $group;
+  protected EntityInterface|ObjectProphecy $group;
 
   /**
    * A random entity ID.
-   *
-   * @var int
    */
-  protected $entityId;
+  protected int $entityId;
 
   /**
    * The group manager used in the test.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface|ObjectProphecy $groupTypeManager;
 
   /**
    * The access result used in the test.
-   *
-   * @var \Drupal\Core\Access\AccessResultInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $accessResult;
+  protected AccessResultInterface|ObjectProphecy $accessResult;
 
   /**
    * The route match service used in the test.
-   *
-   * @var \\Drupal\Core\Routing\RouteMatchInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $routeMatch;
+  protected RouteMatchInterface|ObjectProphecy $routeMatch;
 
   /**
    * {@inheritdoc}
@@ -151,7 +128,7 @@ class GroupCheckTest extends UnitTestCase {
    *
    * @covers ::access
    */
-  public function testInvalidEntityType() {
+  public function testInvalidEntityType(): void {
     $this
       ->entityTypeManager
       ->getDefinition($this->entityTypeId, FALSE)
@@ -166,7 +143,7 @@ class GroupCheckTest extends UnitTestCase {
    *
    * @covers ::access
    */
-  public function testNoGroup() {
+  public function testNoGroup(): void {
     $this
       ->entityTypeManager
       ->getDefinition($this->entityTypeId, FALSE)
@@ -192,7 +169,7 @@ class GroupCheckTest extends UnitTestCase {
    *
    * @covers ::access
    */
-  public function testNotGroupType() {
+  public function testNotGroupType(): void {
     $this
       ->entityTypeManager
       ->getDefinition($this->entityTypeId, FALSE)
@@ -226,7 +203,7 @@ class GroupCheckTest extends UnitTestCase {
    * @covers ::access
    * @dataProvider permissionsProvider
    */
-  public function testPermissions($permissions, $expected) {
+  public function testPermissions(string $permissions, bool $expected): void {
     $this
       ->entityTypeManager
       ->getDefinition($this->entityTypeId, FALSE)
@@ -293,7 +270,7 @@ class GroupCheckTest extends UnitTestCase {
   /**
    * Tests fetching arguments from the route match without "getOption" defined.
    */
-  public function testNoArgumentsFromRouteMatch() {
+  public function testNoArgumentsFromRouteMatch(): void {
     $this
       ->routeMatch
       ->getRouteObject()
@@ -313,7 +290,7 @@ class GroupCheckTest extends UnitTestCase {
   /**
    * Tests fetching arguments from the route match with invalid group entity.
    */
-  public function testNoGroupFromRouteMatch() {
+  public function testNoGroupFromRouteMatch(): void {
     $this
       ->routeMatch
       ->getRouteObject()
@@ -343,7 +320,7 @@ class GroupCheckTest extends UnitTestCase {
    * @return \Drupal\Core\Access\AccessResultInterface
    *   The access result.
    */
-  protected function getAccessResult() {
+  protected function getAccessResult(): AccessResultInterface {
     $group_check = new GroupCheck($this->entityTypeManager->reveal(), $this->ogAccess->reveal());
     return $group_check->access($this->user->reveal(), $this->route->reveal(), $this->routeMatch->reveal(), $this->entityTypeId, $this->entityId);
   }

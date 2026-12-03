@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\og\ContextProvider;
 
-use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
@@ -13,6 +12,7 @@ use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Plugin\Context\ContextProviderInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\og\OgContextInterface;
+use Drupal\og\OgGroupResolverPluginManager;
 use Drupal\og\OgResolvedGroupCollection;
 
 /**
@@ -42,32 +42,10 @@ class OgContext implements OgContextInterface, ContextProviderInterface {
 
   use StringTranslationTrait;
 
-  /**
-   * The OgGroupResolver plugin manager.
-   *
-   * @var \Drupal\Component\Plugin\PluginManagerInterface
-   */
-  protected $pluginManager;
-
-  /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * Constructs a new OgContext.
-   *
-   * @param \Drupal\Component\Plugin\PluginManagerInterface $plugin_manager
-   *   The OgGroupResolver plugin manager.
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The config factory.
-   */
-  public function __construct(PluginManagerInterface $plugin_manager, ConfigFactoryInterface $config_factory) {
-    $this->pluginManager = $plugin_manager;
-    $this->configFactory = $config_factory;
-  }
+  public function __construct(
+    protected readonly OgGroupResolverPluginManager $pluginManager,
+    protected readonly ConfigFactoryInterface $configFactory,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -131,7 +109,7 @@ class OgContext implements OgContextInterface, ContextProviderInterface {
 
     // Retrieve the list of group resolvers. These are stored in config, and are
     // ordered by priority.
-    $group_resolvers = $this->configFactory->get('og.settings')->get('group_resolvers');
+    $group_resolvers = $this->configFactory->get('og.settings')->get('group_resolvers') ?? [];
     $priority = 0;
     foreach ($group_resolvers as $plugin_id) {
       /** @var \Drupal\og\OgGroupResolverInterface $plugin */

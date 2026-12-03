@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\og\EventSubscriber;
 
+use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\Event\DefaultRoleEventInterface;
 use Drupal\og\Event\GroupContentEntityOperationAccessEventInterface;
 use Drupal\og\Event\OgAdminRoutesEventInterface;
@@ -27,52 +30,13 @@ class OgEventSubscriber implements EventSubscriberInterface {
 
   use StringTranslationTrait;
 
-  /**
-   * The OG permission manager.
-   *
-   * @var \Drupal\og\PermissionManagerInterface
-   */
-  protected $permissionManager;
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The service providing information about bundles.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected $entityTypeBundleInfo;
-
-  /**
-   * The OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface
-   */
-  protected $ogAccess;
-
-  /**
-   * Constructs an OgEventSubscriber object.
-   *
-   * @param \Drupal\og\PermissionManagerInterface $permission_manager
-   *   The OG permission manager.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
-   *   The service providing information about bundles.
-   * @param \Drupal\og\OgAccessInterface $og_access
-   *   The OG access service.
-   */
-  public function __construct(PermissionManagerInterface $permission_manager, EntityTypeManagerInterface $entity_type_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info, OgAccessInterface $og_access) {
-    $this->permissionManager = $permission_manager;
-    $this->entityTypeManager = $entity_type_manager;
-    $this->entityTypeBundleInfo = $entity_type_bundle_info;
-    $this->ogAccess = $og_access;
-  }
+  public function __construct(
+    protected readonly PermissionManagerInterface $permissionManager,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly EntityTypeBundleInfoInterface $entityTypeBundleInfo,
+    protected readonly OgAccessInterface $ogAccess,
+    protected readonly ModuleHandlerInterface $moduleHandler,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -216,6 +180,26 @@ class OgEventSubscriber implements EventSubscriberInterface {
           'owner' => FALSE,
         ],
       ];
+
+      // Quick Node Clone module permissions.
+      if ($this->moduleHandler->moduleExists('quick_node_clone')) {
+        foreach ($bundle_ids['node'] as $bundle_id) {
+          $args = ['%type_name' => $bundle_info[$bundle_id]['label']];
+          $permission_values[] = [
+            'name' => "clone $bundle_id content",
+            'title' => $this->t('%type_name: Clone content', $args),
+            'operation' => 'clone',
+            'owner' => FALSE,
+          ];
+          $permission_values[] = [
+            'name' => "clone own $bundle_id content",
+            'title' => $this->t('%type_name: Clone own content', $args),
+            'operation' => 'clone',
+            'owner' => TRUE,
+          ];
+        }
+      }
+
       foreach ($permission_values as $values) {
         $values += [
           'entity type' => 'node',
@@ -230,15 +214,12 @@ class OgEventSubscriber implements EventSubscriberInterface {
 
   /**
    * Provides a default role for the group administrator.
-   *
-   * @param \Drupal\og\Event\DefaultRoleEventInterface $event
-   *   The default role event.
    */
-  public function provideDefaultRoles(DefaultRoleEventInterface $event) {
-    /** @var \Drupal\og\Entity\OgRole $role */
+  public function provideDefaultRoles(DefaultRoleEventInterface $event): void {
+    /** @var \Drupal\og\OgRoleInterface $role */
     $role = $this->entityTypeManager->getStorage('og_role')->create([
       'name' => OgRoleInterface::ADMINISTRATOR,
-      'label' => 'Administrator',
+      'label' => $this->t('Administrator'),
       'is_admin' => TRUE,
     ]);
     $event->addRole($role);
@@ -368,8 +349,8 @@ class OgEventSubscriber implements EventSubscriberInterface {
 
     $routes_info['members'] = [
       'controller' => '\Drupal\og\Controller\OgAdminMembersController::membersList',
-      'title' => 'Members',
-      'description' => 'Manage members',
+      'title' => new TranslatableMarkup('Members'),
+      'description' => new TranslatableMarkup('Manage members'),
       'path' => 'members',
       'requirements' => [
         '_og_user_access_group' => implode('|', [
@@ -383,7 +364,8 @@ class OgEventSubscriber implements EventSubscriberInterface {
 
     $routes_info['add_membership_page'] = [
       'controller' => '\Drupal\og\Controller\OgAdminMembersController::addPage',
-      'title' => 'Add a member',
+      'title' => new TranslatableMarkup('Add a member'),
+      'description' => new TranslatableMarkup('Add a new member to the group'),
       'path' => 'members/add',
       'requirements' => [
         '_og_membership_add_access' => 'TRUE',
@@ -404,6 +386,12 @@ class OgEventSubscriber implements EventSubscriberInterface {
     $group_entity = $event->getGroup();
     $user = $event->getUser();
     $operation = $event->getOperation();
+
+    // Users who bypass node access can always assign node-based groups.
+    if ($group_entity->getEntityTypeId() === 'node' && $user->hasPermission('bypass node access')) {
+      $event->mergeAccessResult(AccessResult::allowed()->cachePerPermissions());
+      return;
+    }
 
     // Check if the user owns the entity which is being operated on.
     $is_owner = $group_content_entity instanceof EntityOwnerInterface && $group_content_entity->getOwnerId() == $user->id();

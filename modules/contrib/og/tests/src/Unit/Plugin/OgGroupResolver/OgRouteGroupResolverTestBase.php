@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Plugin\OgGroupResolver;
 
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -23,12 +24,12 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
    *
    * This mocks the data returned by EntityTypeInterface::getLinkTemplates().
    *
-   * @var array
+   * @var array<array-key, non-empty-array<array-key, string>>
    *   A list of link templates, keyed by entity type ID.
    *
    * @see \Drupal\Core\Entity\EntityTypeInterface::getLinkTemplates()
    */
-  protected $linkTemplates = [
+  protected array $linkTemplates = [
     'node' => [
       'canonical' => '/node/{node}',
       'delete-form' => '/node/{node}/delete',
@@ -51,10 +52,8 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
 
   /**
    * The mocked route matcher.
-   *
-   * @var \Drupal\Core\Routing\RouteMatchInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $routeMatch;
+  protected RouteMatchInterface|ObjectProphecy $routeMatch;
 
   /**
    * {@inheritdoc}
@@ -73,7 +72,7 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
    *
    * @covers \Drupal\og\OgGroupResolverBase::resolve
    */
-  public function testResolve($path = NULL, $route_object_id = NULL, array $expected_added_groups = [], array $expected_removed_groups = []) {
+  public function testResolve($path = NULL, $route_object_id = NULL, array $expected_added_groups = [], array $expected_removed_groups = []): void {
     if ($path) {
       // It is expected that the plugin will retrieve the current path from the
       // route matcher.
@@ -144,7 +143,7 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
    *
    * @see \Drupal\Core\Entity\EntityTypeInterface::getLinkTemplates()
    */
-  protected function getLinkTemplates($entity_type) {
+  protected function getLinkTemplates(string $entity_type): array {
     return $this->linkTemplates[$entity_type];
   }
 
@@ -154,7 +153,7 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
    * @param string $path
    *   The path that will be retrieved.
    */
-  protected function willRetrieveCurrentPathFromRouteMatcher($path) {
+  protected function willRetrieveCurrentPathFromRouteMatcher(string $path): void {
     /** @var \Symfony\Component\Routing\Route|\Prophecy\Prophecy\ObjectProphecy $route */
     $route = $this->prophesize(Route::class);
     $route
@@ -177,7 +176,7 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
    * request a full list of all entity types, then request the "link templates"
    * from the content entities.
    */
-  protected function willRetrieveContentEntityPaths() {
+  protected function willRetrieveContentEntityPaths(): void {
     // Provide some mocked content entity types.
     $entity_types = [];
     foreach (array_keys($this->linkTemplates) as $entity_type_id) {
@@ -212,7 +211,7 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
    *   are not on a content entity path. The ID may be any of the ones created
    *   in the test setup, e.g. 'group', 'group_content', 'non_group'.
    */
-  protected function mightRetrieveRouteObject($route_object_id) {
+  protected function mightRetrieveRouteObject(?string $route_object_id): void {
     // The route object should only be retrieved if we are on a content entity
     // path.
     if ($route_object_id) {
@@ -233,7 +232,7 @@ abstract class OgRouteGroupResolverTestBase extends OgGroupResolverTestBase {
    *   are not on a content entity path. The ID may be any of the ones created
    *   in the test setup, e.g. 'group', 'group_content', 'non_group'.
    */
-  protected function mightCheckIfRouteObjectIsGroup($route_object_id) {
+  protected function mightCheckIfRouteObjectIsGroup(?string $route_object_id): void {
     $properties = $this->getTestEntityProperties();
 
     $entity_type_id = $properties[$route_object_id]['type'];

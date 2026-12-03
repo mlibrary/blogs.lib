@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\og\Event;
 
-use Drupal\og\Entity\OgRole;
+use Drupal\og\OgRoleInterface;
 
 /**
  * Interface for DefaultRoleEvent classes.
@@ -22,85 +22,68 @@ interface DefaultRoleEventInterface extends \ArrayAccess, \IteratorAggregate {
   /**
    * Returns a single default role.
    *
-   * @param string $name
-   *   The name of the role to return.
-   *
-   * @return \Drupal\og\OgRoleInterface
-   *   The OgRole entity.
-   *
    * @throws \InvalidArgumentException
    *   Thrown when the role with the given name does not exist.
    */
-  public function getRole($name);
+  public function getRole(string $name): ?OgRoleInterface;
 
   /**
    * Returns all the default role names.
    *
-   * @return array
+   * @return array<array-key, \Drupal\og\OgRoleInterface>
    *   An associative array of default role properties, keyed by role name.
    */
-  public function getRoles();
+  public function getRoles(): array;
 
   /**
    * Adds a default role.
    *
-   * @param \Drupal\og\Entity\OgRole $role
-   *   The OgRole entity to add. This should be an unsaved entity that doesn't
-   *   have the group entity type and bundle IDs set.
+   * This should be an unsaved entity that doesn't have the group entity type
+   * and bundle IDs set.
    *
    * @throws \InvalidArgumentException
    *   Thrown when the role that is added already exists.
    */
-  public function addRole(OgRole $role);
+  public function addRole(OgRoleInterface $role): void;
 
   /**
    * Adds multiple default roles.
    *
-   * @param \Drupal\og\Entity\OgRole[] $roles
+   * @param \Drupal\og\OgRoleInterface[] $roles
    *   An array of OgRole entities to add. These should be unsaved entities that
    *   don't have the group entity type and bundle IDs set.
    */
-  public function addRoles(array $roles);
+  public function addRoles(array $roles): void;
 
   /**
-   * Sets a default roles.
+   * Sets a default role.
    *
-   * @param \Drupal\og\Entity\OgRole $role
-   *   The OgRole entity to set. This should be an unsaved entity that doesn't
-   *   have the group entity type and bundle IDs set.
+   * This should be an unsaved entity that doesn't have the group entity type
+   * and bundle IDs set.
    *
    * @throws \InvalidArgumentException
    *   Thrown when the role name is empty, or when the 'label' property is
    *   missing.
    */
-  public function setRole(OgRole $role);
+  public function setRole(OgRoleInterface $role): void;
 
   /**
    * Sets multiple default roles.
    *
-   * @param \Drupal\og\Entity\OgRole[] $roles
+   * @param \Drupal\og\OgRoleInterface[] $roles
    *   An array of OgRole entities to set. These should be unsaved entities that
    *   don't have the group entity type and bundle IDs set.
    */
-  public function setRoles(array $roles);
+  public function setRoles(array $roles): void;
 
   /**
    * Deletes the given default role.
-   *
-   * @param string $name
-   *   The name of the role to delete.
    */
-  public function deleteRole($name);
+  public function deleteRole(string $name): void;
 
   /**
-   * Returns whether or not the given role exists.
-   *
-   * @param string $name
-   *   The name of the role for which to verify the existence.
-   *
-   * @return bool
-   *   TRUE if the role exists, FALSE otherwise.
+   * Returns whether the given role exists by name.
    */
-  public function hasRole($name);
+  public function hasRole(string $name): bool;
 
 }

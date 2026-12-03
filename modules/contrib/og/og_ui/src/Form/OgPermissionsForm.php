@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace Drupal\og_ui\Form;
 
 use Drupal\Component\Utility\Html;
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\og\GroupPermission;
-use Drupal\og\GroupTypeManager;
+use Drupal\og\GroupTypeManagerInterface;
 use Drupal\og\Og;
+use Drupal\og\OgRoleInterface;
 use Drupal\og\OgRoleManagerInterface;
 use Drupal\og\PermissionManagerInterface;
-use Drupal\user\RoleInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -24,71 +24,21 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class OgPermissionsForm extends FormBase {
 
-  /**
-   * The permission manager.
-   *
-   * @var \Drupal\og\PermissionManagerInterface
-   */
-  protected $permissionManager;
-
-  /**
-   * The role manager.
-   *
-   * @var \Drupal\og\OgRoleManagerInterface
-   */
-  protected $roleManager;
-
-  /**
-   * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManager
-   */
-  protected $groupTypeManager;
-
-  /**
-   * The entity type bundle info service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected $entityTypeBundleInfo;
+  use AutowireTrait;
 
   /**
    * The group roles.
    *
-   * @var \Drupal\og\OgRoleInterface[]|\Drupal\user\RoleInterface[]
+   * @var \Drupal\og\OgRoleInterface[]
    */
-  protected $roles;
+  protected array $roles;
 
-  /**
-   * Constructs a new OgPermissionsForm.
-   *
-   * @param \Drupal\og\PermissionManagerInterface $permission_manager
-   *   The OG permission handler.
-   * @param \Drupal\og\OgRoleManagerInterface $role_manager
-   *   The OG role manager.
-   * @param \Drupal\og\GroupTypeManager $group_type_manager
-   *   The group type manager.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
-   *   The entity type bundle info service.
-   */
-  public function __construct(PermissionManagerInterface $permission_manager, OgRoleManagerInterface $role_manager, GroupTypeManager $group_type_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info) {
-    $this->permissionManager = $permission_manager;
-    $this->roleManager = $role_manager;
-    $this->groupTypeManager = $group_type_manager;
-    $this->entityTypeBundleInfo = $entity_type_bundle_info;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('og.permission_manager'),
-      $container->get('og.role_manager'),
-      $container->get('og.group_type_manager'),
-      $container->get('entity_type.bundle.info')
-    );
-  }
+  public function __construct(
+    protected PermissionManagerInterface $permissionManager,
+    protected OgRoleManagerInterface $roleManager,
+    protected GroupTypeManagerInterface $groupTypeManager,
+    protected EntityTypeBundleInfoInterface $entityTypeBundleInfo,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -172,14 +122,14 @@ class OgPermissionsForm extends FormBase {
 
     $roles = $this->getGroupRoles($entity_type_id, $bundle_id);
 
-    uasort($roles, function (RoleInterface $a, RoleInterface $b) {
+    uasort($roles, function (OgRoleInterface $a, OgRoleInterface $b) {
       if ($a->getWeight() == $b->getWeight()) {
         return 0;
       }
       return ($a->getWeight() < $b->getWeight()) ? -1 : 1;
     });
 
-    /** @var \Drupal\og\Entity\OgRole $role */
+    /** @var \Drupal\og\OgRoleInterface $role */
     foreach ($roles as $role) {
       $form['permissions']['#header'][] = [
         'data' => $role->getLabel(),
@@ -278,12 +228,10 @@ class OgPermissionsForm extends FormBase {
               '#parents' => [$rid, $permission_name],
             ];
 
-            // Show a column of disabled but checked checkboxes.
-            // Only applies to admins or default roles.
-            if ($roles[$rid]->get('is_admin') ||
-                in_array($rid_simple, $permission->getDefaultRoles())) {
+            // Show a column of disabled checkboxes.
+            // Only applies to admins.
+            if ($roles[$rid]->get('is_admin')) {
               $form['permissions'][$permission_name][$rid]['#disabled'] = TRUE;
-              $form['permissions'][$permission_name][$rid]['#default_value'] = TRUE;
             }
           }
           else {

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\block_content\Entity\BlockContentType;
 use Drupal\node\Entity\NodeType;
@@ -37,28 +40,22 @@ class GetBundleByBundleTest extends KernelTestBase {
    *
    * @var \Drupal\Core\Entity\EntityInterface[][]
    */
-  protected $groups = [];
+  protected array $groups = [];
 
   /**
    * Test group content.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $groupContent;
+  protected EntityInterface $groupContent;
 
   /**
    * The group manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * The cache backend.
-   *
-   * @var \Drupal\Core\Cache\CacheBackendInterface
    */
-  protected $cache;
+  protected CacheBackendInterface $cache;
 
   /**
    * {@inheritdoc}
@@ -119,7 +116,7 @@ class GetBundleByBundleTest extends KernelTestBase {
    *
    * @dataProvider getBundleIdsByBundleProvider
    */
-  public function testGetBundleIdsByBundle(array $relationships, array $expected_group_by_group_content, array $expected_group_content_by_group) {
+  public function testGetBundleIdsByBundle(array $relationships, array $expected_group_by_group_content, array $expected_group_content_by_group): void {
     // Set up the relations as indicated in the test.
     foreach ($relationships as $group_content_entity_type_id => $group_content_bundle_ids) {
       foreach ($group_content_bundle_ids as $group_content_bundle_id => $group_audience_fields) {
@@ -583,7 +580,7 @@ class GetBundleByBundleTest extends KernelTestBase {
    *
    * @covers ::getGroupContentBundleIdsByGroupBundle
    */
-  public function testGetGroupContentBundleIdsByGroupBundleUsesCachedData() {
+  public function testGetGroupContentBundleIdsByGroupBundleUsesCachedData(): void {
     // Initially no cached group relation data should exist.
     $this->assertNull($this->getCachedGroupRelationMap());
 

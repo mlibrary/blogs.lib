@@ -23,17 +23,13 @@ class OgRoleListBuilder extends DraggableListBuilder {
 
   /**
    * The group entity type.
-   *
-   * @var string
    */
-  protected $groupType;
+  protected string $groupType;
 
   /**
-   * The group entity bundle id.
-   *
-   * @var string
+   * The group entity bundle ID.
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * {@inheritdoc}

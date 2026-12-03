@@ -6,88 +6,49 @@ namespace Drupal\og\Plugin\Field\FieldFormatter;
 
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Field\Attribute\FieldFormatter;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FormatterBase;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Routing\RedirectDestinationTrait;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
+use Drupal\og\GroupTypeManagerInterface;
 use Drupal\og\OgAccessInterface;
-use Drupal\og\OgMembershipInterface;
 use Drupal\user\EntityOwnerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Plugin implementation for the OG subscribe formatter.
- *
- * @FieldFormatter(
- *   id = "og_group_subscribe",
- *   label = @Translation("OG Group subscribe"),
- *   description = @Translation("Display OG Group subscribe and un-subscribe links."),
- *   field_types = {
- *     "og_group"
- *   }
- * )
  */
+#[FieldFormatter(
+  id: 'og_group_subscribe',
+  label: new TranslatableMarkup('OG Group subscribe'),
+  description: new TranslatableMarkup('Display OG Group subscribe and un-subscribe links.'),
+  field_types: [
+    'og_group',
+  ],
+)]
 class GroupSubscribeFormatter extends FormatterBase implements ContainerFactoryPluginInterface {
 
   use RedirectDestinationTrait;
 
-  /**
-   * The current user.
-   *
-   * @var \Drupal\Core\Session\AccountInterface
-   */
-  protected $currentUser;
-
-  /**
-   * The OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface
-   */
-  protected $ogAccess;
-
-  /**
-   * The entity type manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * Constructs a new GroupSubscribeFormatter object.
-   *
-   * @param string $plugin_id
-   *   The plugin_id for the formatter.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\Core\Field\FieldDefinitionInterface $field_definition
-   *   The definition of the field to which the formatter is associated.
-   * @param array $settings
-   *   The formatter settings.
-   * @param string $label
-   *   The formatter label display setting.
-   * @param string $view_mode
-   *   The view mode.
-   * @param array $third_party_settings
-   *   Any third party settings settings.
-   * @param \Drupal\Core\Session\AccountInterface $current_user
-   *   The current user.
-   * @param \Drupal\og\OgAccessInterface $og_access
-   *   The OG access service.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager service.
-   *
-   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
-   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
-   */
-  public function __construct($plugin_id, $plugin_definition, FieldDefinitionInterface $field_definition, array $settings, $label, $view_mode, array $third_party_settings, AccountInterface $current_user, OgAccessInterface $og_access, EntityTypeManagerInterface $entity_type_manager) {
+  public function __construct(
+    $plugin_id,
+    $plugin_definition,
+    FieldDefinitionInterface $field_definition,
+    array $settings,
+    $label,
+    $view_mode,
+    array $third_party_settings,
+    protected readonly AccountInterface $currentUser,
+    protected readonly OgAccessInterface $ogAccess,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+  ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings);
-
-    $this->currentUser = $current_user;
-    $this->ogAccess = $og_access;
-    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**
@@ -104,7 +65,8 @@ class GroupSubscribeFormatter extends FormatterBase implements ContainerFactoryP
       $configuration['third_party_settings'],
       $container->get('current_user'),
       $container->get('og.access'),
-      $container->get('entity_type.manager')
+      $container->get('entity_type.manager'),
+      $container->get('og.group_type_manager')
     );
   }
 
@@ -175,7 +137,7 @@ class GroupSubscribeFormatter extends FormatterBase implements ContainerFactoryP
         $parameters = [
           'entity_type_id' => $group->getEntityTypeId(),
           'group' => $group->id(),
-          'og_membership_type' => OgMembershipInterface::TYPE_DEFAULT,
+          'og_membership_type' => $this->groupTypeManager->getGroupDefaultMembershipType($group->getEntityTypeId(), $group->bundle()),
         ];
 
         $url = Url::fromRoute('og.subscribe', $parameters);

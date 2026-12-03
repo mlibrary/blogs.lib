@@ -7,7 +7,6 @@ namespace Drupal\og\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Url;
 use Drupal\og\Og;
 use Drupal\og\OgAccessInterface;
@@ -15,7 +14,6 @@ use Drupal\og\OgMembershipInterface;
 use Drupal\og\OgMembershipTypeInterface;
 use Drupal\user\EntityOwnerInterface;
 use Drupal\user\UserInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -24,42 +22,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 class SubscriptionController extends ControllerBase {
 
-  /**
-   * OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface
-   */
-  protected $ogAccess;
-
-  /**
-   * The messenger service.
-   *
-   * @var \Drupal\Core\Messenger\MessengerInterface
-   */
-  protected $messenger;
-
-  /**
-   * Constructs a SubscriptionController object.
-   *
-   * @param \Drupal\og\OgAccessInterface $og_access
-   *   The OG access service.
-   * @param \Drupal\Core\Messenger\MessengerInterface $messenger
-   *   The messenger service.
-   */
-  public function __construct(OgAccessInterface $og_access, MessengerInterface $messenger) {
-    $this->ogAccess = $og_access;
-    $this->messenger = $messenger;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('og.access'),
-      $container->get('messenger')
-    );
-  }
+  public function __construct(protected readonly OgAccessInterface $ogAccess) {}
 
   /**
    * Subscribe a user to group.
@@ -96,7 +59,7 @@ class SubscriptionController extends ControllerBase {
 
       if ($this->config('user.settings')->get('register') === UserInterface::REGISTER_ADMINISTRATORS_ONLY) {
         $params = [':login' => $user_login_url];
-        $this->messenger->addMessage($this->t('In order to join any group, you must <a href=":login">login</a>. After you have successfully done so, you will need to request membership again.', $params));
+        $this->messenger()->addMessage($this->t('In order to join any group, you must <a href=":login">login</a>. After you have successfully done so, you will need to request membership again.', $params));
       }
       else {
         $user_register_url = Url::fromRoute('user.register', [], $destination)->toString();
@@ -104,7 +67,7 @@ class SubscriptionController extends ControllerBase {
           ':register' => $user_register_url,
           ':login' => $user_login_url,
         ];
-        $this->messenger->addMessage($this->t('In order to join any group, you must <a href=":login">login</a> or <a href=":register">register</a> a new account. After you have successfully done so, you will need to request membership again.', $params));
+        $this->messenger()->addMessage($this->t('In order to join any group, you must <a href=":login">login</a> or <a href=":register">register</a> a new account. After you have successfully done so, you will need to request membership again.', $params));
       }
 
       return new RedirectResponse(Url::fromRoute('user.page')->setAbsolute(TRUE)->toString());
@@ -135,7 +98,7 @@ class SubscriptionController extends ControllerBase {
     }
 
     if ($redirect) {
-      $this->messenger->addMessage($message, 'warning');
+      $this->messenger()->addMessage($message, 'warning');
       return new RedirectResponse($group->toUrl()->setAbsolute(TRUE)->toString());
     }
 
@@ -176,7 +139,7 @@ class SubscriptionController extends ControllerBase {
 
     if ($group instanceof EntityOwnerInterface && $group->getOwnerId() == $user->id()) {
       // The user is the manager of the group.
-      $this->messenger->addMessage($this->t('As the manager of %group, you can not leave the group.', ['%group' => $group->label()]));
+      $this->messenger()->addMessage($this->t('As the manager of %group, you can not leave the group.', ['%group' => $group->label()]));
 
       return new RedirectResponse($group->toUrl()
         ->setAbsolute()

@@ -2,7 +2,7 @@ name: Organic Groups
 description: API to allow associating content with groups.
 package: Organic Groups
 
-core_version_requirement: ^9 || ^10 || ^11
+core_version_requirement: ^10.3 || ^11
 type: module
 
 dependencies:
@@ -10,8 +10,10 @@ dependencies:
   - drupal:text
   - drupal:field
   - drupal:user
+test_dependencies:
+  - quick_node_clone:quick_node_clone
 
-# Information added by Drupal.org packaging script on 2025-05-21
-version: '8.x-1.0-alpha14'
+# Information added by Drupal.org packaging script on 2026-06-08
+version: '2.0.2'
 project: 'og'
-datestamp: 1747850278
+datestamp: 1780911438

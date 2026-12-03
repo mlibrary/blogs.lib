@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Action;
 
+use Drupal\Core\Action\Attribute\Action;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\OgMembershipInterface;
 
 /**
  * Approves a pending group membership.
- *
- * @Action(
- *   id = "og_membership_approve_pending_action",
- *   label = @Translation("Approve the pending membership(s)"),
- *   type = "og_membership"
- * )
  */
+#[Action(
+  id: 'og_membership_approve_pending_action',
+  label: new TranslatableMarkup('Approve the pending membership(s)'),
+  type: 'og_membership',
+)]
 class ApprovePendingOgMembership extends ChangeOgMembershipStateBase {
 
   /**

@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Config\ConfigValueException;
 use Drupal\Core\Entity\EntityStorageException;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\og\Entity\OgRole;
 use Drupal\og\Exception\OgRoleException;
 use Drupal\og\OgAccess;
+use Drupal\og\OgRoleInterface;
 use Drupal\system\Entity\Action;
 
 /**
@@ -34,31 +39,25 @@ class OgRoleTest extends KernelTestBase {
 
   /**
    * The entity storage handler for Action entities.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
    */
-  protected $actionStorage;
+  protected EntityStorageInterface $actionStorage;
 
   /**
    * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * Test group types.
    *
    * @var \Drupal\Core\Config\Entity\ConfigEntityBundleBase[]
    */
-  protected $groupTypes;
+  protected array $groupTypes;
 
   /**
    * {@inheritdoc}
@@ -90,7 +89,7 @@ class OgRoleTest extends KernelTestBase {
   /**
    * Testing OG role creation.
    */
-  public function testRoleCreate() {
+  public function testRoleCreate(): void {
     /** @var \Drupal\og\Entity\OgRole $og_role */
     $og_role = OgRole::create();
     $og_role
@@ -117,7 +116,7 @@ class OgRoleTest extends KernelTestBase {
     $this->assertEquals($og_role->id(), $saved_role->id());
 
     // Checking creation of the role.
-    $this->assertEquals($og_role->getPermissions(), [OgAccess::ADMINISTER_GROUP_PERMISSION]);
+    $this->assertEquals([OgAccess::ADMINISTER_GROUP_PERMISSION], $og_role->getPermissions());
 
     // Check if the role is correctly recognized as a non-default role.
     $this->assertFalse($og_role->isRequired());
@@ -131,7 +130,7 @@ class OgRoleTest extends KernelTestBase {
     /** @var \Drupal\Core\Action\ActionInterface[] $actions */
     $actions = Action::loadMultiple($action_ids);
     foreach ($action_ids as $action_id) {
-      $this->assertTrue(array_key_exists($action_id, $actions));
+      $this->assertArrayHasKey($action_id, $actions);
       $this->assertEquals($action_id, $actions[$action_id]->id());
     }
 
@@ -250,7 +249,7 @@ class OgRoleTest extends KernelTestBase {
   /**
    * Tests the creation and deletion of required roles.
    */
-  public function testRequiredRoles() {
+  public function testRequiredRoles(): void {
     // Check that the required roles are created when a new group type is
     // declared.
     foreach (['node', 'entity_test_with_bundle'] as $entity_type_id) {
@@ -258,7 +257,7 @@ class OgRoleTest extends KernelTestBase {
     }
 
     $required_roles = [];
-    foreach ([OgRole::ANONYMOUS, OgRole::AUTHENTICATED] as $role_name) {
+    foreach ([OgRoleInterface::ANONYMOUS, OgRoleInterface::AUTHENTICATED] as $role_name) {
       foreach (['node', 'entity_test_with_bundle'] as $group_type) {
         $role_id = "$group_type-group-$role_name";
         $required_role = OgRole::load($role_id);
@@ -307,7 +306,7 @@ class OgRoleTest extends KernelTestBase {
    * @return \Drupal\Core\Entity\EntityInterface|null
    *   The role, or NULL if there is no such role.
    */
-  protected function loadUnchangedOgRole($id) {
+  protected function loadUnchangedOgRole(string $id): ?EntityInterface {
     return $this->entityTypeManager->getStorage('og_role')->loadUnchanged($id);
   }
 

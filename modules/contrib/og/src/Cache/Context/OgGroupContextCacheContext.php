@@ -25,22 +25,7 @@ class OgGroupContextCacheContext implements CacheContextInterface {
    */
   const NO_CONTEXT = 'none';
 
-  /**
-   * The OG context provider.
-   *
-   * @var \Drupal\og\OgContextInterface
-   */
-  protected $ogContext;
-
-  /**
-   * Constructs a new UserCacheContextBase class.
-   *
-   * @param \Drupal\og\OgContextInterface $og_context
-   *   The OG context provider.
-   */
-  public function __construct(OgContextInterface $og_context) {
-    $this->ogContext = $og_context;
-  }
+  public function __construct(protected readonly OgContextInterface $ogContext) {}
 
   /**
    * {@inheritdoc}

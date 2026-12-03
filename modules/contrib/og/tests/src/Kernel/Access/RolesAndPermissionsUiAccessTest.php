@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Access;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\og\Traits\OgMembershipCreationTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
@@ -43,24 +44,20 @@ class RolesAndPermissionsUiAccessTest extends KernelTestBase {
 
   /**
    * A test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $group;
+  protected EntityInterface $group;
 
   /**
    * Test users.
    *
    * @var \Drupal\Core\Session\AccountInterface[]
    */
-  protected $users;
+  protected array $users;
 
   /**
    * A test custom role.
-   *
-   * @var \Drupal\og\OgRoleInterface
    */
-  protected $role;
+  protected OgRoleInterface $role;
 
   /**
    * {@inheritdoc}
@@ -201,7 +198,7 @@ class RolesAndPermissionsUiAccessTest extends KernelTestBase {
    *     representing whether or not the user is expected to have access to the
    *     routes.
    */
-  public static function routeAccessDataProvider() {
+  public static function routeAccessDataProvider(): array {
     return [
       [
         [

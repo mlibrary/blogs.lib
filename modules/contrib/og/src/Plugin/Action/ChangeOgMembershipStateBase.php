@@ -17,28 +17,13 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 abstract class ChangeOgMembershipStateBase extends ActionBase implements ContainerFactoryPluginInterface {
 
-  /**
-   * The OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface
-   */
-  protected $ogAccess;
-
-  /**
-   * Constructs an ApprovePendingOgMembership object.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin_id for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\og\OgAccessInterface $og_access
-   *   The OG access service.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, OgAccessInterface $og_access) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly OgAccessInterface $ogAccess,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->ogAccess = $og_access;
   }
 
   /**

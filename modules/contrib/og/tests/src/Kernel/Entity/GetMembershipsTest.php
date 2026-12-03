@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\og\Traits\OgMembershipCreationTrait;
 use Drupal\node\Entity\Node;
@@ -40,21 +41,19 @@ class GetMembershipsTest extends KernelTestBase {
    *
    * @var \Drupal\Core\Entity\EntityInterface[]
    */
-  protected $groups = [];
+  protected array $groups = [];
 
   /**
    * Test users.
    *
    * @var \Drupal\user\UserInterface[]
    */
-  protected $users;
+  protected array $users;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * {@inheritdoc}
@@ -141,7 +140,7 @@ class GetMembershipsTest extends KernelTestBase {
    * @covers ::getMemberships
    * @dataProvider membershipDataProvider
    */
-  public function testGetMemberships($index, array $states, array $expected) {
+  public function testGetMemberships(int $index, array $states, array $expected): void {
     $result = Og::getMemberships($this->users[$index], $states);
 
     // Check that the correct number of results is returned.
@@ -267,7 +266,7 @@ class GetMembershipsTest extends KernelTestBase {
   /**
    * Tests that memberships are deleted when a user is deleted.
    */
-  public function testOrphanedMembershipsDeletion() {
+  public function testOrphanedMembershipsDeletion(): void {
     foreach ($this->users as $user) {
       // Keep track of the user ID before deleting the user.
       $user_id = $user->id();

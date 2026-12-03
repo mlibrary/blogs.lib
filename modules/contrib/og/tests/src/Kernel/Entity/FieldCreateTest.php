@@ -34,10 +34,10 @@ class FieldCreateTest extends KernelTestBase {
   /**
    * The group related bundles.
    *
-   * @var array
+   * @var list<string>
    *   Array with the bundle IDs.
    */
-  protected $bundles;
+  protected array $bundles;
 
   /**
    * {@inheritdoc}
@@ -66,7 +66,7 @@ class FieldCreateTest extends KernelTestBase {
   /**
    * Testing field creation.
    */
-  public function testValidFields() {
+  public function testValidFields(): void {
     // Simple create, for all the fields defined by OG core.
     $field_names = [
       OgGroupAudienceHelperInterface::DEFAULT_FIELD,
@@ -98,7 +98,7 @@ class FieldCreateTest extends KernelTestBase {
   /**
    * Testing invalid field creation.
    */
-  public function testInvalidFields() {
+  public function testInvalidFields(): void {
     // Unknown plugin.
     $bundle = $this->bundles[0];
     try {

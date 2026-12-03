@@ -11,6 +11,7 @@ use Drupal\og\Entity\OgRole;
 use Drupal\og\Og;
 use Drupal\og\OgAccess;
 use Drupal\user\Entity\User;
+use Drupal\user\UserInterface;
 
 /**
  * Test OG membership referencing to OG role creation.
@@ -33,24 +34,18 @@ class OgMembershipRoleReferenceTest extends KernelTestBase {
 
   /**
    * The machine name of the group node type.
-   *
-   * @var string
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * The group entity, of type node.
-   *
-   * @var \Drupal\node\Entity\Node
    */
-  protected $group;
+  protected Node $group;
 
   /**
    * The user object.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $user;
+  protected UserInterface $user;
 
   /**
    * {@inheritdoc}
@@ -88,7 +83,7 @@ class OgMembershipRoleReferenceTest extends KernelTestBase {
   /**
    * Testing OG membership role referencing.
    */
-  public function testRoleCreate() {
+  public function testRoleCreate(): void {
     // Creating a content editor role.
     $content_editor = OgRole::create();
     $content_editor

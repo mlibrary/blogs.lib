@@ -18,6 +18,12 @@ og.settings:
       type: sequence
       sequence:
         type: og.settings.group.[%key]
+    group_membership_types:
+      type: sequence
+      label: 'Group bundle default membership types'
+      sequence:
+        type: string
+        label: 'Membership type id'
     group_manager_full_access:
       type: boolean
       label: 'Full access for group managers'
@@ -103,10 +109,6 @@ og.og_role.*:
     role_type:
       type: string
       label: 'Role type'
-
-field.widget.settings.og_complex:
-  type: field.widget.settings.entity_reference_autocomplete
-  label: 'OG Group Audience field widget'
 
 views.field.og_membership_bulk_form:
   type: views_field_bulk_form

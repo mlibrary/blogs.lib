@@ -7,63 +7,20 @@ namespace Drupal\og_ui\Controller;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Link;
+use Drupal\Core\Render\Markup;
+use Drupal\Core\Url;
 use Drupal\og\GroupTypeManagerInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * The OG UI controller.
  */
 class OgUiController extends ControllerBase {
 
-  /**
-   * The OG group manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
-   */
-  protected $groupTypeManager;
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The entity type bundle info service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected $entityTypeBundleInfo;
-
-  /**
-   * Constructs a OgUiController object.
-   *
-   * @param \Drupal\og\GroupTypeManagerInterface $group_manager
-   *   The OG group manager.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
-   *   The entity type bundle info service.
-   */
-  public function __construct(GroupTypeManagerInterface $group_manager, EntityTypeManagerInterface $entity_type_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info) {
-    $this->groupTypeManager = $group_manager;
-    $this->entityTypeManager = $entity_type_manager;
-    $this->entityTypeBundleInfo = $entity_type_bundle_info;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('og.group_type_manager'),
-      $container->get('entity_type.manager'),
-      $container->get('entity_type.bundle.info')
-    );
-  }
+  public function __construct(
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    protected readonly EntityTypeBundleInfoInterface $entityTypeBundleInfo,
+  ) {}
 
   /**
    * Returns the overview of OG roles and permissions.
@@ -83,7 +40,7 @@ class OgUiController extends ControllerBase {
 
     foreach ($this->groupTypeManager->getGroupMap() as $entity_type => $bundles) {
       try {
-        $definition = $this->entityTypeManager->getDefinition($entity_type);
+        $definition = $this->entityTypeManager()->getDefinition($entity_type);
       }
       catch (PluginNotFoundException $e) {
         // The entity type manager might throw this exception if the entity type
@@ -112,11 +69,15 @@ class OgUiController extends ControllerBase {
       }
     }
 
+    $empty_msg = $this->t('No group types available.');
+    $empty_msg .= ' ' . $this->t('Go to the <a href=":url">content type list</a> and check the Group checkbox on the “Edit” tab for a content type.', [
+      ':url' => Url::fromRoute('entity.node_type.collection')->toString(),
+    ]);
     $build['roles_permissions_table'] = [
       '#theme' => 'table',
       '#header' => $header,
       '#rows' => $rows,
-      '#empty' => $this->t('No group types available.'),
+      '#empty' => Markup::create($empty_msg),
     ];
 
     return $build;
@@ -151,7 +112,7 @@ class OgUiController extends ControllerBase {
    */
   public function rolesOverviewPageTitleCallback($entity_type_id, $bundle_id) {
     return $this->t('OG @type - @bundle roles', [
-      '@type' => $this->entityTypeManager->getDefinition($entity_type_id)->getLabel(),
+      '@type' => $this->entityTypeManager()->getDefinition($entity_type_id)->getLabel(),
       '@bundle' => $this->entityTypeBundleInfo->getBundleInfo($entity_type_id)[$bundle_id]['label'],
     ]);
   }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Validation\Constraint;
 
+use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 
@@ -15,9 +16,8 @@ class ValidOgRoleConstraintValidator extends ConstraintValidator {
   /**
    * {@inheritdoc}
    */
-  public function validate($value, Constraint $constraint) {
-    /** @var \Drupal\Core\Field\FieldItemInterface $value */
-    if (!isset($value)) {
+  public function validate(mixed $value, Constraint $constraint) {
+    if (!$value instanceof EntityReferenceFieldItemListInterface) {
       return;
     }
 

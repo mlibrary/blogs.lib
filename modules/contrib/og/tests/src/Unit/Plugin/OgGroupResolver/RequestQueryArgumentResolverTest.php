@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit\Plugin\OgGroupResolver;
 
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Entity\EntityStorageInterface;
-use Drupal\Core\Http\InputBag;
 use Drupal\og\OgResolvedGroupCollectionInterface;
 use Drupal\og\Plugin\OgGroupResolver\RequestQueryArgumentResolver;
 use Prophecy\PhpUnit\ProphecyTrait;
-use Symfony\Component\HttpFoundation\InputBag as SymfonyInputBag;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -26,19 +26,17 @@ class RequestQueryArgumentResolverTest extends OgGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $className = RequestQueryArgumentResolver::class;
+  protected string $className = RequestQueryArgumentResolver::class;
 
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'request_query_argument';
+  protected string $pluginId = 'request_query_argument';
 
   /**
    * The mocked request stack.
-   *
-   * @var \Symfony\Component\HttpFoundation\RequestStack|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $requestStack;
+  protected RequestStack|ObjectProphecy $requestStack;
 
   /**
    * {@inheritdoc}
@@ -53,14 +51,14 @@ class RequestQueryArgumentResolverTest extends OgGroupResolverTestBase {
   /**
    * {@inheritdoc}
    *
-   * @param string $group_type
+   * @param string|null $group_type
    *   The group type that is passed as a query argument.
-   * @param string $group_id
+   * @param string|null $group_id
    *   The group ID that is passed as a query argument.
    * @param array $previously_added_groups
    *   An array of test entity IDs that were added to the collection by plugins
    *   that ran previously.
-   * @param string $expected_added_group
+   * @param string|null $expected_added_group
    *   The group that is expected to be added by the plugin. If left empty it is
    *   explicitly expected that the plugin will not add any group to the
    *   collection.
@@ -68,7 +66,7 @@ class RequestQueryArgumentResolverTest extends OgGroupResolverTestBase {
    * @covers ::resolve
    * @dataProvider resolveProvider
    */
-  public function testResolve($group_type = NULL, $group_id = NULL, array $previously_added_groups = [], $expected_added_group = NULL) {
+  public function testResolve(?string $group_type = NULL, ?string $group_id = NULL, array $previously_added_groups = [], ?string $expected_added_group = NULL): void {
     // It is expected that the plugin will retrieve the current request from the
     // request stack.
     $request = $this->prophesize(Request::class)->reveal();
@@ -84,13 +82,7 @@ class RequestQueryArgumentResolverTest extends OgGroupResolverTestBase {
     if ($group_type) {
       $bag[RequestQueryArgumentResolver::GROUP_TYPE_ARGUMENT] = $group_type;
     }
-    // This class was removed in Drupal 10.
-    if (class_exists('\Drupal\Core\Http\InputBag')) {
-      $request->query = new InputBag($bag);
-    }
-    else {
-      $request->query = new SymfonyInputBag($bag);
-    }
+    $request->query = new InputBag($bag);
 
     // The plugin may try to load the entity that is described in the query
     // arguments.
@@ -146,7 +138,7 @@ class RequestQueryArgumentResolverTest extends OgGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getInjectedDependencies() {
+  protected function getInjectedDependencies(): array {
     return [
       $this->requestStack->reveal(),
       $this->groupTypeManager->reveal(),
@@ -157,7 +149,7 @@ class RequestQueryArgumentResolverTest extends OgGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getTestEntityProperties() {
+  protected function getTestEntityProperties(): array {
     return [
       // A test group.
       'group-0' => [

@@ -21,17 +21,17 @@ class RouteGroupResolverTest extends OgRouteGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $className = RouteGroupResolver::class;
+  protected string $className = RouteGroupResolver::class;
 
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'route_group';
+  protected string $pluginId = 'route_group';
 
   /**
    * {@inheritdoc}
    */
-  protected function getInjectedDependencies() {
+  protected function getInjectedDependencies(): array {
     return [
       $this->routeMatch->reveal(),
       $this->groupTypeManager->reveal(),
@@ -42,7 +42,7 @@ class RouteGroupResolverTest extends OgRouteGroupResolverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getTestEntityProperties() {
+  protected function getTestEntityProperties(): array {
     return [
       'group' => ['type' => 'node', 'bundle' => 'group', 'group' => TRUE],
       'group_content' => ['type' => 'entity_test', 'bundle' => 'group_content'],
@@ -60,7 +60,7 @@ class RouteGroupResolverTest extends OgRouteGroupResolverTestBase {
    *
    * @see \Drupal\Core\Entity\EntityTypeManagerInterface::getDefinitions()
    */
-  protected function getEntityTypes() {
+  protected function getEntityTypes(): array {
     return [
       'node' => $this->prophesize(ContentEntityInterface::class),
     ];

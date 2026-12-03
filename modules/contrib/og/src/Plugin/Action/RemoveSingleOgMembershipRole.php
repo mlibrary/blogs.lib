@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Action;
 
-use Drupal\og\Entity\OgMembership;
+use Drupal\Core\Action\Attribute\Action;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\OgMembershipInterface;
 
 /**
  * Removes a role from a group membership.
- *
- * @Action(
- *   id = "og_membership_remove_single_role_action",
- *   label = @Translation("Remove a role from the selected members"),
- *   type = "og_membership"
- * )
  */
+#[Action(
+  id: 'og_membership_remove_single_role_action',
+  label: new TranslatableMarkup('Remove a role from the selected members'),
+  type: 'og_membership',
+)]
 class RemoveSingleOgMembershipRole extends ChangeSingleOgMembershipRoleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function execute(?OgMembership $membership = NULL) {
+  public function execute(?OgMembershipInterface $membership = NULL) {
     if (!$membership) {
       return;
     }

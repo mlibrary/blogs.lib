@@ -6,6 +6,7 @@ namespace Drupal\og\Plugin\Validation\Constraint;
 
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Field\FieldItemListInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -22,22 +23,9 @@ use Symfony\Component\Validator\ConstraintValidator;
  */
 class UniqueOgMembershipConstraintValidator extends ConstraintValidator implements ContainerInjectionInterface {
 
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * Constructs a UniqueOgMembershipConstraintValidator object.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager) {
-    $this->entityTypeManager = $entity_type_manager;
-  }
+  public function __construct(
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -51,13 +39,12 @@ class UniqueOgMembershipConstraintValidator extends ConstraintValidator implemen
   /**
    * {@inheritdoc}
    */
-  public function validate($value, Constraint $constraint) {
-    /** @var \Drupal\Core\Field\FieldItemInterface $value */
-    if (!isset($value)) {
+  public function validate(mixed $value, Constraint $constraint) {
+    if (!$value instanceof FieldItemListInterface) {
       return;
     }
 
-    /** @var \Drupal\og\Entity\OgMembership $entity */
+    /** @var \Drupal\og\OgMembershipInterface $entity */
     $entity = $value->getEntity();
 
     // Only applicable to new memberships.
@@ -85,7 +72,6 @@ class UniqueOgMembershipConstraintValidator extends ConstraintValidator implemen
     if ($membership_ids) {
       $user = $this->entityTypeManager->getStorage('user')->load($new_member_uid);
       $this->context->addViolation($constraint->notUniqueMembership, ['%user' => $user->getDisplayName()]);
-      return;
     }
   }
 

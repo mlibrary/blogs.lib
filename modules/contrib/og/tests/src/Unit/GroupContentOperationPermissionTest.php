@@ -26,7 +26,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetEntityType(array $values) {
+  public function testGetEntityType(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['entity type'], $permission->getEntityType());
   }
@@ -41,7 +41,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetEntityType(array $values) {
+  public function testSetEntityType(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setEntityType($values['entity type']);
     $this->assertEquals($values['entity type'], $permission->get('entity type'));
@@ -57,7 +57,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetBundle(array $values) {
+  public function testGetBundle(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['bundle'], $permission->getBundle());
   }
@@ -72,7 +72,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetBundle(array $values) {
+  public function testSetBundle(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setBundle($values['bundle']);
     $this->assertEquals($values['bundle'], $permission->get('bundle'));
@@ -88,7 +88,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetOperation(array $values) {
+  public function testGetOperation(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['operation'], $permission->getOperation());
   }
@@ -103,7 +103,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetOperation(array $values) {
+  public function testSetOperation(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setOperation($values['operation']);
     $this->assertEquals($values['operation'], $permission->get('operation'));
@@ -119,7 +119,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetOwnership(array $values) {
+  public function testGetOwnership(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['owner'], $permission->getOwner());
   }
@@ -134,7 +134,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetOwnership(array $values) {
+  public function testSetOwnership(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setOwner($values['owner']);
     $this->assertEquals($values['owner'], $permission->get('owner'));
@@ -150,7 +150,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGet(array $values) {
+  public function testGet(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     foreach ($values as $property => $value) {
       $this->assertEquals($value, $permission->get($property));
@@ -167,7 +167,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSet(array $values) {
+  public function testSet(array $values): void {
     $permission = new GroupContentOperationPermission();
     foreach ($values as $property => $value) {
       $permission->set($property, $value);
@@ -185,7 +185,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetName(array $values) {
+  public function testGetName(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['name'], $permission->getName());
   }
@@ -200,7 +200,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetName(array $values) {
+  public function testSetName(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setName($values['name']);
     $this->assertEquals($values['name'], $permission->get('name'));
@@ -216,7 +216,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetTitle(array $values) {
+  public function testGetTitle(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['title'], $permission->getTitle());
   }
@@ -231,7 +231,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetTitle(array $values) {
+  public function testSetTitle(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setTitle($values['title']);
     $this->assertEquals($values['title'], $permission->get('title'));
@@ -247,7 +247,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetDescription(array $values) {
+  public function testGetDescription(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['description'], $permission->getDescription());
   }
@@ -262,7 +262,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetDescription(array $values) {
+  public function testSetDescription(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setDescription($values['description']);
     $this->assertEquals($values['description'], $permission->get('description'));
@@ -278,7 +278,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetDefaultRoles(array $values) {
+  public function testGetDefaultRoles(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['default roles'], $permission->getDefaultRoles());
   }
@@ -293,7 +293,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetDefaultRoles(array $values) {
+  public function testSetDefaultRoles(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setDefaultRoles($values['default roles']);
     $this->assertEquals($values['default roles'], $permission->get('default roles'));
@@ -309,7 +309,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testGetRestrictAccess(array $values) {
+  public function testGetRestrictAccess(array $values): void {
     $permission = new GroupContentOperationPermission($values);
     $this->assertEquals($values['restrict access'], $permission->getRestrictAccess());
   }
@@ -324,7 +324,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @dataProvider groupContentOperationPermissionProvider
    */
-  public function testSetRestrictAccess(array $values) {
+  public function testSetRestrictAccess(array $values): void {
     $permission = new GroupContentOperationPermission();
     $permission->setRestrictAccess($values['restrict access']);
     $this->assertEquals($values['restrict access'], $permission->get('restrict access'));
@@ -335,7 +335,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @covers ::get
    */
-  public function testGetInvalidProperty() {
+  public function testGetInvalidProperty(): void {
     $permission = new GroupContentOperationPermission();
 
     $this->expectException(\InvalidArgumentException::class);
@@ -347,7 +347,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @covers ::set
    */
-  public function testSetInvalidProperty() {
+  public function testSetInvalidProperty(): void {
     $permission = new GroupContentOperationPermission();
 
     $this->expectException(\InvalidArgumentException::class);
@@ -359,7 +359,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @covers ::set
    */
-  public function testSetInvalidRestrictAccessValue() {
+  public function testSetInvalidRestrictAccessValue(): void {
     $permission = new GroupContentOperationPermission();
 
     $this->expectException(\InvalidArgumentException::class);
@@ -371,7 +371,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *
    * @covers ::set
    */
-  public function testSetInvalidOwnershipValue() {
+  public function testSetInvalidOwnershipValue(): void {
     $permission = new GroupContentOperationPermission();
 
     $this->expectException(\InvalidArgumentException::class);
@@ -385,7 +385,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *   An array of test data, each data set consisting of an associative array
    *   of permission values, keyed by property name.
    */
-  public static function groupContentOperationPermissionProvider() {
+  public static function groupContentOperationPermissionProvider(): array {
     return [
       [
         [
@@ -413,7 +413,7 @@ class GroupContentOperationPermissionTest extends UnitTestCase {
    *   The same string. For this test it is not important whether the string is
    *   correctly translated or not.
    */
-  protected function t($string) {
+  protected function t(string $string): string {
     return $string;
   }
 

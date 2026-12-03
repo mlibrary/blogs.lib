@@ -15,6 +15,6 @@ class RemoveMultipleOgMembershipRolesActionTest extends ChangeMultipleOgMembersh
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'og_membership_remove_multiple_roles_action';
+  protected string $pluginId = 'og_membership_remove_multiple_roles_action';
 
 }

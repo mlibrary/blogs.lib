@@ -13,22 +13,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class OgTestEventSubscriber implements EventSubscriberInterface {
 
-  /**
-   * The state service.
-   *
-   * @var \Drupal\Core\State\StateInterface
-   */
-  protected $state;
-
-  /**
-   * Constructs an OgTestEventSubscriber.
-   *
-   * @param \Drupal\Core\State\StateInterface $state
-   *   The state service.
-   */
-  public function __construct(StateInterface $state) {
-    $this->state = $state;
-  }
+  public function __construct(protected readonly StateInterface $state) {}
 
   /**
    * {@inheritdoc}

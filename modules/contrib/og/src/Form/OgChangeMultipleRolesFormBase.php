@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\og\Form;
 
+use Drupal\Core\TempStore\PrivateTempStore;
 use Drupal\Core\Access\AccessResult;
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -12,62 +14,35 @@ use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\og\Entity\OgMembership;
 use Drupal\og\Entity\OgRole;
 use Drupal\og\OgAccessInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Base class for forms that act on multiple roles.
  */
 class OgChangeMultipleRolesFormBase extends FormBase {
 
+  use AutowireTrait;
+
   /**
    * The action plugin ID for which this is the confirmation form.
-   *
-   * @var string
    */
-  protected $pluginId;
+  protected string $pluginId;
 
   /**
    * The memberships on which roles should be changed.
    *
    * @var \Drupal\og\OgMembershipInterface[]
    */
-  protected $memberships = [];
-
-  /**
-   * The tempstore factory.
-   *
-   * @var \Drupal\Core\TempStore\PrivateTempStoreFactory
-   */
-  protected $tempStoreFactory;
+  protected array $memberships = [];
 
   /**
    * The temporary storage for the current user.
-   *
-   * @var \Drupal\Core\TempStore\PrivateTempStore
    */
-  protected $tempStore;
+  protected PrivateTempStore $tempStore;
 
-  /**
-   * The OG access service.
-   *
-   * @var \Drupal\og\OgAccessInterface
-   */
-  protected $ogAccess;
-
-  public function __construct(PrivateTempStoreFactory $temp_store_factory, OgAccessInterface $og_access) {
-    $this->tempStoreFactory = $temp_store_factory;
-    $this->ogAccess = $og_access;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('tempstore.private'),
-      $container->get('og.access')
-    );
-  }
+  public function __construct(
+    protected readonly PrivateTempStoreFactory $tempStoreFactory,
+    protected readonly OgAccessInterface $ogAccess,
+  ) {}
 
   /**
    * {@inheritdoc}

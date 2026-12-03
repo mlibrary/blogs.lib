@@ -6,13 +6,13 @@ namespace Drupal\og\Plugin\views\field;
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\og\OgMembershipInterface;
+use Drupal\views\Attribute\ViewsField;
 use Drupal\views\Plugin\views\field\BulkForm;
 
 /**
  * Defines a user operations bulk form element.
- *
- * @ViewsField("og_membership_bulk_form")
  */
+#[ViewsField('og_membership_bulk_form')]
 class OgMembershipBulkForm extends BulkForm {
 
   /**

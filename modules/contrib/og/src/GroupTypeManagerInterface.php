@@ -135,6 +135,41 @@ interface GroupTypeManagerInterface {
   public function removeGroup($entity_type_id, $bundle_id);
 
   /**
+   * Gets the default og_membership bundle for an OG group type.
+   *
+   * @param string $entity_type_id
+   *   The group entity type ID to get the membership type for.
+   * @param string $bundle_id
+   *   The group bundle ID to get the membership type for.
+   *
+   * @return string
+   *   The bundle id for the og_membership type
+   */
+  public function getGroupDefaultMembershipType($entity_type_id, $bundle_id): string;
+
+  /**
+   * Sets the default og_membership bundle for an OG group type.
+   *
+   * @param string $entity_type_id
+   *   The group entity type ID to set the og_membership type for.
+   * @param string $bundle_id
+   *   The group bundle ID to set the og_membership type for.
+   * @param string $membership_type_id
+   *   The og_membership type to set as the default for the group type.
+   */
+  public function setGroupDefaultMembershipType($entity_type_id, $bundle_id, $membership_type_id);
+
+  /**
+   * Removes the default og_membership bundle for an OG group type.
+   *
+   * @param string $entity_type_id
+   *   The group entity type ID to remove the default og_membership type for.
+   * @param string $bundle_id
+   *   The group bundle ID to remove the default og_membership type for.
+   */
+  public function removeGroupDefaultMembershipType($entity_type_id, $bundle_id);
+
+  /**
    * Resets all locally stored data.
    */
   public function reset();

@@ -30,7 +30,7 @@ class SelectionHandlerSettingsSchemaTest extends KernelTestBase {
   /**
    * Tests the config schema for OG selection handler settings.
    */
-  public function testSelectionHandlerSettingsSchema() {
+  public function testSelectionHandlerSettingsSchema(): void {
     $node_type = NodeType::create([
       'type' => $bundle = strtolower($this->randomMachineName()),
       'name' => $this->randomString(),

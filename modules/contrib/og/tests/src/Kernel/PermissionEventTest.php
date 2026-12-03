@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel;
 
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Component\Render\MarkupInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\NodeType;
 use Drupal\og\Event\PermissionEvent;
@@ -36,17 +38,13 @@ class PermissionEventTest extends KernelTestBase {
 
   /**
    * The Symfony event dispatcher.
-   *
-   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface
    */
-  protected $eventDispatcher;
+  protected EventDispatcherInterface $eventDispatcher;
 
   /**
    * The bundle ID used for the test group.
-   *
-   * @var string
    */
-  protected $groupBundleId;
+  protected string $groupBundleId;
 
   /**
    * {@inheritdoc}
@@ -83,7 +81,7 @@ class PermissionEventTest extends KernelTestBase {
    * @todo Replace helper when minimum supported version is 11.2 or greater
    *    with \Drupal\entity_test\EntityTestHelper::createBundle().
    */
-  protected function createBundle($bundle, $text = NULL, $entity_type = 'entity_test'): void {
+  protected function createBundle(string $bundle, ?string $text = NULL, string $entity_type = 'entity_test'): void {
     $bundles = \Drupal::state()->get($entity_type . '.bundles', [$entity_type => ['label' => 'Entity Test Bundle']]);
     $bundles += [$bundle => ['label' => $text ? $text : $bundle]];
     \Drupal::state()->set($entity_type . '.bundles', $bundles);
@@ -118,7 +116,7 @@ class PermissionEventTest extends KernelTestBase {
    *
    * @dataProvider permissionEventDataProvider
    */
-  public function testPermissionEventIntegration(array $group_content_bundle_ids, array $expected_permissions, array $expected_full_permissions) {
+  public function testPermissionEventIntegration(array $group_content_bundle_ids, array $expected_permissions, array $expected_full_permissions): void {
     // Retrieve the permissions from the listeners.
     /** @var \Drupal\og\Event\PermissionEvent $permission_event */
     $event = new PermissionEvent($this->randomMachineName(), $this->randomMachineName(), $group_content_bundle_ids);
@@ -270,7 +268,7 @@ class PermissionEventTest extends KernelTestBase {
    *
    * @see t()
    */
-  public function t($string, array $args = [], array $options = []) {
+  public function t(string $string, array $args = [], array $options = []): MarkupInterface {
     return new FormattableMarkup($string, $args);
   }
 
@@ -282,7 +280,7 @@ class PermissionEventTest extends KernelTestBase {
    * @param \Drupal\og\PermissionInterface $actual
    *   The actual permission.
    */
-  protected function assertPermission(PermissionInterface $expected, PermissionInterface $actual) {
+  protected function assertPermission(PermissionInterface $expected, PermissionInterface $actual): void {
     foreach ($this->getPermissionProperties($expected) as $property) {
       $this->assertEquals($expected->get($property), $actual->get($property), "The $property property is equal.");
     }
@@ -297,7 +295,7 @@ class PermissionEventTest extends KernelTestBase {
    * @return array
    *   An array of property names.
    */
-  protected function getPermissionProperties(PermissionInterface $permission) {
+  protected function getPermissionProperties(PermissionInterface $permission): array {
     $shared_permissions = [
       'default roles',
       'description',

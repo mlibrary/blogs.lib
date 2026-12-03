@@ -13,10 +13,8 @@ abstract class OgGroupResolverBase extends PluginBase implements OgGroupResolver
 
   /**
    * Whether the group resolving process can be stopped.
-   *
-   * @var bool
    */
-  protected $propagationStopped = FALSE;
+  protected bool $propagationStopped = FALSE;
 
   /**
    * {@inheritdoc}

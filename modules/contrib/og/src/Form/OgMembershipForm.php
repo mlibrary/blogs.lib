@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Drupal\og\Form;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\og\OgAccessInterface;
 use Drupal\og\OgMembershipInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Form controller for the group content edit forms.
@@ -20,25 +20,15 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 class OgMembershipForm extends ContentEntityForm {
 
+  use AutowireTrait;
+
   public function __construct(
-    EntityRepositoryInterface $entity_repository,
-    EntityTypeBundleInfoInterface $entity_type_bundle_info,
+    EntityRepositoryInterface $entityRepository,
+    EntityTypeBundleInfoInterface $entityTypeBundleInfo,
     TimeInterface $time,
     protected OgAccessInterface $ogAccess,
   ) {
-    parent::__construct($entity_repository, $entity_type_bundle_info, $time);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('entity.repository'),
-      $container->get('entity_type.bundle.info'),
-      $container->get('datetime.time'),
-      $container->get('og.access')
-    );
+    parent::__construct($entityRepository, $entityTypeBundleInfo, $time);
   }
 
   /**

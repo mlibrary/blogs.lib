@@ -29,22 +29,16 @@ class BundleEntityFormAlterAjaxTest extends WebDriverTestBase {
 
   /**
    * The OG group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
   protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * A test group content type.
-   *
-   * @var \Drupal\Core\Entity\RevisionableEntityBundleInterface
    */
   protected RevisionableEntityBundleInterface $groupContentType;
 
   /**
    * A test group type.
-   *
-   * @var \Drupal\Core\Entity\RevisionableEntityBundleInterface
    */
   protected RevisionableEntityBundleInterface $groupType;
 
@@ -82,7 +76,7 @@ class BundleEntityFormAlterAjaxTest extends WebDriverTestBase {
   /**
    * Tests AJAX behavior for selecting group content entity types and bundles.
    */
-  public function testGroupContentAjax() {
+  public function testGroupContentAjax(): void {
     $this->drupalGet($this->groupContentType->toUrl('edit-form'));
     $page = $this->getSession()->getPage();
 

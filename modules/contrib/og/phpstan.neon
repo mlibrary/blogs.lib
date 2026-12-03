@@ -1,0 +1,22 @@
+includes:
+  # This placeholder filename will be replaced with the value of variable $_PHPSTAN_BASELINE_FILENAME
+  - phpstan-baseline.neon
+parameters:
+    level: 1
+    fileExtensions:
+        - php
+        - module
+        - inc
+        - install
+        - theme
+        - profile
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # new static() is a best practice in Drupal, so we cannot fix that.
+        - "#^Unsafe usage of new static#"
+        # Drupal 11 entity attribute classes are absent on D10; attributes are
+        # retained alongside Doctrine annotations for backward compatibility.
+        # @see https://www.drupal.org/project/og/issues/3541671
+        # These 2 can be removed when D10 support is dropped.
+        - '#^Attribute class Drupal\\Core\\Entity\\Attribute\\ContentEntityType does not exist\.$#'
+        - '#^Attribute class Drupal\\Core\\Entity\\Attribute\\ConfigEntityType does not exist\.$#'

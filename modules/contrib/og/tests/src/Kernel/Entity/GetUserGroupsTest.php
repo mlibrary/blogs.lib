@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\og\MembershipManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\og\Traits\OgMembershipCreationTrait;
 use Drupal\entity_test\Entity\EntityTest;
@@ -12,6 +13,7 @@ use Drupal\og\Og;
 use Drupal\og\OgMembershipInterface;
 use Drupal\og\OgRoleInterface;
 use Drupal\user\Entity\User;
+use Drupal\user\UserInterface;
 
 /**
  * Tests getting the memberships of an entity.
@@ -37,52 +39,38 @@ class GetUserGroupsTest extends KernelTestBase {
 
   /**
    * The OG membership manager.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface $membershipManager;
 
   /**
    * A user object.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $user1;
+  protected UserInterface $user1;
 
   /**
    * A user object.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $user2;
+  protected UserInterface $user2;
 
   /**
    * A user object.
-   *
-   * @var \Drupal\user\Entity\User
    */
-  protected $user3;
+  protected UserInterface $user3;
 
   /**
    * A group entity.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $group1;
+  protected EntityTest $group1;
 
   /**
    * A group entity.
-   *
-   * @var \Drupal\entity_test\Entity\EntityTest
    */
-  protected $group2;
+  protected EntityTest $group2;
 
   /**
    * The machine name of the group node type.
-   *
-   * @var string
    */
-  protected $groupBundle;
+  protected string $groupBundle;
 
   /**
    * {@inheritdoc}
@@ -135,7 +123,7 @@ class GetUserGroupsTest extends KernelTestBase {
    *
    * @todo Convert Og::isMember() calls to $this->membershipManager->isMember().
    */
-  public function testOwnerGroupsOnly() {
+  public function testOwnerGroupsOnly(): void {
     $actual = $this->membershipManager->getUserGroups($this->user1->id());
 
     $this->assertCount(1, $actual['entity_test']);
@@ -160,7 +148,7 @@ class GetUserGroupsTest extends KernelTestBase {
    *
    * @todo Convert Og::isMember() calls to $this->membershipManager->isMember().
    */
-  public function testOtherGroups() {
+  public function testOtherGroups(): void {
     // Should not be a part of any groups.
     $this->assertEquals([], $this->membershipManager->getUserGroups($this->user3->id()));
     $this->assertFalse(Og::isMember($this->group1, $this->user3));
@@ -195,7 +183,7 @@ class GetUserGroupsTest extends KernelTestBase {
    *
    * @todo Convert Og::isMember() calls to $this->membershipManager->isMember().
    */
-  public function testIsMemberStates() {
+  public function testIsMemberStates(): void {
     // Add user to group 1 should now return that group only.
     $membership = $this->createOgMembership($this->group1, $this->user3);
 
@@ -245,7 +233,7 @@ class GetUserGroupsTest extends KernelTestBase {
    *
    * @covers ::getUserGroupIdsByRoleIds
    */
-  public function testGetGroupsByRoles() {
+  public function testGetGroupsByRoles(): void {
     // Create a test role.
     $extra_role_1 = OgRole::create();
     $extra_role_1
@@ -309,7 +297,7 @@ class GetUserGroupsTest extends KernelTestBase {
    * @param array $results
    *   Array keyed by the entity type, and with the group entities as values.
    */
-  protected function assertGroupExistsInResults(EntityTest $group_to_check, array $results) {
+  protected function assertGroupExistsInResults(EntityTest $group_to_check, array $results): void {
     $found = FALSE;
     foreach ($results['entity_test'] as $group) {
       if ($group->id() == $group_to_check->id()) {

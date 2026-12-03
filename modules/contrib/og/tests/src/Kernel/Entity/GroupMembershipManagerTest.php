@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\og\MembershipManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\og\Traits\OgMembershipCreationTrait;
 use Drupal\entity_test\Entity\EntityTest;
@@ -47,35 +50,29 @@ class GroupMembershipManagerTest extends KernelTestBase {
    *
    * @var \Drupal\Core\Entity\EntityInterface[][]
    */
-  protected $groups;
+  protected array $groups;
 
   /**
    * Test group content.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface
    */
-  protected $groupContent;
+  protected EntityInterface $groupContent;
 
   /**
    * Test users.
    *
    * @var \Drupal\user\UserInterface[]
    */
-  protected $users;
+  protected array $users;
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * The membership manager. This is the system under test.
-   *
-   * @var \Drupal\og\MembershipManagerInterface
    */
-  protected $membershipManager;
+  protected MembershipManagerInterface $membershipManager;
 
   /**
    * {@inheritdoc}
@@ -169,10 +166,10 @@ class GroupMembershipManagerTest extends KernelTestBase {
   /**
    * Tests retrieval of groups IDs that are associated with given group content.
    *
-   * @param string $group_type_id
+   * @param string|null $group_type_id
    *   Optional group type ID to be passed as an argument to the method under
    *   test.
-   * @param string $group_bundle
+   * @param string|null $group_bundle
    *   Optional group bundle to be passed as an argument to the method under
    *   test.
    * @param array $expected
@@ -181,7 +178,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    * @covers ::getGroupIds
    * @dataProvider groupContentProvider
    */
-  public function testGetGroupIds($group_type_id, $group_bundle, array $expected) {
+  public function testGetGroupIds(?string $group_type_id, ?string $group_bundle, array $expected): void {
     $result = $this->membershipManager->getGroupIds($this->groupContent, $group_type_id, $group_bundle);
 
     // Check that the correct number of results is returned.
@@ -201,7 +198,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    * @covers ::getGroupIds
    * @dataProvider groupContentProvider
    */
-  public function testGetGroupIdsInvalidArguments() {
+  public function testGetGroupIdsInvalidArguments(): void {
     /** @var \Drupal\og\MembershipManagerInterface $membership_manager */
     $membership_manager = \Drupal::service('og.membership_manager');
 
@@ -232,7 +229,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    *
    * @covers ::getGroups
    */
-  public function testStaticCache() {
+  public function testStaticCache(): void {
     $bundle_rev = mb_strtolower($this->randomMachineName());
     $bundle_with_bundle = mb_strtolower($this->randomMachineName());
     EntityTestBundle::create([
@@ -287,10 +284,10 @@ class GroupMembershipManagerTest extends KernelTestBase {
   /**
    * Tests retrieval of groups that are associated with a given group content.
    *
-   * @param string $group_type_id
+   * @param string|null $group_type_id
    *   Optional group type ID to be passed as an argument to the method under
    *   test.
-   * @param string $group_bundle
+   * @param string|null $group_bundle
    *   Optional group bundle to be passed as an argument to the method under
    *   test.
    * @param array $expected
@@ -299,7 +296,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    * @covers ::getGroups
    * @dataProvider groupContentProvider
    */
-  public function testGetGroups($group_type_id, $group_bundle, array $expected) {
+  public function testGetGroups(?string $group_type_id, ?string $group_bundle, array $expected): void {
     $result = $this->membershipManager->getGroups($this->groupContent, $group_type_id, $group_bundle);
 
     // Check that the correct number of results is returned.
@@ -326,10 +323,10 @@ class GroupMembershipManagerTest extends KernelTestBase {
   /**
    * Tests if the number of groups associated with group content is correct.
    *
-   * @param string $group_type_id
+   * @param string|null $group_type_id
    *   Optional group type ID to be passed as an argument to the method under
    *   test.
-   * @param string $group_bundle
+   * @param string|null $group_bundle
    *   Optional group bundle to be passed as an argument to the method under
    *   test.
    * @param array $expected
@@ -338,7 +335,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    * @covers ::getGroupCount
    * @dataProvider groupContentProvider
    */
-  public function testGetGroupCount($group_type_id, $group_bundle, array $expected) {
+  public function testGetGroupCount(?string $group_type_id, ?string $group_bundle, array $expected): void {
     $result = $this->membershipManager->getGroupCount($this->groupContent, $group_type_id, $group_bundle);
 
     // Check that the correct results is returned.
@@ -370,7 +367,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    *
    * @covers ::getGroupMembershipsByRoleNames
    */
-  public function testGetGroupMembershipsByRoleNames() {
+  public function testGetGroupMembershipsByRoleNames(): void {
     $retrieve_membership_owner_id = function (OgMembershipInterface $membership) {
       return $membership->getOwnerId();
     };
@@ -382,7 +379,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    *
    * @covers ::getGroupMembershipIdsByRoleNames
    */
-  public function testGetGroupMembershipIdsByRoleNames() {
+  public function testGetGroupMembershipIdsByRoleNames(): void {
     $membership_storage = $this->container->get('entity_type.manager')->getStorage('og_membership');
     $retrieve_membership_owner_id = function ($membership_id) use ($membership_storage) {
       /** @var \Drupal\og\OgMembershipInterface $membership */
@@ -406,7 +403,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
    *   A callable that will retrieve the ID of the owner of the membership or
    *   membership ID.
    */
-  protected function doTestGetGroupMembershipsByRoleNames($method_name, callable $retrieve_membership_owner_id) {
+  protected function doTestGetGroupMembershipsByRoleNames(string $method_name, callable $retrieve_membership_owner_id): void {
     $this->createTestMemberships();
 
     // Check that an exception is thrown if no role names are passed.
@@ -620,7 +617,7 @@ class GroupMembershipManagerTest extends KernelTestBase {
   /**
    * Creates a number of users that are members of the test groups.
    */
-  protected function createTestMemberships() {
+  protected function createTestMemberships(): void {
     // Create a 'moderator' role in each of the test group types.
     foreach (['node', 'entity_test'] as $entity_type_id) {
       for ($i = 0; $i < 2; $i++) {

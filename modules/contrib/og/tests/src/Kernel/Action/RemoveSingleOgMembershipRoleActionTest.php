@@ -17,7 +17,7 @@ class RemoveSingleOgMembershipRoleActionTest extends ChangeOgMembershipActionTes
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'og_membership_remove_single_role_action';
+  protected string $pluginId = 'og_membership_remove_single_role_action';
 
   /**
    * Checks if the action can be performed correctly.
@@ -34,8 +34,8 @@ class RemoveSingleOgMembershipRoleActionTest extends ChangeOgMembershipActionTes
    * @covers ::execute
    * @dataProvider executeProvider
    */
-  public function testExecute($membership, $default_role_name = NULL, $expected_role_name = NULL) {
-    /** @var \Drupal\og\Plugin\Action\AddSingleOgMembershipRole $plugin */
+  public function testExecute(string $membership, ?string $default_role_name = NULL, ?string $expected_role_name = NULL): void {
+    /** @var \Drupal\og\Plugin\Action\RemoveSingleOgMembershipRole $plugin */
     $configuration = !empty($default_role_name) ? ['role_name' => $default_role_name] : [];
     $plugin = $this->getPlugin($configuration);
     $plugin->execute($this->memberships[$membership]);
@@ -51,12 +51,8 @@ class RemoveSingleOgMembershipRoleActionTest extends ChangeOgMembershipActionTes
    */
   public static function executeProvider(): array {
     return [
-      // If no default role is passed, the plugin should default to the first
-      // available role (administrator).
-      ['group_administrator', NULL, 'administrator'],
       ['group_administrator', 'administrator', 'administrator'],
       ['group_administrator', 'moderator', 'moderator'],
-      ['group_moderator', NULL, 'administrator'],
       ['group_moderator', 'administrator', 'administrator'],
       ['group_moderator', 'moderator', 'moderator'],
     ];

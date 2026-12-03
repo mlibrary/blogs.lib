@@ -14,26 +14,20 @@ class GroupContentOperationPermission extends Permission {
 
   /**
    * The group content entity type ID to which this permission applies.
-   *
-   * @var string
    */
-  protected $entityType;
+  protected ?string $entityType = NULL;
 
   /**
    * The group content bundle ID to which this permission applies.
-   *
-   * @var string
    */
-  protected $bundle;
+  protected ?string $bundle = NULL;
 
   /**
    * The entity operation to which this permission applies.
    *
    * Examples: 'create', 'update', 'delete'.
-   *
-   * @var string
    */
-  protected $operation;
+  protected ?string $operation = NULL;
 
   /**
    * If this applies to all entities, or only to the ones owned by the user.
@@ -45,7 +39,7 @@ class GroupContentOperationPermission extends Permission {
    *   FALSE if this permission applies to all entities, TRUE if it only applies
    *   to the entities owned by the user.
    */
-  protected $owner = FALSE;
+  protected bool $owner = FALSE;
 
   /**
    * Returns the group content entity type ID to which this permission applies.

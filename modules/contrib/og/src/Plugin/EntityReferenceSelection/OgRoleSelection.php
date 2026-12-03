@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\EntityReferenceSelection;
 
+use Drupal\Core\Entity\Attribute\EntityReferenceSelection;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityReferenceSelection\SelectionInterface;
 use Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginManagerInterface;
@@ -13,18 +14,19 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Plugin\EntityReferenceSelection\DefaultSelection;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provide default OG Role selection handler.
- *
- * @EntityReferenceSelection(
- *   id = "og:og_role",
- *   label = @Translation("OG Role selection"),
- *   group = "og",
- *   weight = 0
- * )
  */
+#[EntityReferenceSelection(
+  id: 'og:og_role',
+  label: new TranslatableMarkup('OG Role selection'),
+  group: 'og',
+  weight: 0,
+  entity_types: ['og_role'],
+)]
 class OgRoleSelection extends DefaultSelection {
 
   public function __construct(

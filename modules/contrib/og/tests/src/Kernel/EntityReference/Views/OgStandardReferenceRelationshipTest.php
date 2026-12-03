@@ -24,7 +24,9 @@ class OgStandardReferenceRelationshipTest extends ViewsKernelTestBase {
   /**
    * Views used by this test.
    *
-   * @var array
+   * @var list<string>
+   *
+   * @phpcsSuppress SlevomatCodingStandard.TypeHints.PropertyTypeHint
    */
   public static $testViews = [
     'test_og_standard_reference_entity_test_view',
@@ -34,9 +36,7 @@ class OgStandardReferenceRelationshipTest extends ViewsKernelTestBase {
   ];
 
   /**
-   * Modules to install.
-   *
-   * @var array
+   * {@inheritdoc}
    */
   protected static $modules = [
     'user',
@@ -51,9 +51,9 @@ class OgStandardReferenceRelationshipTest extends ViewsKernelTestBase {
   /**
    * The entity_test entities used by the test.
    *
-   * @var array
+   * @var list<\Drupal\Core\Entity\EntityInterface>
    */
-  protected $entities = [];
+  protected array $entities = [];
 
   /**
    * {@inheritdoc}
@@ -93,7 +93,7 @@ class OgStandardReferenceRelationshipTest extends ViewsKernelTestBase {
   /**
    * Tests using the views relationship.
    */
-  public function testNoDataTableRelationship() {
+  public function testNoDataTableRelationship(): void {
 
     // Create some test entities which link each other.
     $referenced_entity = EntityTestMul::create();
@@ -175,7 +175,7 @@ class OgStandardReferenceRelationshipTest extends ViewsKernelTestBase {
    *
    * @see entity_reference_field_views_data()
    */
-  public function testDataTableRelationship() {
+  public function testDataTableRelationship(): void {
 
     // Create some test entities which link each other.
     $referenced_entity = EntityTest::create();

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Action;
 
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\TempStore\PrivateTempStoreFactory;
+
 /**
  * Base class for tests for plugins that change multiple roles at once.
  *
@@ -13,17 +16,13 @@ class ChangeMultipleOgMembershipRolesActionTestBase extends ChangeOgMembershipAc
 
   /**
    * The factory for private temporary storage objects.
-   *
-   * @var \Drupal\Core\TempStore\PrivateTempStoreFactory
    */
-  protected $tempStorageFactory;
+  protected PrivateTempStoreFactory $tempStorageFactory;
 
   /**
    * A test user that is logged in during the test session.
-   *
-   * @var \Drupal\Core\Session\AccountInterface
    */
-  protected $testUser;
+  protected AccountInterface $testUser;
 
   /**
    * {@inheritdoc}
@@ -47,7 +46,7 @@ class ChangeMultipleOgMembershipRolesActionTestBase extends ChangeOgMembershipAc
    * @covers ::executeMultiple
    * @dataProvider executeMultipleProvider
    */
-  public function testExecuteMultiple(array $membership_ids) {
+  public function testExecuteMultiple(array $membership_ids): void {
     // Log in as a group administrator. The memberships to change will be stored
     // in the private temporary storage of the logged in user. We do not need to
     // check any permissions on this user since it is already handled by the
@@ -110,7 +109,7 @@ class ChangeMultipleOgMembershipRolesActionTestBase extends ChangeOgMembershipAc
    * @covers ::executeMultiple
    * @dataProvider executeProvider
    */
-  public function testExecute($membership) {
+  public function testExecute(string $membership): void {
     // Log in as a group administrator. The memberships to change will be stored
     // in the private temporary storage of the logged in user. We do not need to
     // check any permissions on this user since it is already handled by the
@@ -149,7 +148,7 @@ class ChangeMultipleOgMembershipRolesActionTestBase extends ChangeOgMembershipAc
    *   An array of membership IDs that are expected to be present in the private
    *   temporary storage of the logged in user.
    */
-  protected function assertStoredMemberships(array $membership_ids) {
+  protected function assertStoredMemberships(array $membership_ids): void {
     $private_tempstore = $this->tempStorageFactory->get($this->pluginId);
     $actual_membership_ids = $private_tempstore->get('membership_ids');
 

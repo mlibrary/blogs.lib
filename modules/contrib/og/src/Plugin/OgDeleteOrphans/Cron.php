@@ -5,17 +5,23 @@ declare(strict_types=1);
 namespace Drupal\og\Plugin\OgDeleteOrphans;
 
 use Drupal\Core\Queue\QueueWorkerInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Attribute\OgDeleteOrphans;
 use Drupal\og\OgDeleteOrphansBase;
 
 /**
  * Performs a cron deletion of orphans.
- *
- * @OgDeleteOrphans(
- *  id = "cron",
- *  label = @Translation("Cron", context = "OgDeleteOrphans"),
- *  description = @Translation("The deletion is done in the background during cron. Best overall solution but requires cron to run regularly."),
- * )
  */
+#[OgDeleteOrphans(
+  id: 'cron',
+  label: new TranslatableMarkup(
+    'Cron',
+    options: [
+      'context' => 'OgDeleteOrphans',
+    ],
+  ),
+  description: new TranslatableMarkup('The deletion is done in the background during cron. Best overall solution but requires cron to run regularly.'),
+)]
 class Cron extends OgDeleteOrphansBase implements QueueWorkerInterface {
 
   /**

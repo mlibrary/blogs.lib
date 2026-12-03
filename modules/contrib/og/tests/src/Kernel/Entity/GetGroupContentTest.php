@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\user\UserInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\node\Entity\Node;
@@ -35,17 +37,13 @@ class GetGroupContentTest extends KernelTestBase {
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * The group admin user.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $groupAdmin;
+  protected UserInterface $groupAdmin;
 
   /**
    * {@inheritdoc}
@@ -72,7 +70,7 @@ class GetGroupContentTest extends KernelTestBase {
   /**
    * Test retrieval of group content that references a single group.
    */
-  public function testBasicGroupReferences() {
+  public function testBasicGroupReferences(): void {
     $groups = [];
 
     // Create two groups of different entity types.
@@ -173,7 +171,7 @@ class GetGroupContentTest extends KernelTestBase {
   /**
    * Test retrieval of group content that references multiple groups.
    */
-  public function testMultipleGroupReferences() {
+  public function testMultipleGroupReferences(): void {
     $groups = [];
 
     // Create two groups.
@@ -231,7 +229,7 @@ class GetGroupContentTest extends KernelTestBase {
   /**
    * Test retrieval of group content with multiple group audience fields.
    */
-  public function testMultipleGroupAudienceFields() {
+  public function testMultipleGroupAudienceFields(): void {
     $groups = [];
 
     // Create two groups of different entity types.

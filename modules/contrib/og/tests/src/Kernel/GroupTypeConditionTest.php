@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel;
 
+use Drupal\og\GroupTypeManagerInterface;
+use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\node\Entity\Node;
@@ -34,21 +36,17 @@ class GroupTypeConditionTest extends KernelTestBase {
    *
    * @var \Drupal\Core\Entity\EntityInterface[]
    */
-  protected $groups;
+  protected array $groups;
 
   /**
    * The condition plugin manager.
-   *
-   * @var \Drupal\Component\Plugin\PluginManagerInterface
    */
-  protected $conditionManager;
+  protected PluginManagerInterface $conditionManager;
 
   /**
    * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
    */
-  protected $groupTypeManager;
+  protected GroupTypeManagerInterface $groupTypeManager;
 
   /**
    * {@inheritdoc}
@@ -103,7 +101,7 @@ class GroupTypeConditionTest extends KernelTestBase {
    *
    * @dataProvider conditionsProvider
    */
-  public function testConditions($group_types, $negate, $context_value, $expected) {
+  public function testConditions(array $group_types, bool $negate, string $context_value, bool $expected): void {
     // Create an instance of the group type condition plugin.
     /** @var \Drupal\og\Plugin\Condition\GroupType $plugin_instance */
 
@@ -128,7 +126,7 @@ class GroupTypeConditionTest extends KernelTestBase {
    *   - 3: A boolean indicating whether or not the condition is expected to be
    *     true.
    */
-  public static function conditionsProvider() {
+  public static function conditionsProvider(): array {
     return [
       [
         // The plugin is configured to act on group type node, bundle node0.

@@ -4,24 +4,25 @@ declare(strict_types=1);
 
 namespace Drupal\og\Plugin\Action;
 
-use Drupal\og\Entity\OgMembership;
+use Drupal\Core\Action\Attribute\Action;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\og\Entity\OgRole;
+use Drupal\og\OgMembershipInterface;
 
 /**
  * Adds a role to a group membership.
- *
- * @Action(
- *   id = "og_membership_add_single_role_action",
- *   label = @Translation("Add a role to the selected members"),
- *   type = "og_membership"
- * )
  */
+#[Action(
+  id: 'og_membership_add_single_role_action',
+  label: new TranslatableMarkup('Add a role to the selected members'),
+  type: 'og_membership',
+)]
 class AddSingleOgMembershipRole extends ChangeSingleOgMembershipRoleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function execute(?OgMembership $membership = NULL) {
+  public function execute(?OgMembershipInterface $membership = NULL) {
     if (!$membership) {
       return;
     }

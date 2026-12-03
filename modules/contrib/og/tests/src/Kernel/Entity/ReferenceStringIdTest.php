@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel\Entity;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\entity_test\Entity\EntityTestStringId;
 use Drupal\og\Og;
@@ -31,23 +32,19 @@ class ReferenceStringIdTest extends KernelTestBase {
   /**
    * Array of test bundles. The first is a group, the second group content.
    *
-   * @var EntityInterface[]
+   * @var \Drupal\Core\Entity\EntityInterface[]
    */
-  protected $bundles;
+  protected array $bundles;
 
   /**
    * The name of the group audience field used for the group content type.
-   *
-   * @var string
    */
-  protected $fieldName;
+  protected string $fieldName;
 
   /**
    * The group entity type.
-   *
-   * @var EntityInterface
    */
-  protected $group;
+  protected EntityInterface $group;
 
   /**
    * {@inheritdoc}
@@ -62,7 +59,7 @@ class ReferenceStringIdTest extends KernelTestBase {
     $this->installEntitySchema('user');
     $this->installSchema('system', 'sequences');
 
-    // Create two bundles, one will serve as group, the other as group content.
+    // Create two bundles; one to serve as a group, the other as group content.
     for ($i = 0; $i < 2; $i++) {
       $bundle = EntityTestStringId::create([
         'type' => mb_strtolower($this->randomMachineName()),
@@ -95,7 +92,7 @@ class ReferenceStringIdTest extends KernelTestBase {
   /**
    * Test if a group that uses a string as ID can be referenced.
    */
-  public function testReferencingStringIds() {
+  public function testReferencingStringIds(): void {
     // Create a group content entity that references the group.
     $entity = EntityTestStringId::create([
       'type' => $this->bundles[1],

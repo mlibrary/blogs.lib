@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Functional;
 
+use Drupal\user\UserInterface;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\og\Traits\OgMembershipCreationTrait;
 use Drupal\node\Entity\Node;
@@ -36,80 +37,58 @@ class GroupSubscribeTest extends BrowserTestBase {
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $groupB1No1;
+  protected NodeInterface $groupB1No1;
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $groupB2No1;
+  protected NodeInterface $groupB2No1;
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $groupB1No2Unpublished;
+  protected NodeInterface $groupB1No2Unpublished;
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $nonGroup;
+  protected NodeInterface $nonGroup;
 
   /**
    * Test entity group.
-   *
-   * @var \Drupal\node\NodeInterface
    */
-  protected $groupB3No1;
+  protected NodeInterface $groupB3No1;
 
   /**
    * A group bundle name.
-   *
-   * @var string
    */
-  protected $groupBundle1;
+  protected string $groupBundle1;
 
   /**
    * A group bundle name.
-   *
-   * @var string
    */
-  protected $groupBundle2;
+  protected string $groupBundle2;
 
   /**
    * A group bundle name.
-   *
-   * @var string
    */
-  protected $groupBundle3;
+  protected string $groupBundle3;
 
   /**
    * A membership type bundle name.
-   *
-   * @var string
    */
-  protected $membershipTypeBundle;
+  protected string $membershipTypeBundle;
 
   /**
    * A non-group bundle name.
-   *
-   * @var string
    */
-  protected $nonGroupBundle;
+  protected string $nonGroupBundle;
 
   /**
    * Test normal user with no connection to the organic group.
-   *
-   * @var \Drupal\user\UserInterface
    */
-  protected $normalUser;
+  protected UserInterface $normalUser;
 
   /**
    * {@inheritdoc}
@@ -205,7 +184,7 @@ class GroupSubscribeTest extends BrowserTestBase {
   /**
    * Tests access to subscribe page.
    */
-  public function testSubscribeAccess() {
+  public function testSubscribeAccess(): void {
 
     // We don't use a provider function, as it makes the test run much slower.
     $scenarios = [
@@ -348,7 +327,7 @@ class GroupSubscribeTest extends BrowserTestBase {
   /**
    * Tests access to un-subscribe page.
    */
-  public function testUnSubscribeAccess() {
+  public function testUnSubscribeAccess(): void {
     $this->createOgMembership($this->groupB1No1, $this->normalUser);
 
     $this->drupalLogin($this->normalUser);

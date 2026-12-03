@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Kernel;
 
+use Drupal\Core\Entity\EntityStorageInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\og\Event\DefaultRoleEvent;
 use Drupal\og\Event\DefaultRoleEventInterface;
@@ -24,24 +26,18 @@ class DefaultRoleEventIntegrationTest extends KernelTestBase {
 
   /**
    * The Symfony event dispatcher.
-   *
-   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface
    */
-  protected $eventDispatcher;
+  protected EventDispatcherInterface $eventDispatcher;
 
   /**
    * The group bundle ID of the test group.
-   *
-   * @var string
    */
-  protected $groupBundleId;
+  protected string $groupBundleId;
 
   /**
    * The OG role storage handler.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
    */
-  protected $ogRoleStorage;
+  protected EntityStorageInterface $ogRoleStorage;
 
   /**
    * {@inheritdoc}
@@ -62,7 +58,7 @@ class DefaultRoleEventIntegrationTest extends KernelTestBase {
   /**
    * Tests that OG correctly provides the group administrator default role.
    */
-  public function testPermissionEventIntegration() {
+  public function testPermissionEventIntegration(): void {
     /** @var \Drupal\og\Event\DefaultRoleEvent $event */
     $event = new DefaultRoleEvent();
 

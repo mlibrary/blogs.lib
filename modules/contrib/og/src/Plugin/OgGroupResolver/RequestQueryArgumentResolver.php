@@ -7,6 +7,8 @@ namespace Drupal\og\Plugin\OgGroupResolver;
 use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Attribute\OgGroupResolver;
 use Drupal\og\GroupTypeManagerInterface;
 use Drupal\og\OgGroupResolverBase;
 use Drupal\og\OgResolvedGroupCollectionInterface;
@@ -18,13 +20,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *
  * This plugin inspects the current request and checks if there are query
  * arguments available that point to a group entity.
- *
- * @OgGroupResolver(
- *   id = "request_query_argument",
- *   label = "Group entity from query arguments",
- *   description = @Translation("Checks if the current request has query arguments that indicate the group context.")
- * )
  */
+#[OgGroupResolver(
+  id: 'request_query_argument',
+  label: new TranslatableMarkup('Group entity from query arguments'),
+  description: new TranslatableMarkup('Checks if the current request has query arguments that indicate the group context.')
+)]
 class RequestQueryArgumentResolver extends OgGroupResolverBase implements ContainerFactoryPluginInterface {
 
   /**
@@ -37,48 +38,15 @@ class RequestQueryArgumentResolver extends OgGroupResolverBase implements Contai
    */
   const GROUP_ID_ARGUMENT = 'og-id';
 
-  /**
-   * The request stack.
-   *
-   * @var \Symfony\Component\HttpFoundation\RequestStack
-   */
-  protected $requestStack;
-
-  /**
-   * The group type manager.
-   *
-   * @var \Drupal\og\GroupTypeManagerInterface
-   */
-  protected $groupTypeManager;
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * Constructs a RequestQueryArgumentResolver.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin_id for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
-   *   The request stack.
-   * @param \Drupal\og\GroupTypeManagerInterface $group_type_manager
-   *   The group type manager.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, RequestStack $request_stack, GroupTypeManagerInterface $group_type_manager, EntityTypeManagerInterface $entity_type_manager) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected readonly RequestStack $requestStack,
+    protected readonly GroupTypeManagerInterface $groupTypeManager,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->requestStack = $request_stack;
-    $this->groupTypeManager = $group_type_manager;
-    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**

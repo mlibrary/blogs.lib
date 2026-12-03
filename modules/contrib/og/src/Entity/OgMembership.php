@@ -5,16 +5,27 @@ declare(strict_types=1);
 namespace Drupal\og\Entity;
 
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\Entity\Attribute\ContentEntityType;
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityChangedTrait;
+use Drupal\Core\Entity\EntityListBuilder;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Entity\EntityViewBuilder;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\og\Form\GroupSubscribeForm;
+use Drupal\og\Form\GroupUnsubscribeConfirmForm;
+use Drupal\og\Form\OgMembershipDeleteForm;
+use Drupal\og\Form\OgMembershipForm;
 use Drupal\og\Og;
+use Drupal\og\OgMembershipAccessControlHandler;
 use Drupal\og\OgMembershipInterface;
+use Drupal\og\OgMembershipStorageSchema;
+use Drupal\og\OgMembershipViewsData;
 use Drupal\og\OgRoleInterface;
 use Drupal\user\EntityOwnerInterface;
 use Drupal\user\UserInterface;
@@ -72,6 +83,7 @@ use Drupal\user\UserInterface;
  *     "bundle" = "type",
  *   },
  *   handlers = {
+ *     "storage_schema" = "Drupal\og\OgMembershipStorageSchema",
  *     "access" = "Drupal\og\OgMembershipAccessControlHandler",
  *     "views_data" = "Drupal\og\OgMembershipViewsData",
  *     "list_builder" = "Drupal\Core\Entity\EntityListBuilder",
@@ -92,7 +104,49 @@ use Drupal\user\UserInterface;
  *   field_ui_base_route = "entity.og_membership_type.edit_form"
  * )
  */
+#[ContentEntityType(
+  id: 'og_membership',
+  label: new TranslatableMarkup('OG membership'),
+  entity_keys: [
+    'uuid' => 'uuid',
+    'id' => 'id',
+    'bundle' => 'type',
+  ],
+  handlers: [
+    'storage_schema' => OgMembershipStorageSchema::class,
+    'access' => OgMembershipAccessControlHandler::class,
+    'views_data' => OgMembershipViewsData::class,
+    'list_builder' => EntityListBuilder::class,
+    'view_builder' => EntityViewBuilder::class,
+    'form' => [
+      'subscribe' => GroupSubscribeForm::class,
+      'unsubscribe' => GroupUnsubscribeConfirmForm::class,
+      'add' => OgMembershipForm::class,
+      'edit' => OgMembershipForm::class,
+      'delete' => OgMembershipDeleteForm::class,
+    ],
+  ],
+  links: [
+    'canonical' => '/group/{entity_type_id}/{group}/admin/members/{og_membership}/edit',
+    'edit-form' => '/group/{entity_type_id}/{group}/admin/members/{og_membership}/edit',
+    'delete-form' => '/group/{entity_type_id}/{group}/admin/members/{og_membership}/delete',
+  ],
+  bundle_entity_type: 'og_membership_type',
+  bundle_label: new TranslatableMarkup('OG membership type'),
+  base_table: 'og_membership',
+  field_ui_base_route: 'entity.og_membership_type.edit_form',
+)]
 class OgMembership extends ContentEntityBase implements OgMembershipInterface {
+
+  use EntityChangedTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function label(): ?string {
+    $owner = $this->get('uid')->entity;
+    return $owner ? $owner->getDisplayName() : (string) $this->id();
+  }
 
   /**
    * {@inheritdoc}
@@ -489,6 +543,10 @@ class OgMembership extends ContentEntityBase implements OgMembershipInterface {
     $fields['created'] = BaseFieldDefinition::create('created')
       ->setLabel(new TranslatableMarkup('Create'))
       ->setDescription(new TranslatableMarkup('The Unix timestamp when the membership was created.'));
+
+    $fields['changed'] = BaseFieldDefinition::create('changed')
+      ->setLabel(new TranslatableMarkup('Changed'))
+      ->setDescription(new TranslatableMarkup('The time that the membership was last edited.'));
 
     $fields['language'] = BaseFieldDefinition::create('language')
       ->setLabel(new TranslatableMarkup('Language'))

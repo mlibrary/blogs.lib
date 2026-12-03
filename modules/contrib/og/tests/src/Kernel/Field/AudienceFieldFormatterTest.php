@@ -22,7 +22,7 @@ class AudienceFieldFormatterTest extends KernelTestBase {
   /**
    * Testing og_field_formatter_info_alter().
    */
-  public function testFieldFormatterInfoAlter() {
+  public function testFieldFormatterInfoAlter(): void {
     /** @var \Drupal\Core\Field\FormatterPluginManager $formatter_manager */
     $formatter_manager = \Drupal::getContainer()->get('plugin.manager.field.formatter');
 

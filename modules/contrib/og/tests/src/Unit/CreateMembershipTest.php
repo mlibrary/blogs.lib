@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\og\Unit;
 
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Session\AccountInterface;
+use Prophecy\Prophecy\ObjectProphecy;
 use Drupal\Core\Cache\MemoryCache\MemoryCacheInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\ContentEntityInterface;
@@ -12,6 +15,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\og\MembershipManager;
+use Drupal\og\GroupTypeManagerInterface;
 use Drupal\og\OgGroupAudienceHelperInterface;
 use Drupal\og\OgMembershipInterface;
 use Drupal\user\UserInterface;
@@ -30,73 +34,58 @@ class CreateMembershipTest extends UnitTestCase {
 
   /**
    * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface|ObjectProphecy $entityTypeManager;
+
+  /**
+   * The group type manager.
+   */
+  protected GroupTypeManagerInterface|ObjectProphecy $groupTypeManager;
 
   /**
    * The mocked entity type repository.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeRepositoryInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityTypeRepository;
+  protected EntityTypeRepositoryInterface|ObjectProphecy $entityTypeRepository;
 
   /**
    * The OG group audience helper.
-   *
-   * @var \Drupal\og\OgGroupAudienceHelperInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $groupAudienceHelper;
+  protected OgGroupAudienceHelperInterface|ObjectProphecy $groupAudienceHelper;
 
   /**
    * The mocked memory cache backend.
-   *
-   * @var \Drupal\Core\Cache\MemoryCache\MemoryCacheInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $staticCache;
+  protected MemoryCacheInterface|ObjectProphecy $staticCache;
 
   /**
    * The entity storage prophecy used in the test.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $entityStorage;
+  protected EntityStorageInterface|ObjectProphecy $entityStorage;
 
   /**
    * A mocked test user.
-   *
-   * @var \Drupal\Core\Session\AccountInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $user;
+  protected AccountInterface|ObjectProphecy $user;
 
   /**
    * The entity type ID of the test group.
-   *
-   * @var string
    */
-  protected $entityTypeId;
+  protected string $entityTypeId;
 
   /**
    * The bundle ID of the test group.
-   *
-   * @var string
    */
-  protected $bundle;
+  protected string $bundle;
 
   /**
    * The mocked test group.
-   *
-   * @var \Drupal\Core\Entity\EntityInterface|\Prophecy\Prophecy\ObjectProphecy
    */
-  protected $group;
+  protected EntityInterface|ObjectProphecy $group;
 
   /**
    * The mocked test OG membership.
-   *
-   * @var \Drupal\og\OgMembershipInterface
    */
-  protected $membership;
+  protected OgMembershipInterface $membership;
 
   /**
    * {@inheritdoc}
@@ -109,6 +98,7 @@ class CreateMembershipTest extends UnitTestCase {
 
     $this->entityStorage = $this->prophesize(EntityStorageInterface::class);
     $this->entityTypeManager = $this->prophesize(EntityTypeManagerInterface::class);
+    $this->groupTypeManager = $this->prophesize(GroupTypeManagerInterface::class);
     $this->entityTypeRepository = $this->prophesize(EntityTypeRepositoryInterface::class);
     $this->groupAudienceHelper = $this->prophesize(OgGroupAudienceHelperInterface::class);
     $this->staticCache = $this->prophesize(MemoryCacheInterface::class);
@@ -129,6 +119,17 @@ class CreateMembershipTest extends UnitTestCase {
 
     // Create a mocked test group.
     $this->group = $this->prophesize(ContentEntityInterface::class);
+    $this->group->getEntityTypeId()->willReturn($this->entityTypeId);
+    $this->group->bundle()->willReturn($this->bundle);
+
+    $this->groupTypeManager->getGroupDefaultMembershipType($this->entityTypeId, $this->bundle)
+      ->willReturn('default');
+
+    $this->group->getEntityTypeId()
+      ->willReturn($this->entityTypeId);
+
+    $this->group->bundle()
+      ->willReturn($this->bundle);
 
     // Create a mocked test user.
     $this->user = $this->prophesize(UserInterface::class);
@@ -152,8 +153,8 @@ class CreateMembershipTest extends UnitTestCase {
    *
    * @covers ::createMembership
    */
-  public function testNewGroup() {
-    $membership_manager = new MembershipManager($this->entityTypeManager->reveal(), $this->groupAudienceHelper->reveal(), $this->staticCache->reveal());
+  public function testNewGroup(): void {
+    $membership_manager = new MembershipManager($this->entityTypeManager->reveal(), $this->groupAudienceHelper->reveal(), $this->groupTypeManager->reveal(), $this->staticCache->reveal());
     $membership = $membership_manager->createMembership($this->group->reveal(), $this->user->reveal());
     $this->assertInstanceOf(OgMembershipInterface::class, $membership);
   }
