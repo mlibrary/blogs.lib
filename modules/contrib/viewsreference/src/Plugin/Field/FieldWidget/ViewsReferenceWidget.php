@@ -40,24 +40,7 @@ class ViewsReferenceWidget extends EntityReferenceAutocompleteWidget {
       $element['target_id']['#selection_settings']['options'] = ['preselected_list' => $preselected_list];
     }
 
-    $form['#validate'][] = [$this, 'elementValidate'];
     return $element;
-  }
-
-  /**
-   * Validate that a display ID is selected for a View.
-   *
-   * @param array $element
-   *   The form element.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state.
-   */
-  public function elementValidate(array $element, FormStateInterface $form_state) {
-    $key = $this->fieldDefinition->getName();
-    $field_values = $form_state->getValue($key);
-    if (is_array($field_values)) {
-      self::validateDisplayId($field_values, $form_state, $key);
-    }
   }
 
   /**

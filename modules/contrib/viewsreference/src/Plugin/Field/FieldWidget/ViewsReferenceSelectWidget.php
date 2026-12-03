@@ -5,6 +5,7 @@ namespace Drupal\viewsreference\Plugin\Field\FieldWidget;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\Plugin\Field\FieldWidget\OptionsSelectWidget;
 use Drupal\Core\Form\FormStateInterface;
+use Symfony\Component\Validator\ConstraintViolationInterface;
 
 /**
  * Plugin implementation of the 'options_select' widget.
@@ -44,15 +45,12 @@ class ViewsReferenceSelectWidget extends OptionsSelectWidget {
   /**
    * {@inheritdoc}
    */
-  public static function validateElement(array $element, FormStateInterface $form_state) {
-    parent::validateElement($element, $form_state);
-    if (isset($element['#array_parents'][0])) {
-      $key = $element['#array_parents'][0];
-      $field_values = $form_state->getValue($key);
-      if (is_array($field_values)) {
-        self::validateDisplayId($field_values, $form_state, $key);
-      }
+  public function errorElement(array $element, ConstraintViolationInterface $error, array $form, FormStateInterface $form_state) {
+    $property_path_array = explode('.', $error->getPropertyPath());
+    if (isset($element['display_id']) && ($property_path_array[1] ?? NULL) === 'display_id') {
+      return $element['display_id'];
     }
+    return parent::errorElement($element, $error, $form, $form_state);
   }
 
 }

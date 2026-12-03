@@ -5,9 +5,10 @@ package: Views
 type: module
 
 test_dependencies:
+  - hal:hal
   - views_ajax_history:views_ajax_history
 
-# Information added by Drupal.org packaging script on 2026-08-20
-version: '8.x-2.0-beta14'
+# Information added by Drupal.org packaging script on 2026-12-01
+version: '8.x-2.0-beta15'
 project: 'viewsreference'
-datestamp: 1787221815
+datestamp: 1796123422

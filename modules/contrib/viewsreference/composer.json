@@ -14,6 +14,7 @@
     "drupal/viewsreferennce": "*"
   },
   "require-dev": {
+    "drupal/hal": "^2",
     "drupal/views_ajax_history": "1.x-dev"
   }
 }

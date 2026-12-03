@@ -22,6 +22,15 @@ if (class_exists('Drupal\hal\Normalizer\EntityReferenceItemNormalizer')) {
     /**
      * {@inheritdoc}
      */
+    public function getSupportedTypes(?string $format): array {
+      return [
+        ViewsReferenceItem::class => TRUE,
+      ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     protected function constructValue($data, $context) {
       return $data;
     }

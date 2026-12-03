@@ -7,6 +7,7 @@ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Routing\CurrentRouteMatch;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Utility\Token;
+use Drupal\views\Views;
 use Drupal\views\ViewExecutable;
 use Drupal\viewsreference\Plugin\ViewsReferenceSettingInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -71,11 +72,77 @@ class ViewsReferenceArgument extends PluginBase implements ViewsReferenceSetting
    * {@inheritdoc}
    */
   public function alterFormField(array &$form_field) {
-    $form_field['#description'] = $this->t(
-      'Separate contextual filter values with a "/". For example, %example.',
-      ['%example' => '40/12/10'],
-    ) . ' ' . $this->t('When using "Allow multiple values" in the view, enter multiple values per contextual filter in the form of 1+2+3 (for OR) or 1,2,3 (for AND).');
     $form_field['#weight'] = 40;
+    $multiple_values_help = $this->t('If a filter has "Allow multiple values" enabled in the view, enter several values for it separated by "+" to match any of them (1+2+3) or by "," to match all of them (1,2,3).');
+
+    $handlers = $this->getContextualFilters();
+    if ($handlers === NULL) {
+      // The view or display is not known yet, so explain the format generally.
+      $form_field['#description'] = [
+        'help' => [
+          '#markup' => $this->t('Values for the contextual filters of the view, in order, separated by "/". For example, %example sets the first filter to 40, the second to 12 and the third to 10. Enter "all" to skip a filter.', ['%example' => '40/12/10'])
+          . ' ' . $multiple_values_help,
+        ],
+      ];
+      return;
+    }
+
+    if (!$handlers) {
+      $form_field['#description'] = [
+        'help' => [
+          '#markup' => $this->t('This display has no contextual filters, so any value entered here is ignored.'),
+        ],
+      ];
+      return;
+    }
+
+    $labels = [];
+    foreach ($handlers as $filter_id => $handler) {
+      $label = $handler->adminLabel() . ' (' . ($handler->options['field'] ?? $filter_id) . ')';
+      if (!empty($handler->options['break_phrase'])) {
+        $label = $this->t('@label, multiple values allowed', ['@label' => $label]);
+      }
+      $labels[] = $label;
+    }
+
+    $tips = $this->t('For example, %example sets the first filter to 40 and the second to 12. Enter "all" to skip a filter, and leave out any at the end that are not needed.', ['%example' => '40/12'])
+      . ' ' . $multiple_values_help;
+
+    $form_field['#description'] = [
+      'help' => [
+        '#markup' => $this->t('Enter a value for each contextual filter of this display, in this order, separated by "/":'),
+      ],
+      'filters' => [
+        '#theme' => 'item_list',
+        '#list_type' => 'ol',
+        '#items' => $labels,
+      ],
+      'tips' => [
+        '#markup' => $tips,
+      ],
+    ];
+  }
+
+  /**
+   * Gets the contextual filters of the configured view display.
+   *
+   * @return \Drupal\views\Plugin\views\argument\ArgumentPluginBase[]|null
+   *   The contextual filter handlers in the order the view applies them, or
+   *   NULL if the view or display is not known.
+   */
+  protected function getContextualFilters(): ?array {
+    $view_id = $this->configuration['view_name'] ?? NULL;
+    $display_id = $this->configuration['display_id'] ?? NULL;
+    if (!$view_id || !$display_id) {
+      return NULL;
+    }
+
+    $view = Views::getView($view_id);
+    if (!$view || !$view->setDisplay($display_id)) {
+      return NULL;
+    }
+
+    return $view->getDisplay()->getHandlers('argument');
   }
 
   /**

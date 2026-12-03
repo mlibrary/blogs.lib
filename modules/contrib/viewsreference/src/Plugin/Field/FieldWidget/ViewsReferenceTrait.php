@@ -74,6 +74,14 @@ trait ViewsReferenceTrait {
       $target_id_name_string .= '[' . $target_id_name . ']';
     }
 
+    $view_selected_conditions = [
+      ':input[name="' . $target_id_name_string . '"]' => $view_selected_js_state,
+    ];
+    if ($element['target_id']['#type'] === 'select') {
+      // The empty option may be rendered as "_none" or as "".
+      $view_selected_conditions['select[name="' . $target_id_name_string . '"]'] = ['!value' => ''];
+    }
+
     // We build a unique class name from field elements and any parent elements
     // that might exist which will be used to render the display id options in
     // our ajax function.
@@ -102,8 +110,8 @@ trait ViewsReferenceTrait {
       // where just 'test_view' should be retrieved.
       $name_parts = explode('(', $view_name);
       $last_part = array_pop($name_parts);
-      $last_part = rtrim($last_part, ')');
-      $options = $this->getViewDisplays($last_part);
+      $view_name = rtrim($last_part, ')');
+      $options = $this->getViewDisplays($view_name);
     }
 
     $element['display_id'] = [
@@ -120,12 +128,8 @@ trait ViewsReferenceTrait {
         ],
       ],
       '#states' => [
-        'visible' => [
-          ':input[name="' . $target_id_name_string . '"]' => $view_selected_js_state,
-        ],
-        'required' => [
-          ':input[name="' . $target_id_name_string . '"]' => $view_selected_js_state,
-        ],
+        'visible' => $view_selected_conditions,
+        'required' => $view_selected_conditions,
       ],
       '#ajax' => [
         'callback' => [$class, 'itemAjaxRefresh'],
@@ -150,9 +154,7 @@ trait ViewsReferenceTrait {
       '#title' => $this->t('Options'),
       '#weight' => 10,
       '#states' => [
-        'visible' => [
-          ':input[name="' . $target_id_name_string . '"]' => $view_selected_js_state,
-        ],
+        'visible' => $view_selected_conditions,
       ],
     ];
 
@@ -173,9 +175,7 @@ trait ViewsReferenceTrait {
           '#type' => 'textfield',
           '#default_value' => $field_data[$plugin_definition['id']] ?? $plugin_definition['default_value'],
           '#states' => [
-            'visible' => [
-              ':input[name="' . $target_id_name_string . '"]' => $view_selected_js_state,
-            ],
+            'visible' => $view_selected_conditions,
           ],
         ];
 
@@ -199,25 +199,6 @@ trait ViewsReferenceTrait {
     ] + $element;
 
     return $element;
-  }
-
-  /**
-   * Validate that a display ID is selected for the given View.
-   *
-   * @param array $field_values
-   *   The views reference field values.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state.
-   * @param string $key
-   *   The field name.
-   */
-  public static function validateDisplayId(array $field_values, FormStateInterface $form_state, string $key): void {
-    // The select widget nests the target ID which is only later
-    // fixed in the massaging of form values.
-    if (!empty($field_values[0]['target_id']) && empty($field_values[0]['display_id'])) {
-      $message = t('Views Reference Display ID is required.');
-      $form_state->setErrorByName($key . '][0][display_id', $message);
-    }
   }
 
   /**
@@ -442,7 +423,7 @@ trait ViewsReferenceTrait {
    * @return array
    *   An array of field values, keyed by delta.
    */
-  public function massageFormValues(array $values, array $form, FormStateInterface $form_state) {
+  public function massageFormValues(array $values, array $form, FormStateInterface $form_state): array {
     $values = parent::massageFormValues($values, $form, $form_state);
     foreach ($values as $key => $value) {
       if (isset($value['options']) && is_array($value['options'])) {

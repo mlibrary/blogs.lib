@@ -4,3 +4,10 @@ services:
     parent: default_plugin_manager
   viewsreference.compression:
     class: Drupal\viewsreference\ViewsReferenceCompression
+  viewsreference.settings_hash:
+    class: Drupal\viewsreference\ViewsReferenceSettingsHash
+    arguments: ['@private_key']
+  viewsreference.ajax_request_subscriber:
+    class: Drupal\viewsreference\EventSubscriber\ViewsReferenceAjaxRequestSubscriber
+    tags:
+      - { name: event_subscriber }

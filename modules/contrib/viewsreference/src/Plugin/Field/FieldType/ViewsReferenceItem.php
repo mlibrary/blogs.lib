@@ -8,6 +8,7 @@ use Drupal\Core\Field\Plugin\Field\FieldType\EntityReferenceItem;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TypedData\DataDefinition;
+use Drupal\Core\Url;
 use Drupal\views\Views;
 
 /**
@@ -54,7 +55,8 @@ class ViewsReferenceItem extends EntityReferenceItem {
     $properties = parent::propertyDefinitions($field_definition);
     $properties['display_id'] = DataDefinition::create('string')
       ->setLabel(new TranslatableMarkup('Display Id'))
-      ->setDescription(new TranslatableMarkup('The referenced display Id'));
+      ->setDescription(new TranslatableMarkup('The referenced display Id'))
+      ->addConstraint('ViewsReferenceDisplayId');
     $properties['data'] = DataDefinition::create('string')
       ->setLabel(new TranslatableMarkup('Data'))
       ->setDescription(new TranslatableMarkup('Settings data for advanced use'));
@@ -119,6 +121,7 @@ class ViewsReferenceItem extends EntityReferenceItem {
       '#type' => 'checkboxes',
       '#options' => $display_options,
       '#title' => $this->t('View display plugins to allow'),
+      '#description' => $this->getPluginTypesDescription(),
       '#default_value' => $default_plugins,
       '#weight' => 1,
       '#required' => TRUE,
@@ -168,6 +171,28 @@ class ViewsReferenceItem extends EntityReferenceItem {
    */
   public static function getPreconfiguredOptions() {
     return [];
+  }
+
+  /**
+   * Builds the help text for the allowed display plugins setting.
+   *
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+   *   The description, noting when embedded displays are not yet allowed.
+   */
+  protected function getPluginTypesDescription() {
+    if (\Drupal::config('views.settings')->get('ui.show.display_embed')) {
+      return $this->t('Only display types used in at least one enabled view are listed. To allow another type, such as Embed, first add a display of that type to an enabled view.');
+    }
+
+    if (\Drupal::moduleHandler()->moduleExists('views_ui')) {
+      $settings_url = Url::fromRoute('views_ui.settings_basic');
+      if ($settings_url->access()) {
+        return $this->t('Only display types used in at least one enabled view are listed. To allow another type, such as Embed, first add a display of that type to an enabled view. Embed displays must first be allowed in the <a href=":url">Views settings</a> ("Allow embedded displays").', [
+          ':url' => $settings_url->toString(),
+        ]);
+      }
+    }
+    return $this->t('Only display types used in at least one enabled view are listed. To allow another type, such as Embed, first add a display of that type to an enabled view. Embed displays must first be allowed in the Views settings ("Allow embedded displays").');
   }
 
   /**

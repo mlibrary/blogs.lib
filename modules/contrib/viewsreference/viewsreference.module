@@ -81,12 +81,27 @@ function viewsreference_module_implements_alter(&$implementations, $hook) {
  * Implements hook_views_pre_view().
  */
 function viewsreference_views_pre_view(ViewExecutable $view, $display_id, array &$args) {
-  if (!isset($view->element['#viewsreference']) && empty($view->getRequest()->query->all('viewsreference'))) {
+  // Request settings belong only to the view the AJAX controller renders, the
+  // only one with a DOM ID at this point. Skip attachments, embedded views and
+  // views with their own settings. They need a valid hash for this display.
+  // @see \Drupal\views\Controller\ViewAjaxController::ajaxView()
+  // @see \Drupal\viewsreference\EventSubscriber\ViewsReferenceAjaxRequestSubscriber::REQUEST_ATTRIBUTE
+  $request_settings = [];
+  if (!isset($view->element['#viewsreference']) && !empty($view->dom_id)) {
+    $request_settings = $view->getRequest()->attributes->get('_viewsreference', []);
+  }
+  if (!empty($request_settings)) {
+    /** @var \Drupal\viewsreference\ViewsReferenceSettingsHash $settings_hash */
+    $settings_hash = \Drupal::service('viewsreference.settings_hash');
+    $request_settings = $settings_hash->verify($request_settings, $view, (string) $display_id);
+  }
+
+  if (!isset($view->element['#viewsreference']) && empty($request_settings)) {
     return;
   }
 
-  if (!empty($view->getRequest()->query->all('viewsreference'))) {
-    $view->element['#viewsreference'] = $view->getRequest()->query->all('viewsreference');
+  if (!empty($request_settings)) {
+    $view->element['#viewsreference'] = $request_settings;
     // For ajax views we reset all handlers and make the view initialize again
     // to allow changes from the settings plugins. Only reset when the view has
     // not yet been built: hook_views_pre_view fires a second time during
@@ -131,7 +146,12 @@ function viewsreference_views_pre_render($view) {
     // @see https://www.drupal.org/node/3396530.
     /** @var \Drupal\viewsreference\ViewsReferenceCompression $compression */
     $compression = \Drupal::service('viewsreference.compression');
-    $view->element['#attached']['drupalSettings']['views']['ajaxViews']['views_dom_id:' . $view->dom_id]['viewsreference'] = $compression->compress($view->element['#viewsreference'], $view);
+    // Sign the settings so the AJAX request can only apply them to this view
+    // and display, unchanged.
+    /** @var \Drupal\viewsreference\ViewsReferenceSettingsHash $settings_hash */
+    $settings_hash = \Drupal::service('viewsreference.settings_hash');
+    $settings = $compression->compress($view->element['#viewsreference'], $view);
+    $view->element['#attached']['drupalSettings']['views']['ajaxViews']['views_dom_id:' . $view->dom_id]['viewsreference'] = $settings_hash->sign($settings, $view, (string) $view->current_display);
   }
   return $view;
 }
