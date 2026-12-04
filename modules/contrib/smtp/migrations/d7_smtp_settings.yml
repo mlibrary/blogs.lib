@@ -11,7 +11,6 @@ source:
     - smtp_allowhtml
     - smtp_client_helo
     - smtp_client_hostname
-    - smtp_debugging
     - smtp_from
     - smtp_fromname
     - smtp_host
@@ -51,8 +50,6 @@ process:
   smtp_client_helo: smtp_client_helo
   smtp_allowhtml: smtp_allowhtml
   smtp_reroute_address: smtp_reroute_address
-  smtp_test_address: smtp_test_address
-  smtp_debugging: smtp_debugging
 
   # Previous mail system was not recorded in D7, so we assume the D8 default.
   prev_mail_system:

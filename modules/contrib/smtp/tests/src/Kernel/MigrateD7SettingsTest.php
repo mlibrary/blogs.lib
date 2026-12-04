@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\smtp\Kernel;
 
 use Drupal\Core\Database\Database;
-use Drupal\Tests\migrate_drupal\Kernel\d7\MigrateDrupal7TestBase;
 use Drupal\Tests\RandomGeneratorTrait;
+use Drupal\Tests\migrate_drupal\Kernel\d7\MigrateDrupal7TestBase;
 
 /**
  * Tests migration of smtp settings.
@@ -45,7 +47,6 @@ class MigrateD7SettingsTest extends MigrateDrupal7TestBase {
     $port = strval(rand(1, 65535));
     $protocol = 'standard';
     $rerouteAddress = $this->randomEmail();
-    $testAddress = $this->randomEmail();
     $username = $this->randomString();
 
     Database::getConnection('default', 'migrate')
@@ -63,7 +64,6 @@ class MigrateD7SettingsTest extends MigrateDrupal7TestBase {
     $this->setUpD7Variable('smtp_allowhtml', $allowHtml);
     $this->setUpD7Variable('smtp_client_helo', $clientHelo);
     $this->setUpD7Variable('smtp_client_hostname', $clientHostname);
-    $this->setUpD7Variable('smtp_debugging', $debugging);
     $this->setUpD7Variable('smtp_from', $from);
     $this->setUpD7Variable('smtp_fromname', $fromName);
     $this->setUpD7Variable('smtp_host', $host);
@@ -73,7 +73,6 @@ class MigrateD7SettingsTest extends MigrateDrupal7TestBase {
     $this->setUpD7Variable('smtp_port', $port);
     $this->setUpD7Variable('smtp_protocol', $protocol);
     $this->setUpD7Variable('smtp_reroute_address', $rerouteAddress);
-    $this->setUpD7Variable('smtp_test_address', $testAddress);
     $this->setUpD7Variable('smtp_username', $username);
 
     // Run the migration.
@@ -90,7 +89,6 @@ class MigrateD7SettingsTest extends MigrateDrupal7TestBase {
     $this->assertSame((bool) $allowHtml, $destConfig->get('smtp_allowhtml'));
     $this->assertSame($clientHelo, $destConfig->get('smtp_client_helo'));
     $this->assertSame($clientHostname, $destConfig->get('smtp_client_hostname'));
-    $this->assertSame($debugging, $destConfig->get('smtp_debugging'));
     $this->assertSame($from, $destConfig->get('smtp_from'));
     $this->assertSame($fromName, $destConfig->get('smtp_fromname'));
     $this->assertSame($host, $destConfig->get('smtp_host'));
@@ -100,7 +98,6 @@ class MigrateD7SettingsTest extends MigrateDrupal7TestBase {
     $this->assertSame($port, $destConfig->get('smtp_port'));
     $this->assertSame($protocol, $destConfig->get('smtp_protocol'));
     $this->assertSame($rerouteAddress, $destConfig->get('smtp_reroute_address'));
-    $this->assertSame($testAddress, $destConfig->get('smtp_test_address'));
     $this->assertSame($username, $destConfig->get('smtp_username'));
 
     // Validate default_value migrations.

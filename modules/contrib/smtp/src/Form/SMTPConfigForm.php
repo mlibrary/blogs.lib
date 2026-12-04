@@ -2,8 +2,15 @@
 
 namespace Drupal\smtp\Form;
 
+use Drupal\Component\Utility\EmailValidatorInterface;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Logger\RfcLogLevel;
+use Drupal\Core\Messenger\MessengerInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\Url;
 use PHPMailer\PHPMailer\PHPMailer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -35,13 +42,6 @@ class SMTPConfigForm extends ConfigFormBase {
   protected $currentUser;
 
   /**
-   * The mail manager service.
-   *
-   * @var \Drupal\Core\Mail\MailManagerInterface
-   */
-  protected $mailManager;
-
-  /**
    * The module handler service.
    *
    * @var \Drupal\Core\Extension\ModuleHandlerInterface
@@ -49,17 +49,91 @@ class SMTPConfigForm extends ConfigFormBase {
   protected $moduleHandler;
 
   /**
+   * The read only settings service.
+   *
+   * @var \Drupal\Core\Config\ImmutableConfig
+   */
+  protected $readOnlySettings;
+
+  /**
+   * The settings service.
+   *
+   * @var \Drupal\Core\Config\Config
+   */
+  protected $settings;
+
+  /**
+   * Constructs a SMTPConfigForm object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory service.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface|null $typed_config
+   *   The typed config manager.
+   * @param \Drupal\Core\Messenger\MessengerInterface|null $messenger
+   *   The messenger service.
+   * @param \Drupal\Component\Utility\EmailValidatorInterface|null $email_validator
+   *   The email validator service.
+   * @param \Drupal\Core\Session\AccountProxyInterface|null $current_user
+   *   The current user service.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface|null $module_handler
+   *   The module handler service.
+   */
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    ?TypedConfigManagerInterface $typed_config = NULL,
+    ?MessengerInterface $messenger = NULL,
+    ?EmailValidatorInterface $email_validator = NULL,
+    ?AccountProxyInterface $current_user = NULL,
+    ?ModuleHandlerInterface $module_handler = NULL,
+  ) {
+
+    if (version_compare(\Drupal::VERSION, '10.2.0', '<')) {
+      /* @phpstan-ignore-next-line */
+      parent::__construct($config_factory);
+    }
+    else {
+      parent::__construct($config_factory, $typed_config);
+    }
+
+    if ($messenger == NULL) {
+      /* @phpstan-ignore-next-line */
+      $messenger = \Drupal::service('messenger');
+    }
+    $this->messenger = $messenger;
+
+    if ($email_validator == NULL) {
+      /* @phpstan-ignore-next-line */
+      $email_validator = \Drupal::service('email.validator');
+    }
+    $this->emailValidator = $email_validator;
+
+    if ($current_user == NULL) {
+      /* @phpstan-ignore-next-line */
+      $current_user = \Drupal::currentUser();
+    }
+    $this->currentUser = $current_user;
+
+    if ($module_handler == NULL) {
+      /* @phpstan-ignore-next-line */
+      $module_handler = \Drupal::moduleHandler();
+    }
+    $this->moduleHandler = $module_handler;
+    $this->readOnlySettings = $config_factory->get('smtp.settings');
+    $this->settings = $config_factory->getEditable('smtp.settings');
+  }
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container) {
-    $instance = parent::create($container);
-    $instance->messenger = $container->get('messenger');
-    $instance->emailValidator = $container->get('email.validator');
-    $instance->currentUser = $container->get('current_user');
-    $instance->mailManager = $container->get('plugin.manager.mail');
-    $instance->moduleHandler = $container->get('module_handler');
-
-    return $instance;
+    return new static(
+      $container->get('config.factory'),
+      $container->get('config.typed'),
+      $container->get('messenger'),
+      $container->get('email.validator'),
+      $container->get('current_user'),
+      $container->get('module_handler'),
+    );
   }
 
   /**
@@ -73,12 +147,12 @@ class SMTPConfigForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
-    $config = $this->configFactory->getEditable('smtp.settings');
-
     // Don't overwrite the default if MailSystem module is enabled.
     $mailsystem_enabled = $this->moduleHandler->moduleExists('mailsystem');
+    $settings = $this->configFactory->get('smtp.settings');
+    $smtp_on_value = $settings->get('smtp_on');
 
-    if ($config->get('smtp_on')) {
+    if ($smtp_on_value) {
       $this->messenger->addMessage($this->t('SMTP module is active.'));
       if ($mailsystem_enabled) {
         $this->messenger->addWarning($this->t('SMTP module will use the mailsystem module upon config save.'));
@@ -91,69 +165,113 @@ class SMTPConfigForm extends ConfigFormBase {
       $this->messenger->addMessage($this->t('SMTP module is INACTIVE.'));
     }
     // Add Debugging warning.
-    if ($config->get('smtp_debugging')) {
-      $this->messenger->addWarning($this->t('SMTP debugging is on, ensure it is <a href="#edit-smtp-debugging">disabled</a> before using in production.'));
+    $log_level = $settings->get('log_level') ?? RfcLogLevel::ERROR;
+    if ($log_level === RfcLogLevel::DEBUG) {
+      $this->messenger->addWarning($this->t('SMTP debugging is on, ensure <a href="#edit-log-level">log level</a> is changed from Debug before using in production.'));
     }
-
-    $this->messenger->addMessage($this->t('Disabled fields are overridden in site-specific configuration file.'), 'warning');
 
     if ($mailsystem_enabled) {
-      $form['onoff']['smtp_on']['#type'] = 'value';
-      $form['onoff']['smtp_on']['#value'] = 'mailsystem';
+      $form['smtp_on']['#type'] = 'value';
+      $form['smtp_on']['#value'] = 'mailsystem';
     }
     else {
-      $form['onoff'] = [
+      $form = [
         '#type'  => 'details',
         '#title' => $this->t('Install options'),
         '#open' => TRUE,
       ];
-      $form['onoff']['smtp_on'] = [
+      $smtp_on_overridden = $settings->hasOverrides('smtp_on');
+      $form['smtp_on'] = [
         '#type' => 'radios',
         '#title' => $this->t('Set SMTP as the default mailsystem'),
-        '#default_value' => $config->get('smtp_on') ? 'on' : 'off',
-        '#options' => ['on' => $this->t('On'), 'off' => $this->t('Off')],
-        '#description' => $this->t('When on, all mail is passed through the SMTP module.'),
-        '#disabled' => $this->isOverridden('smtp_on'),
+        '#default_value' => $smtp_on_value ? 'on' : 'off',
+        '#options' => [
+          'on' => $this->t('On'),
+          'off' => $this->t('Off'),
+        ],
+        '#description' => $smtp_on_overridden ? $this->t('(Overridden) When on, all mail is passed through the SMTP module.') : $this->t('When on, all mail is passed through the SMTP module.'),
+        '#disabled' => $smtp_on_overridden,
       ];
 
       // Force Disabling if PHPmailer doesn't exist.
       if (!class_exists(PHPMailer::class)) {
-        $form['onoff']['smtp_on']['#disabled'] = TRUE;
-        $form['onoff']['smtp_on']['#default_value'] = 'off';
-        $form['onoff']['smtp_on']['#description'] = $this->t('<strong>SMTP cannot be enabled because the PHPMailer library is missing.</strong>');
+        $form['smtp_on']['#disabled'] = TRUE;
+        $form['smtp_on']['#default_value'] = 'off';
+        $form['smtp_on']['#description'] = $this->t('<strong>SMTP cannot be enabled because the PHPMailer library is missing.</strong>');
       }
     }
+
+    $form['log_level'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Log level'),
+      '#options' => [
+        RfcLogLevel::EMERGENCY => $this->t('Emergency'),
+        RfcLogLevel::ALERT => $this->t('Alert'),
+        RfcLogLevel::CRITICAL => $this->t('Critical'),
+        RfcLogLevel::ERROR => $this->t('Error'),
+        RfcLogLevel::WARNING => $this->t('Warning'),
+        RfcLogLevel::NOTICE => $this->t('Notice'),
+        RfcLogLevel::INFO => $this->t('Info'),
+        RfcLogLevel::DEBUG => $this->t('Debug'),
+      ],
+      '#default_value' => $settings->get('log_level') ?? RfcLogLevel::ERROR,
+      '#description' => $this->t('Choose the appropriate log level. When set to Debug, SMTP debugging will be enabled.'),
+    ];
+    $smtp_debug_level_overridden = $settings->hasOverrides('smtp_debug_level');
+    $form['smtp_debug_level'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Debug level'),
+      '#options' => [
+        1 => $this->t('Client (1) - Output messages sent by the client'),
+        2 => $this->t('Server (2) - Client messages plus server responses (most useful)'),
+        3 => $this->t('Connection (3) - Server level plus connection details (helps diagnose STARTTLS failures)'),
+        4 => $this->t('Low level (4) - Connection level plus very verbose low-level information (only for low-level problems)'),
+      ],
+      '#default_value' => $settings->get('smtp_debug_level'),
+      '#description' => $smtp_debug_level_overridden ? $this->t('(Overridden) Choose the appropriate debug verbosity level. Higher numbers are more verbose. Level 2 is recommended for most debugging. This only applies when log level is set to Debug.') : $this->t('Choose the appropriate debug verbosity level. Higher numbers are more verbose. Level 2 is recommended for most debugging. This only applies when log level is set to Debug.'),
+      '#disabled' => $smtp_debug_level_overridden,
+      '#states' => [
+        'visible' => [
+          ':input[name="log_level"]' => ['value' => (string) RfcLogLevel::DEBUG],
+        ],
+      ],
+    ];
 
     $form['server'] = [
       '#type'  => 'details',
       '#title' => $this->t('SMTP server settings'),
       '#open' => TRUE,
     ];
+    $smtp_host_overridden = $settings->hasOverrides('smtp_host');
     $form['server']['smtp_host'] = [
       '#type' => 'textfield',
       '#title' => $this->t('SMTP server'),
-      '#default_value' => $config->get('smtp_host'),
-      '#description' => $this->t('The address of your outgoing SMTP server.'),
-      '#disabled' => $this->isOverridden('smtp_host'),
+      '#default_value' => $settings->get('smtp_host'),
+      '#description' => $smtp_host_overridden ? $this->t('(Overridden) The address of your outgoing SMTP server.') : $this->t('The address of your outgoing SMTP server.'),
+      '#disabled' => $smtp_host_overridden,
     ];
+    $smtp_hostbackup_overridden = $settings->hasOverrides('smtp_hostbackup');
     $form['server']['smtp_hostbackup'] = [
       '#type' => 'textfield',
       '#title' => $this->t('SMTP backup server'),
-      '#default_value' => $config->get('smtp_hostbackup'),
-      '#description' => $this->t("The address of your outgoing SMTP backup server. If the primary server can't be found this one will be tried. This is optional."),
-      '#disabled' => $this->isOverridden('smtp_hostbackup'),
+      '#default_value' => $settings->get('smtp_hostbackup'),
+      '#description' => $smtp_hostbackup_overridden ? $this->t('(Overridden) The address of your outgoing SMTP backup server. If the primary server cannot be found this one will be tried. This is optional.') : $this->t('The address of your outgoing SMTP backup server. If the primary server cannot be found this one will be tried. This is optional.'),
+      '#disabled' => $smtp_hostbackup_overridden,
     ];
+    $smtp_port_overridden = $settings->hasOverrides('smtp_port');
     $form['server']['smtp_port'] = [
       '#type' => 'number',
       '#title' => $this->t('SMTP port'),
       '#size' => 6,
       '#maxlength' => 6,
-      '#default_value' => $config->get('smtp_port'),
-      '#description' => $this->t('The default SMTP port is 25, if that is being blocked try 80. Gmail uses 465. See :url for more information on configuring for use with Gmail.',
-        [':url' => 'http://gmail.google.com/support/bin/answer.py?answer=13287']),
-      '#disabled' => $this->isOverridden('smtp_port'),
+      '#default_value' => $settings->get('smtp_port'),
+      '#description' => $smtp_port_overridden ? $this->t('(Overridden) The default SMTP port is 25, if that is being blocked try 80. Gmail uses 465. See :url for more information on configuring for use with Gmail.',
+      [':url' => 'http://gmail.google.com/support/bin/answer.py?answer=13287']) : $this->t('The default SMTP port is 25, if that is being blocked try 80. Gmail uses 465. See :url for more information on configuring for use with Gmail.',
+      [':url' => 'http://gmail.google.com/support/bin/answer.py?answer=13287']),
+      '#disabled' => $smtp_port_overridden,
     ];
 
+    $smtp_protocol_overridden = $settings->hasOverrides('smtp_protocol');
     // Only display the option if openssl is installed.
     if (function_exists('openssl_open')) {
       $encryption_options = [
@@ -161,11 +279,12 @@ class SMTPConfigForm extends ConfigFormBase {
         'ssl' => $this->t('Use SSL'),
         'tls' => $this->t('Use TLS'),
       ];
-      $encryption_description = $this->t('This allows connection to an SMTP server that requires SSL encryption such as Gmail.');
+      $smtp_protocol_value = $settings->get('smtp_protocol');
+      $encryption_description = $smtp_protocol_overridden ? $this->t('(Overridden) This allows connection to an SMTP server that requires SSL encryption such as Gmail.') : $this->t('This allows connection to an SMTP server that requires SSL encryption such as Gmail.');
     }
     // If openssl is not installed, use normal protocol.
     else {
-      $config->set('smtp_protocol', 'standard');
+      $smtp_protocol_value = 'standard';
       $encryption_options = ['standard' => $this->t('No')];
       $encryption_description = $this->t('Your PHP installation does not have SSL enabled. See the :url page on php.net for more information. Gmail requires SSL.',
         [':url' => 'http://php.net/openssl']);
@@ -174,29 +293,36 @@ class SMTPConfigForm extends ConfigFormBase {
     $form['server']['smtp_protocol'] = [
       '#type' => 'select',
       '#title' => $this->t('Use encrypted protocol'),
-      '#default_value' => $config->get('smtp_protocol'),
+      '#default_value' => $smtp_protocol_value,
       '#options' => $encryption_options,
       '#description' => $encryption_description,
-      '#disabled' => $this->isOverridden('smtp_protocol'),
+      '#disabled' => $smtp_protocol_overridden,
     ];
 
+    $smtp_autotls_overridden = $settings->hasOverrides('smtp_autotls');
     $form['server']['smtp_autotls'] = [
       '#type' => 'radios',
       '#title' => $this->t('Enable TLS encryption automatically'),
-      '#default_value' => $config->get('smtp_autotls') ? 'on' : 'off',
-      '#options' => ['on' => $this->t('On'), 'off' => $this->t('Off')],
-      '#description' => $this->t('Whether to enable TLS encryption automatically if a server supports it, even if the protocol is not set to "tls".'),
-      '#disabled' => $this->isOverridden('smtp_autotls'),
+      '#default_value' => $settings->get('smtp_autotls') ? 'on' : 'off',
+      '#options' => [
+        'on' => $this->t('On'),
+        'off' => $this->t('Off'),
+      ],
+      '#disabled' => $smtp_autotls_overridden,
+      '#description' => $smtp_autotls_overridden
+        ? $this->t('(Overridden) Automatically enables TLS encryption if the server supports it, even when protocol is set to "standard". Enable this for modern email providers (Gmail, Office365). Disable this for basic mail relays on port 25 without encryption or authentication.')
+        : $this->t('Automatically enables TLS encryption if the server supports it, even when protocol is set to "standard". Enable this for modern email providers (Gmail, Office365). Disable this for basic mail relays on port 25 without encryption or authentication.'),
     ];
 
+    $smtp_timeout_overridden = $settings->hasOverrides('smtp_timeout');
     $form['server']['smtp_timeout'] = [
       '#type' => 'number',
       '#title' => $this->t('Timeout'),
       '#size' => 6,
       '#maxlength' => 6,
-      '#default_value' => $config->get('smtp_timeout'),
-      '#description' => $this->t('Amount of seconds for the SMTP commands to timeout.'),
-      '#disabled' => $this->isOverridden('smtp_timeout'),
+      '#default_value' => $settings->get('smtp_timeout'),
+      '#description' => $smtp_timeout_overridden ? $this->t('(Overridden) Amount of seconds for the SMTP commands to timeout.') : $this->t('Amount of seconds for the SMTP commands to timeout.'),
+      '#disabled' => $smtp_timeout_overridden,
     ];
 
     $form['auth'] = [
@@ -205,19 +331,21 @@ class SMTPConfigForm extends ConfigFormBase {
       '#description' => $this->t('Leave blank if your SMTP server does not require authentication.'),
       '#open' => TRUE,
     ];
+    $smtp_username_overridden = $settings->hasOverrides('smtp_username');
     $form['auth']['smtp_username'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Username'),
-      '#default_value' => $config->get('smtp_username'),
-      '#description' => $this->t('SMTP Username.'),
-      '#disabled' => $this->isOverridden('smtp_username'),
+      '#default_value' => $settings->get('smtp_username'),
+      '#description' => $smtp_username_overridden ? $this->t('(Overridden) SMTP Username.') : $this->t('SMTP Username.'),
+      '#disabled' => $smtp_username_overridden,
     ];
+    $smtp_password_overridden = $settings->hasOverrides('smtp_password');
     $form['auth']['smtp_password'] = [
       '#type' => 'password',
       '#title' => $this->t('Password'),
-      '#default_value' => $config->get('smtp_password'),
-      '#description' => $this->t("SMTP password. If you have already entered your password before, you should leave this field blank, unless you want to change the stored password. Please note that this password will be stored as plain-text inside Drupal's core configuration variables."),
-      '#disabled' => $this->isOverridden('smtp_password'),
+      '#default_value' => $settings->get('smtp_password'),
+      '#description' => $smtp_password_overridden ? $this->t("(Overridden) SMTP password. If you have already entered your password before, you should leave this field blank, unless you want to change the stored password. Please note that this password will be stored as plain-text inside Drupal's core configuration variables.") : $this->t("SMTP password. If you have already entered your password before, you should leave this field blank, unless you want to change the stored password. Please note that this password will be stored as plain-text inside Drupal's core configuration variables."),
+      '#disabled' => $smtp_password_overridden,
     ];
 
     $form['email_options'] = [
@@ -225,117 +353,75 @@ class SMTPConfigForm extends ConfigFormBase {
       '#title' => $this->t('E-mail options'),
       '#open' => TRUE,
     ];
+    $smtp_from_overridden = $settings->hasOverrides('smtp_from');
     $form['email_options']['smtp_from'] = [
       '#type' => 'textfield',
       '#title' => $this->t('E-mail from address'),
-      '#default_value' => $config->get('smtp_from'),
-      '#description' => $this->t('The e-mail address that all e-mails will be from.'),
-      '#disabled' => $this->isOverridden('smtp_from'),
+      '#default_value' => $settings->get('smtp_from'),
+      '#description' => $smtp_from_overridden ? $this->t('(Overridden) The e-mail address that all e-mails will be from.') : $this->t('The e-mail address that all e-mails will be from.'),
+      '#disabled' => $smtp_from_overridden,
     ];
+    $smtp_fromname_overridden = $settings->hasOverrides('smtp_fromname');
+    $site_name = $this->configFactory->get('system.site')->get('name');
     $form['email_options']['smtp_fromname'] = [
       '#type' => 'textfield',
       '#title' => $this->t('E-mail from name'),
-      '#default_value' => $config->get('smtp_fromname'),
-      '#description' => $this->t('The name that all e-mails will be from. If left blank will use a default of: @name . Some providers (such as Office365) may ignore this field. For more information, please check SMTP module documentation and your email provider documentation.',
-          ['@name' => $this->configFactory->get('system.site')->get('name')]),
-      '#disabled' => $this->isOverridden('smtp_fromname'),
+      '#default_value' => $settings->get('smtp_fromname'),
+      '#description' => $smtp_fromname_overridden ? $this->t('(Overridden) The name that all e-mails will be from. If left blank will use a default of: @name . Some providers (such as Office365) may ignore this field. For more information, please check SMTP module documentation and your email provider documentation.',
+          ['@name' => $site_name]) : $this->t('The name that all e-mails will be from. If left blank will use a default of: @name . Some providers (such as Office365) may ignore this field. For more information, please check SMTP module documentation and your email provider documentation.',
+          ['@name' => $site_name]),
+      '#disabled' => $smtp_fromname_overridden,
     ];
+    $smtp_reroute_address_overridden = $settings->hasOverrides('smtp_reroute_address');
+    $form['email_options']['smtp_reroute_address'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('E-mail address to reroute all emails to'),
+      '#default_value' => $settings->get('smtp_reroute_address'),
+      '#description' => $smtp_reroute_address_overridden ? $this->t('(Overridden) All emails sent by the site will be rerouted to this email address; use with caution.') : $this->t('All emails sent by the site will be rerouted to this email address; use with caution.'),
+      '#disabled' => $smtp_reroute_address_overridden,
+    ];
+    $smtp_allowhtml_overridden = $settings->hasOverrides('smtp_allowhtml');
     $form['email_options']['smtp_allowhtml'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Allow to send e-mails formatted as HTML'),
-      '#default_value' => $config->get('smtp_allowhtml'),
-      '#description' => $this->t('Checking this box will allow HTML formatted e-mails to be sent with the SMTP protocol.'),
-      '#disabled' => $this->isOverridden('smtp_allowhtml'),
+      '#default_value' => $settings->get('smtp_allowhtml'),
+      '#description' => $smtp_allowhtml_overridden ? $this->t('(Overridden) Checking this box will allow HTML formatted e-mails to be sent with the SMTP protocol.') : $this->t('Checking this box will allow HTML formatted e-mails to be sent with the SMTP protocol.'),
+      '#disabled' => $smtp_allowhtml_overridden,
     ];
-
     $form['client'] = [
       '#type'  => 'details',
       '#title' => $this->t('SMTP client settings'),
       '#open' => TRUE,
     ];
+    $smtp_client_hostname_overridden = $settings->hasOverrides('smtp_client_hostname');
     $form['client']['smtp_client_hostname'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Hostname'),
-      '#default_value' => $config->get('smtp_client_hostname'),
-      '#description' => $this->t('The hostname to use in the Message-Id and Received headers, and as the default HELO string. Leave blank for using %server_name.',
+      '#default_value' => $settings->get('smtp_client_hostname'),
+      '#description' => $smtp_client_hostname_overridden ? $this->t('(Overridden) The hostname to use in the Message-Id and Received headers, and as the default HELO string. Leave blank for using %server_name.',
+        ['%server_name' => $_SERVER['SERVER_NAME'] ?? 'localhost.localdomain']) : $this->t('The hostname to use in the Message-Id and Received headers, and as the default HELO string. Leave blank for using %server_name.',
         ['%server_name' => $_SERVER['SERVER_NAME'] ?? 'localhost.localdomain']),
-      '#disabled' => $this->isOverridden('smtp_client_hostname'),
+      '#disabled' => $smtp_client_hostname_overridden,
     ];
+    $smtp_client_helo_overridden = $settings->hasOverrides('smtp_client_helo');
     $form['client']['smtp_client_helo'] = [
       '#type' => 'textfield',
       '#title' => $this->t('HELO'),
-      '#default_value' => $config->get('smtp_client_helo'),
-      '#description' => $this->t('The SMTP HELO/EHLO of the message. Defaults to hostname (see above).'),
-      '#disabled' => $this->isOverridden('smtp_client_helo'),
+      '#default_value' => $settings->get('smtp_client_helo'),
+      '#description' => $smtp_client_helo_overridden ? $this->t('(Overridden) The SMTP HELO/EHLO of the message. Defaults to hostname (see above).') : $this->t('The SMTP HELO/EHLO of the message. Defaults to hostname (see above).'),
+      '#disabled' => $smtp_client_helo_overridden,
     ];
 
-    $form['email_test'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Send test e-mail'),
-      '#open' => TRUE,
-    ];
-    $form['email_test']['smtp_test_address'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('E-mail address to send a test e-mail to'),
-      '#default_value' => '',
-      '#description' => $this->t('Type in an address to have a test e-mail sent there.'),
-    ];
-    $form['email_test']['smtp_reroute_address'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('E-mail address to reroute all emails to'),
-      '#default_value' => $config->get('smtp_reroute_address'),
-      '#description' => $this->t('All emails sent by the site will be rerouted to this email address; use with caution.'),
-    ];
-    $form['smtp_debugging'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('Enable debugging'),
-      '#default_value' => $config->get('smtp_debugging'),
-      '#description' => $this->t('Checking this box will print SMTP messages from the server for every e-mail that is sent.
-      <br /><strong>Warning!</strong> Debugging interrupts the request and will cause AJAX, Batch, and other operations to fail. Use in test environments only.'),
-      '#disabled' => $this->isOverridden('smtp_debugging'),
-    ];
-    $form['smtp_debug_level'] = [
-      '#type' => 'select',
-      '#title' => $this->t('Debug level'),
-      '#options' => [
-        1 => $this->t('Debug client'),
-        2 => $this->t('Debug server'),
-        3 => $this->t('Debug connection'),
-        4 => $this->t('Debug lowlevel'),
-      ],
-      '#default_value' => $config->get('smtp_debug_level'),
-      '#description' => $this->t('Choose the appropriate log level.'),
-      '#disabled' => $this->isOverridden('smtp_debug_level'),
-      '#states' => [
-        'visible' => [
-          ':input[name="smtp_debugging"]' => ['checked' => TRUE],
-        ],
-      ],
-    ];
-
+    $smtp_keepalive_overridden = $settings->hasOverrides('smtp_keepalive');
     $form['server']['smtp_keepalive'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Turn on the SMTP keep alive feature'),
-      '#default_value' => $config->get('smtp_keepalive'),
-      '#description' => $this->t('Enabling this option will keep the SMTP connection open instead of it being openned and then closed for each mail'),
+      '#default_value' => $settings->get('smtp_keepalive'),
+      '#description' => $smtp_keepalive_overridden ? $this->t('(Overridden) Enabling this option will keep the SMTP connection open instead of it being openned and then closed for each mail') : $this->t('Enabling this option will keep the SMTP connection open instead of it being openned and then closed for each mail'),
+      '#disabled' => $smtp_keepalive_overridden,
     ];
 
     return parent::buildForm($form, $form_state);
-  }
-
-  /**
-   * Check if config variable is overridden by the settings.php.
-   *
-   * @param string $name
-   *   SMTP settings key.
-   *
-   * @return bool
-   *   Boolean.
-   */
-  protected function isOverridden($name) {
-    $original = $this->configFactory->getEditable('smtp.settings')->get($name);
-    $current = $this->configFactory->get('smtp.settings')->get($name);
-    return $original != $current;
   }
 
   /**
@@ -358,10 +444,6 @@ class SMTPConfigForm extends ConfigFormBase {
 
     if ($values['smtp_from'] && !$this->emailValidator->isValid($values['smtp_from'])) {
       $form_state->setErrorByName('smtp_from', $this->t('The provided from e-mail address is not valid.'));
-    }
-
-    if ($values['smtp_test_address'] && !$this->emailValidator->isValid($values['smtp_test_address'])) {
-      $form_state->setErrorByName('smtp_test_address', $this->t('The provided test e-mail address is not valid.'));
     }
 
     if ($values['smtp_reroute_address'] && !$this->emailValidator->isValid($values['smtp_reroute_address'])) {
@@ -388,18 +470,19 @@ class SMTPConfigForm extends ConfigFormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $values = $form_state->getValues();
-    $config = $this->configFactory->getEditable('smtp.settings');
+    $config = $this->config('smtp.settings');
+    $settings = $this->configFactory->get('smtp.settings');
     $mail_config = $this->configFactory->getEditable('system.mail');
     $mail_system = $mail_config->get('interface.default');
 
     // Updating config vars.
-    if (isset($values['smtp_password']) && !$this->isOverridden('smtp_password')) {
+    if (isset($values['smtp_password']) && !$settings->hasOverrides('smtp_password')) {
       $config->set('smtp_password', $values['smtp_password']);
     }
-    if (!$this->isOverridden('smtp_on')) {
+    if (!$settings->hasOverrides('smtp_on')) {
       $config->set('smtp_on', $values['smtp_on'] == 'on')->save();
     }
-    if (!$this->isOverridden('smtp_autotls')) {
+    if (!$settings->hasOverrides('smtp_autotls')) {
       $config->set('smtp_autotls', $values['smtp_autotls'] == 'on')->save();
     }
     $config_keys = [
@@ -414,54 +497,31 @@ class SMTPConfigForm extends ConfigFormBase {
       'smtp_client_hostname',
       'smtp_client_helo',
       'smtp_allowhtml',
-      'smtp_test_address',
       'smtp_reroute_address',
-      'smtp_debugging',
       'smtp_debug_level',
       'smtp_keepalive',
+      'log_level',
     ];
     foreach ($config_keys as $name) {
-      if (!$this->isOverridden($name)) {
+      if (!$settings->hasOverrides($name)) {
         $config->set($name, $values[$name])->save();
       }
     }
 
     // Set as default mail system if module is enabled.
     if ($config->get('smtp_on') ||
-        ($this->isOverridden('smtp_on') && $values['smtp_on'] == 'on')) {
+        ($settings->hasOverrides('smtp_on') && $values['smtp_on'] == 'on')) {
       if ($mail_system != 'SMTPMailSystem') {
-        $config->set('prev_mail_system', $mail_system);
-      }
-      $mail_system = 'SMTPMailSystem';
-      $mail_config->set('interface.default', $mail_system)->save();
-    }
-    else {
-      $default_system_mail = 'php_mail';
-      $mail_config = $this->configFactory->getEditable('system.mail');
-      $default_interface = $mail_config->get('prev_mail_system') ? $mail_config->get('prev_mail_system') : $default_system_mail;
-      $mail_config->set('interface.default', $default_interface)->save();
-    }
-
-    // If an address was given, send a test e-mail message.
-    if ($test_address = $values['smtp_test_address']) {
-      $params['subject'] = $this->t('Drupal SMTP test e-mail');
-      $params['body'] = [$this->t('If you receive this message it means your site is capable of using SMTP to send e-mail.')];
-
-      // If module is off, send the test message
-      // with SMTP by temporarily overriding.
-      if (!$config->get('smtp_on')) {
-        $original = $mail_config->get('interface');
+        $config->set('prev_mail_system', $mail_system)->save();
         $mail_system = 'SMTPMailSystem';
         $mail_config->set('interface.default', $mail_system)->save();
       }
 
-      if ($this->mailManager->mail('smtp', 'smtp-test', $test_address, $this->currentUser->getPreferredLangcode(), $params)) {
-        $this->messenger->addMessage($this->t('A test e-mail has been sent to @email via SMTP. You may want to check the log for any error messages.', ['@email' => $test_address]));
-      }
-      if (!$config->get('smtp_on')) {
-        $mail_config->set('interface', $original)->save();
-      }
-
+    }
+    else {
+      $default_system_mail = 'php_mail';
+      $default_interface = $config->get('prev_mail_system') ?? $default_system_mail;
+      $mail_config->set('interface.default', $default_interface)->save();
     }
 
     parent::submitForm($form, $form_state);

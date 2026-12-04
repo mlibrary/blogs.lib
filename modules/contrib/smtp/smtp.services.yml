@@ -1,9 +1,14 @@
 services:
-
   smtp.logger_channel:
     class: Drupal\Core\Logger\LoggerChannel
     factory: logger.factory:get
     arguments: ['smtp']
+
+  smtp.logger:
+    class: Drupal\smtp\Logger\SmtpLogger
+    arguments:
+      - '@config.factory'
+      - '@smtp.logger_channel'
 
   smtp.config:
     class: Drupal\Core\Config\Config
@@ -12,4 +17,8 @@ services:
 
   smtp.connection_tester:
     class: Drupal\smtp\ConnectionTester\ConnectionTester
-    arguments: ['@config.factory', '@smtp.logger_channel', '@plugin.manager.mail']
+    arguments:
+      - '@config.factory'
+      - '@smtp.logger'
+      - '@plugin.manager.mail'
+      - '@module_handler'

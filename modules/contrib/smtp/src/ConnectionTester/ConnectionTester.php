@@ -3,6 +3,7 @@
 namespace Drupal\smtp\ConnectionTester;
 
 use Drupal\Core\Config\ConfigFactory;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Mail\MailManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
@@ -29,7 +30,7 @@ class ConnectionTester {
   protected $severity;
 
   /**
-   * Description of the connection, set during construction..
+   * Description of the connection, set during construction.
    *
    * @var string
    */
@@ -71,6 +72,13 @@ class ConnectionTester {
   protected $mailManager;
 
   /**
+   * The module handler.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
+   */
+  protected $moduleHandler;
+
+  /**
    * The SMTP ConnectionTester constructor.
    *
    * @param \Drupal\Core\Config\ConfigFactory $config_factory
@@ -79,12 +87,15 @@ class ConnectionTester {
    *   The logger channel.
    * @param \Drupal\Core\Mail\MailManagerInterface $mail_manager
    *   The Mail manager.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   *   The module handler.
    */
-  public function __construct(ConfigFactory $config_factory, LoggerInterface $logger, MailManagerInterface $mail_manager) {
+  public function __construct(ConfigFactory $config_factory, LoggerInterface $logger, MailManagerInterface $mail_manager, ModuleHandlerInterface $module_handler) {
     $this->configFactory = $config_factory;
     $this->smtpConfig = $config_factory->get('smtp.settings');
     $this->mailManager = $mail_manager;
     $this->logger = $logger;
+    $this->moduleHandler = $module_handler;
 
     if (!class_exists(PHPMailer::class)) {
       $this->logger->error('Unable to initialize PHPMailer, Class does not exist.');
@@ -113,7 +124,7 @@ class ConnectionTester {
     $smtp_enabled = $this->smtpConfig->get('smtp_on');
     // Check to see if MailSystem is enabled and is using SMTPMailSystem.
     // @phpstan-ignore-line
-    if (\Drupal::moduleHandler()->moduleExists('mailsystem')) {
+    if ($this->moduleHandler->moduleExists('mailsystem')) {
       $mailsystem_defaults = (array) $this->configFactory->get('mailsystem.settings')->get('defaults');
       $smtp_enabled = in_array('SMTPMailSystem', $mailsystem_defaults);
     }

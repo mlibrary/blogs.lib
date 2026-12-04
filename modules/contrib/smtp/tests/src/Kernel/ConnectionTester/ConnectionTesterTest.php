@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\smtp\Kernel\ConnectionTester;
 
 use Drupal\KernelTests\KernelTestBase;
@@ -148,6 +150,19 @@ class ConnectionTesterTest extends KernelTestBase {
   private function getMockMailer($result, $exception) {
 
     $class = new class($result, $exception) extends PHPMailer {
+      /**
+       * The result.
+       *
+       * @var bool
+       */
+      protected $result;
+
+      /**
+       * The exception.
+       *
+       * @var string
+       */
+      protected $exception;
 
       public function __construct($result, $exception) {
         $this->result = $result;

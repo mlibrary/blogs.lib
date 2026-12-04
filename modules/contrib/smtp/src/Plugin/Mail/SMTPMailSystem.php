@@ -5,7 +5,8 @@ namespace Drupal\smtp\Plugin\Mail;
 use Drupal\Component\Utility\EmailValidatorInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\File\FileSystemInterface;
-use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
+use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\Core\Mail\MailFormatHelper;
 use Drupal\Core\Mail\MailInterface;
 use Drupal\Core\Messenger\MessengerInterface;
@@ -50,9 +51,16 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
   protected $smtpConfig;
 
   /**
+   * SMTP Advanced Config Object.
+   *
+   * @var \Drupal\Core\Config\ImmutableConfig
+   */
+  protected $smtpAdvancedConfig;
+
+  /**
    * Logger.
    *
-   * @var \Drupal\Core\Logger\LoggerChannelFactoryInterface
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
    */
   protected $logger;
 
@@ -128,7 +136,7 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
    *   The plug-in ID.
    * @param mixed $plugin_definition
    *   The plug-in definition.
-   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger
+   * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
    *   The logger object.
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
    *   The messenger object.
@@ -147,8 +155,9 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
    * @param \Symfony\Component\HttpFoundation\Session\SessionInterface $session
    *   The session.
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, LoggerChannelFactoryInterface $logger, MessengerInterface $messenger, EmailValidatorInterface $emailValidator, ConfigFactoryInterface $config_factory, AccountProxyInterface $account, FileSystemInterface $file_system, MimeTypeGuesserInterface $mime_type_guesser, RendererInterface $renderer, SessionInterface $session) {
+  public function __construct(array $configuration, $plugin_id, $plugin_definition, LoggerChannelInterface $logger, MessengerInterface $messenger, EmailValidatorInterface $emailValidator, ConfigFactoryInterface $config_factory, AccountProxyInterface $account, FileSystemInterface $file_system, MimeTypeGuesserInterface $mime_type_guesser, RendererInterface $renderer, SessionInterface $session) {
     $this->smtpConfig = $config_factory->get('smtp.settings');
+    $this->smtpAdvancedConfig = $config_factory->get('smtp.advanced');
     $this->logger = $logger;
     $this->messenger = $messenger;
     $this->emailValidator = $emailValidator;
@@ -180,7 +189,7 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
       $configuration,
       $plugin_id,
       $plugin_definition,
-      $container->get('logger.factory'),
+      $container->get('smtp.logger'),
       $container->get('messenger'),
       $container->get('email.validator'),
       $container->get('config.factory'),
@@ -230,17 +239,15 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
    * @see drupal_mail()
    */
   public function mail(array $message) {
-    $logger = $this->logger->get('smtp');
-
     if (!class_exists(PHPMailer::class)) {
-      $logger->error($this->t('Unable to send mail: PHPMailer class was not found.'));
+      $this->logger->error($this->t('Unable to send mail: PHPMailer class was not found.'));
       return FALSE;
     }
 
     $to = $message['to'];
     $body = $message['body'];
     $headers = array_change_key_case($message['headers']);
-    $subject = $message['subject'];
+    $subject = (new UnstructuredHeader('subject', $message['subject']))->getBodyAsString();
 
     // Optionally reroute all emails to a single address.
     [$to, $headers] = $this->applyRerouting($to, $headers);
@@ -255,14 +262,15 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
       $mailer->Timeout = $smtp_timeout;
     }
 
-    // Turn on debugging, if requested.
-    if ($this->smtpConfig->get('smtp_debugging')
-      && $this->currentUser->hasPermission('administer smtp module')) {
+    // Turn on debugging, if log level is DEBUG.
+    $log_level = $this->smtpConfig->get('log_level') ?? RfcLogLevel::ERROR;
+    if ($log_level === RfcLogLevel::DEBUG) {
       $mailer->SMTPDebug = $this->smtpConfig->get('smtp_debug_level');
       $mailer->Debugoutput = function ($message, $debug_level) {
+        $sanitized_message = $this->sanitizeDebugMessage($message);
         $debug_logs = $this->session->get('smtp_debug', []);
         $debug_logs[] = [
-          'message' => $message,
+          'message' => $sanitized_message,
           'level' => $debug_level,
         ];
         $this->session->set('smtp_debug', $debug_logs);
@@ -338,7 +346,7 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
     }
 
     // Create the list of 'To:' recipients.
-    $torecipients = explode(',', $to);
+    $torecipients = explode(',', $to ?? '');
     foreach ($torecipients as $torecipient) {
       if (empty($torecipient)) {
         continue;
@@ -422,7 +430,7 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
               $this->messenger->addMessage($this->t('The %header of your message is not supported by PHPMailer and will be sent as text/plain instead.',
                 ['%header' => "Content-Type: $value"]),
                 'error');
-              $logger->error($this->t('The %header of your message is not supported by PHPMailer and will be sent as text/plain instead.',
+              $this->logger->error($this->t('The %header of your message is not supported by PHPMailer and will be sent as text/plain instead.',
                 ['%header' => "Content-Type: $value"]));
 
               // Force the Content-Type to be text/plain.
@@ -435,7 +443,7 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
           // Only add a "reply-to" if it's not the same as "from".
           $reply_to_comp = $this->getComponents($value);
           $reply_to_email = $reply_to_comp['email'];
-          if ($reply_to_email !== $from) {
+          if (!empty($reply_to_email) && $reply_to_email !== $from) {
             $mailer->AddReplyTo($reply_to_email, $reply_to_comp['name']);
           }
           break;
@@ -706,21 +714,18 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
     $mailer->Port = $this->smtpConfig->get('smtp_port');
     $mailer->Mailer = 'smtp';
 
-    $mailerArr = [
+    if ($this->smtpAdvancedConfig?->get('enabled')) {
+      $mailer->SMTPOptions = $this->getAdvancedOptions();
+    }
+
+    $variables = [
       'mailer' => $mailer,
       'to' => $to,
       'from' => $from,
       'mail_system' => $this,
     ];
-    if ($this->smtpConfig->get('smtp_queue')) {
-      $logger->info($this->t('Queue sending mail to: @to (subject: %subject)', ['@to' => $to, '%subject' => $subject]));
-      smtp_send_queue($mailerArr);
-    }
-    else {
-      return $this->smtpMailerSend($mailerArr);
-    }
 
-    return TRUE;
+    return $this->smtpMailerSend($variables);
   }
 
   /**
@@ -878,16 +883,41 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
   /**
    * Wrapper around global static call to increase testability.
    *
-   * @param array $mailerArr
+   * @param array $variables
    *   Variables to send email.
    *
    * @return bool
    *   TRUE if email was sent. FALSE otherwise.
-   *
-   * @see _smtp_mailer_send()
    */
-  public function smtpMailerSend(array $mailerArr) {
-    return _smtp_mailer_send($mailerArr);
+  public function smtpMailerSend(array $variables) {
+    $mailer = $variables['mailer'];
+    $to = $variables['to'];
+    $from = $variables['from'];
+    $system = $variables['mail_system'];
+
+    // Let the people know what is going on.
+    $this->logger->info('Sending mail to: @to (subject: %subject)', ['@to' => $to, '%subject' => $mailer->Subject]);
+
+    // Try to send e-mail. If it fails, set watchdog entry.
+    try {
+      $mailer->Send();
+    }
+    catch (\Exception $e) {
+      $this->logger->error('Error sending e-mail from @from to @to: @error_message', [
+        '@from' => $from,
+        '@to' => $to,
+        '@error_message' => $mailer->ErrorInfo,
+      ]);
+      return FALSE;
+    }
+    finally {
+      $system->debug();
+    }
+
+    if (!$this->smtpConfig->get('smtp_keepalive')) {
+      $mailer->SmtpClose();
+    }
+    return TRUE;
   }
 
   /**
@@ -940,23 +970,107 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
   }
 
   /**
+   * Sanitize debug messages to remove sensitive information.
+   *
+   * @param string $message
+   *   The debug message to sanitize.
+   *
+   * @return string
+   *   The sanitized debug message.
+   */
+  protected function sanitizeDebugMessage($message) {
+    // Get the username and password from config for more accurate masking.
+    $username = $this->smtpConfig->get('smtp_username');
+    $password = $this->smtpConfig->get('smtp_password');
+
+    // Mask AUTH PLAIN commands (base64-encoded username:password).
+    // Pattern: AUTH PLAIN followed by base64 string.
+    $message = preg_replace(
+      '/AUTH PLAIN\s+[A-Za-z0-9+\/=]+/',
+      'AUTH PLAIN [REDACTED]',
+      $message
+    );
+
+    // Mask any base64 strings that might be credentials (common in AUTH).
+    // This catches AUTH LOGIN and other authentication methods.
+    $message = preg_replace_callback(
+      '/AUTH\s+\w+\s+([A-Za-z0-9+\/=]{20,})/',
+      function ($matches) {
+        // Try to decode and check if it contains password-like patterns.
+        $decoded = base64_decode($matches[1], TRUE);
+        if ($decoded !== FALSE && (strpos($decoded, ':') !== FALSE || strlen($decoded) > 10)) {
+          return preg_replace('/AUTH\s+\w+\s+[A-Za-z0-9+\/=]+/', 'AUTH [METHOD] [REDACTED]', $matches[0]);
+        }
+        return $matches[0];
+      },
+      $message
+    );
+
+    // Mask common password patterns (always, even if password not configured).
+    $message = preg_replace('/password[:\s=]+([^\s\n\r]+)/i', 'password: [REDACTED]', $message);
+    $message = preg_replace('/pass[:\s=]+([^\s\n\r]+)/i', 'pass: [REDACTED]', $message);
+
+    // Mask password if it appears in plain text.
+    if (!empty($password)) {
+      $message = str_replace($password, '[REDACTED]', $message);
+    }
+
+    // Mask username if it appears (less sensitive but still good practice).
+    if (!empty($username)) {
+      // Only mask if it's not an email address pattern in a command context.
+      $message = preg_replace('/\b' . preg_quote($username, '/') . '\b/', '[REDACTED]', $message);
+    }
+
+    // Mask common SMTP authentication patterns.
+    $message = preg_replace('/334\s+([A-Za-z0-9+\/=]+)/', '334 [REDACTED]', $message);
+
+    return $message;
+  }
+
+  /**
    * Log debug messages.
    */
   public function debug() {
-    $logger = $this->logger->get('smtp');
+
     $debug_logs = $this->session->get('smtp_debug', []);
-    if ($this->smtpConfig->get('smtp_debugging') && $this->currentUser->hasPermission('administer smtp module') && !empty($debug_logs)) {
+    $log_level = $this->smtpConfig->get('log_level') ?? RfcLogLevel::ERROR;
+    if ($log_level === RfcLogLevel::DEBUG && !empty($debug_logs)) {
       $item_list = [
         '#theme' => 'item_list',
         '#items' => [],
       ];
       foreach ($debug_logs as $debug_log) {
-        $item_list['#items'][] = $debug_log['message'];
+        // Sanitize again as a safety net (in case sanitization wasn't applied).
+        $sanitized_message = $this->sanitizeDebugMessage($debug_log['message']);
+        $item_list['#items'][] = $sanitized_message;
       }
       $debug_logs_message = $this->renderer->render($item_list);
-      $logger->log('debug', $debug_logs_message);
+      $this->logger->log('debug', $debug_logs_message);
       $this->session->remove('smtp_debug');
     }
+  }
+
+  /**
+   * Get advanced options.
+   *
+   * @return array
+   *   An array of advanced options.
+   */
+  protected function getAdvancedOptions() {
+    $values = $this->smtpAdvancedConfig->get();
+    $options = [];
+    foreach ($values as $key => $value) {
+      if (empty($value)) {
+        continue;
+      }
+      $parts = explode('__', $key, 2);
+      if (count($parts) < 2 || empty($parts[1])) {
+        continue;
+      }
+      [$category, $option] = $parts;
+      $options[$category][$option] = $value;
+    }
+    return $options;
   }
 
 }

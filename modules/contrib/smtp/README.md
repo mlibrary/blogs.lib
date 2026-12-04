@@ -1,4 +1,4 @@
-SMTP Authentication Support module for Drupal 8.x.
+SMTP Authentication Support
 This module adds SMTP functionality to Drupal.
 
 REQUIREMENTS
@@ -19,11 +19,14 @@ INSTALLATION INSTRUCTIONS
 1.  Install this module using Composer. Doing so will also install the PHPMailer dependency.
     If for some reason the PHPMailer dependency/library did not get installed (for example if you had a
     conflicting PHPMailer library installed, or you opted to manually install this module rather than using Composer), install PHPMailer separately with Composer, as follows:
-    `composer require phpmailer/phpmailer`
-    `composer require phpmailer/phpmailer:6.1.7`
+
+    <pre><code>
+    composer require phpmailer/phpmailer:6.6.3
+    </code></pre>
+
 2.  Enable the module:
     a.  Login as site administrator, visit the Extend page, and enable SMTP.
-    b.  Run "drush pm-enable smtp" on the command line.
+    b.  Run 'drush pm-enable smtp' on the command line.
 3.  Enable the SMTP Authentication Support module on the Manage -> Extend
     page.
 4.  Fill in required settings on the Manage -> Configuration -> System ->
@@ -44,7 +47,7 @@ You may find the following modules helpful:
  - mailsystem: controls which mail-related modules are used by other actions.
  - mimemail: Makes HTML email easier to send.
  - pet: Previewable Templating module
- - rules: can send emails when "events" happen, such as publishing a node.
+ - rules: can send emails when 'events' happen, such as publishing a node.
 
 NOTES
 -----
@@ -57,14 +60,14 @@ Valid SMTP Server
 
 Selecting Connection Port
 
-  Mail servers listen for new mail on TCP/IP numbered "ports", and while these
+  Mail servers listen for new mail on TCP/IP numbered 'ports', and while these
   can be whatever the administrator determines, the standard values are:
 
     + 25  : Internet-wide email transmission by default in cleartext but can
             upgrade to TLS when both sides support it;
     + 465 : A version of port 25 for which SSL is enabled from the beginning.
-            Now deprecated in favour of port 587 and the use of "STARTTLS";
-    + 587 : "Mail submission" - used for clients talking to a "smarthost"
+            Now deprecated in favour of port 587 and the use of 'STARTTLS';
+    + 587 : 'Mail submission' - used for clients talking to a 'smarthost'
             server (e.g. the ISP server) for queueing and/or forwarding.
 
   The recommendation is for SMTP module to use port 587 with STARTTLS for
@@ -74,22 +77,22 @@ Selecting Connection Port
   if the above does not work for you, you should refer to that server's
   documentation for more help.
 
-  Finally, it is worth mentioning that the popular development tool "mailhog"
-  uses port "8025".
+  Finally, it is worth mentioning that the popular development tool 'mailhog'
+  uses port '8025'.
 
 Setting the From email address:
 
   Drupal normally uses the From email address (see Manage -> Configuration ->
   Site information -> E-mail address) as the Mail From address. It is important
   for this to be the correct address and many ISPs will block email that comes
-  from an address they do not recognise as "theirs".
+  from an address they do not recognise as 'theirs'.
 
   Sending mail to GMail requires SSL or TLS. Connecting to an SMTP server using
   SSL is possible only if PHP's openssl extension is working.  If the SMTP
   module detects openssl is available it will display the options in the SMTP
   settings page. Alternatively, run on the web host:
 
-      php -i | grep "Stream Socket Transports"
+      php -i | grep 'Stream Socket Transports'
 
   and look for at least one of:
 
@@ -99,17 +102,35 @@ Setting the From email address:
 
 Google Mail Authentication:
 
+  Several details must be adjusted on the GMail account:
+  * Manually log into the account through the website and accept all of the
+    license agreements, etc.
+  * The 'Less secure app access' option must be enabled on the account.
+  * Multi/Two-factor authentication (2FA/TFA) must be disabled on the account.
+  * An 'SMTP relay service' rule may be required in order for the account to
+    allow email to be forwarded through the system; this must be created by the
+    domain administrator.
+
+
   GMail currently supports using OAuth2 to authenticate senders of email, to
   ensure that only the valid owners can use it. OAuth2 will be required from
-  early 2021 and new accounts will require it from mid-2020.
+  early 2021 and new accounts will require it from mid-2020. This restriction
+  means that GMail and GSuite email addresses cannot be used without also
+  enabling OAuth2, which is not currently supported by the module
 
   This restriction means that GMail and GSuite email addresses cannot be used
   without also enabling OAuth2, which is not currently supported by the module.
 
+Office365 setup
+
+  The 'E-mail from name' field will most likley be ignored by Office365-hosted
+  Exchange. Please see this Microsoft KB article for more details:
+  https://support.microsoft.com/en-us/help/4458479/improvements-in-smtp-authenticated-submission-client-protocol
+
 
 ----
-Note for Office365 users:
+General debugging
 
-The 'E-mail from name' field will most likley be ignored by Office365-hosted
-Exchange. Please see this Microsoft KB article for more details:
-https://support.microsoft.com/en-us/help/4458479/improvements-in-smtp-authenticated-submission-client-protocol
+  If email is failing to deliver, enable the 'debug' option in the settings form
+  and send a test email, that will show the responses from the server, which
+  will provide insights into the reason for the failure.

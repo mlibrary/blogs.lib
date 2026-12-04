@@ -44,15 +44,9 @@ smtp.settings:
     smtp_allowhtml:
       type: boolean
       label: 'Allow to send e-mails formated as HTML'
-    smtp_test_address:
-      type: email
-      label: 'E-mail address to send a test e-mail to'
     smtp_reroute_address:
       type: email
       label: 'E-mail address to reroute all emails to'
-    smtp_debugging:
-      type: boolean
-      label: 'Enable debugging'
     smtp_debug_level:
       type: integer
       label: 'Debug level'
@@ -62,3 +56,51 @@ smtp.settings:
     smtp_keepalive:
       type: boolean
       label: 'Enable the connection keep alive function'
+    log_level:
+      type: integer
+      label: 'Log level'
+      default: 3
+
+smtp.advanced:
+  type: config_object
+  label: 'SMTP advanced settings.'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable SMTP advanced settings'
+    socket__bindto:
+      type: string
+      label: 'Socket bind to'
+    ssl__peer_name:
+      type: string
+      label: 'SSL peer name'
+    ssl__verify_peer:
+      type: boolean
+      label: 'SSL verify peer'
+    ssl__verify_peer_name:
+      type: boolean
+      label: 'SSL verify peer name'
+    ssl__allow_self_signed:
+      type: boolean
+      label: 'SSL allow self signed'
+    ssl__cafile:
+      type: string
+      label: 'SSL CA file'
+    ssl__capath:
+      type: string
+      label: 'SSL CA path'
+    ssl__local_cert:
+      type: string
+      label: 'SSL local certificate'
+    ssl__local_pk:
+      type: string
+      label: 'SSL local private key'
+    ssl__passphrase:
+      type: string
+      label: 'SSL passphrase'
+    ssl__verify_depth:
+      type: string
+      label: 'SSL verify depth'
+    ssl__SNI_enabled:
+      type: boolean
+      label: 'SSL SNI enabled'

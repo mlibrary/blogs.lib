@@ -119,7 +119,6 @@
         "drupal/reroute_email": "^2.3",
         "drupal/scheduler": "^2.0.1",
         "drupal/scheduler_content_moderation_integration": "^3.0",
-        "drupal/smtp": "^1.2",
         "drupal/structure_sync": "^2.0.5",
         "drupal/symfony_mailer_lite": "^2",
         "drupal/token": "^1.12",
@@ -140,7 +139,8 @@
         "mnsami/composer-custom-directory-installer": "^2.1",
         "drupal/glightbox": "^1.0",
         "drupal/photoswipe": "^5.0",
-        "bower-asset/photoswipe": "^5"
+        "bower-asset/photoswipe": "^5",
+        "drupal/smtp": "1.x-dev"
     },
     "conflict": {
         "drupal/drupal": "*"
